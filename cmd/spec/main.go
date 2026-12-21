@@ -58,13 +58,13 @@ func (a *specApp) view(c *ui.Context) {
 			Children(func() {
 				ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, "mygo-ink Design System Spec").Font(t.Typography.Serif).FontSize(17).Bold().TextColor(pal.Text)
-					data.Badge(c, "DESIGN.MD v2.0").Inverse()
+					data.Badge(c, "DESIGN.MD v2.0", data.BadgeProps{Variant: data.BadgeInverse})
 				})
 				ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
-					if actions.Button(c.Key("sp-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn]).Ghost().Compact().Active(a.grainOn).Clicked() {
+					if actions.Button(c.Key("sp-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn], actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.grainOn}).Clicked() {
 						a.grainOn = !a.grainOn
 					}
-					if actions.Button(c.Key("sp-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]).Clicked() {
+					if actions.Button(c.Key("sp-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark], actions.ButtonProps{Variant: actions.Primary, Compact: true, Icon: map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]}).Clicked() {
 						a.dark = !a.dark
 					}
 				})
@@ -81,7 +81,7 @@ func (a *specApp) view(c *ui.Context) {
 							Font(t.Typography.Sans).FontSize(15).LineHeight(1.55).TextColor(pal.TextMuted)
 					})
 
-					data.Divider(c).Solid().Render()
+					data.Divider(c)
 
 					// Section 1: Palette & WCAG contrast matrix.
 					ui.Column(c).FillWidth().Gap(t.Space(3)).Children(func() {
@@ -172,15 +172,15 @@ func (a *specApp) view(c *ui.Context) {
 
 					// Section 3: Typography & Halftone screen.
 					ui.Row(c).FillWidth().Gap(t.Space(5)).AlignItems(ui.Stretch).Children(func() {
-						data.Card(c).Flat().IndexLabel("TYPOGRAPHY SCALE").Children(func() {
+						data.Card(c, func() {
 							ui.Text(c, "Display 28 · 现代编辑衬线标题").Font(t.Typography.Serif).FontSize(28).Bold().TextColor(pal.Text)
 							ui.Text(c, "Title 20 · 页面级章节标题").Font(t.Typography.Serif).FontSize(20).Bold().TextColor(pal.Text)
 							ui.Text(c, "Section 16 · 区块与弹窗标题").Font(t.Typography.Sans).FontSize(16).FontWeight(600).TextColor(pal.Text)
 							ui.Text(c, "Body 14 · 适合长时阅读的中英文混排正文（LineHeight 1.55）。").Font(t.Typography.Sans).FontSize(14).LineHeight(1.55).TextColor(pal.Text)
 							ui.Text(c, "MONO 12 · 2026-12-21 · 128.50 KB · 04/12").Font(t.Typography.Mono).FontSize(12).FontFeatures("tnum").TextColor(pal.TextMuted)
-						}).Grow(1)
+						}, data.CardProps{Variant: data.CardFlat, IndexLabel: "TYPOGRAPHY SCALE"}).Grow(1)
 
-						data.Card(c).Flat().IndexLabel("HALFTONE & GRAIN").Children(func() {
+						data.Card(c, func() {
 							ui.Text(c, fmt.Sprintf("当前全局纸纹：%.1f%%（亮色默认 6.8%% / 暗色默认 4.2%%）", t.GrainOpacity*100)).FontSize(12).TextColor(pal.TextMuted)
 							ui.Row(c).FillWidth().Gap(t.Space(2)).Children(func() {
 								for _, d := range []float32{0.12, 0.25, 0.44, 0.56, 0.78} {
@@ -201,11 +201,11 @@ func (a *specApp) view(c *ui.Context) {
 								vfx.DiagonalHatch(p, r, 0, 5.5, pal.HatchInk)
 								p.Stroke(r, pal.Divider, 0, 1)
 							})
-						}).Grow(1)
+						}, data.CardProps{Variant: data.CardFlat, IndexLabel: "HALFTONE & GRAIN"}).Grow(1)
 					})
 
 					// Section 4: Refused anti-patterns.
-					data.Card(c).Sunken().IndexLabel("ANTI-PATTERNS (REFUSED)").Children(func() {
+					data.Card(c, func() {
 						rules := []string{
 							"• 禁止任何圆角（radius > 0）、模糊投影或霓虹外发光。",
 							"• 禁止在组件源码内硬编码颜色（必须读取 theme.Tokens）。",
@@ -217,9 +217,9 @@ func (a *specApp) view(c *ui.Context) {
 						for _, line := range rules {
 							ui.Text(c, line).Font(t.Typography.Sans).FontSize(13).TextColor(pal.Text)
 						}
-					})
+					}, data.CardProps{Variant: data.CardSunken, IndexLabel: "ANTI-PATTERNS (REFUSED)"})
 
-					data.Divider(c).Label("SYNCED WITH DESIGN.MD v2.0 · GITHUB.COM/IAMYOKI/MYGO-INK-UI").Render()
+					data.Divider(c, data.DividerProps{Label: "SYNCED WITH DESIGN.MD v2.0 · GITHUB.COM/IAMYOKI/MYGO-INK-UI"})
 				})
 			})
 		})

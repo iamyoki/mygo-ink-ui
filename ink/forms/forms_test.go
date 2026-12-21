@@ -16,8 +16,8 @@ func TestCheckboxAndToggle(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Column(c).Gap(8).Children(func() {
-			Checkbox(c, "Accept", &chk).Changed()
-			Toggle(c, "Paper grain", &tog).Changed()
+			Checkbox(c, "Accept", &chk)
+			Switch(c, "Paper grain", &tog)
 		})
 	}, 320, 140)
 	tt.Frame()
@@ -44,7 +44,7 @@ func TestInputSelectAllOnFocus(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Box(c).Padding(16).Children(func() {
-			Input(c, &val).Label("按钮文案").SelectAllOnFocus().Render()
+			Input(c, &val, InputProps{Label: "按钮文案", SelectAllFocus: true})
 		})
 	}, 320, 90)
 	tt.Frame()

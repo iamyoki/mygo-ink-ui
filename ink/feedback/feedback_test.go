@@ -16,12 +16,18 @@ func TestAlertAndToastDismiss(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Column(c).Fill().Padding(16).Gap(12).Children(func() {
-			if Alert(c, "Check ink levels").Title("Notice").Info().Dismissible().Render() {
-				alertClosed = true
-			}
-			if Toast(c, "Saved").Code("OK").Success().Closable().Render() {
-				toastClosed = true
-			}
+			Alert(c, "Check ink levels", AlertProps{
+				Title:       "Notice",
+				Tone:        ToneInfo,
+				Dismissible: true,
+				OnDismiss:   func() { alertClosed = true },
+			})
+			Toast(c, "Saved", ToastProps{
+				Code:     "OK",
+				Tone:     ToneSuccess,
+				Closable: true,
+				OnClose:  func() { toastClosed = true },
+			})
 		})
 	}, 480, 240)
 	tt.Frame()

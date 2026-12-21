@@ -16,10 +16,10 @@ func TestButtonClickAndDisabled(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Row(c).Gap(12).Children(func() {
-			if Button(c, "Save").Primary().Clicked() {
+			if Button(c, "Save", ButtonProps{Variant: Primary}).Clicked() {
 				clicks++
 			}
-			if Button(c, "Locked").Disabled(true).Clicked() {
+			if Button(c, "Locked", ButtonProps{Disabled: true}).Clicked() {
 				clicks += 100
 			}
 		})
@@ -61,10 +61,7 @@ func TestButtonVerticalTextCentering(t *testing.T) {
 			tt := ui.NewTester(func(c *ui.Context) {
 				theme.Apply(c, tok)
 				ui.Box(c).Fill().Background(tok.Palette.Surface).Center().Children(func() {
-					b := Button(c, tc.label).Primary()
-					if tc.compact {
-						b.Compact()
-					}
+					Button(c, tc.label, ButtonProps{Variant: Primary, Compact: tc.compact})
 				})
 			}, 260, 90)
 			tt.Frame()

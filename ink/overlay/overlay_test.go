@@ -16,12 +16,12 @@ func TestModalAndDrawerClose(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Column(c).Fill().Children(func() {
-			Modal(c, &openModal).Title("Confirm").ShowClose().Children(func() {
+			Modal(c, &openModal, func() {
 				ui.Text(c, "Body")
-			})
-			Drawer(c, &openDrawer).Title("Inspector").Children(func() {
+			}, ModalProps{Title: "Confirm", ShowClose: true})
+			Drawer(c, &openDrawer, func() {
 				ui.Text(c, "Side")
-			})
+			}, DrawerProps{Title: "Inspector"})
 		})
 	}, 640, 480)
 	tt.Frame()

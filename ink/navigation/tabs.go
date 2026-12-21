@@ -15,40 +15,35 @@ type TabItem struct {
 	Code  string
 }
 
-// TabsBuilder configures an editorial index tab strip.
-type TabsBuilder struct {
-	c        *ui.Context
-	tok      theme.Tokens
-	items    []TabItem
-	selected *int
+// TabsProps configures optional properties for Tabs.
+type TabsProps struct {
+	Tokens *theme.Tokens
 }
 
-// Tabs creates a sharp 0px editorial index tab strip reading tokens from theme.FromUI(c).
-func Tabs(c *ui.Context, items []TabItem, selected *int) *TabsBuilder {
-	return &TabsBuilder{c: c, tok: theme.FromUI(c), items: items, selected: selected}
-}
-
-func (tb *TabsBuilder) Tokens(t theme.Tokens) *TabsBuilder { tb.tok = t; return tb }
-
-// Render emits the tab strip and returns true if the active tab changed this frame.
-func (tb *TabsBuilder) Render() bool {
-	c := tb.c
-	t := tb.tok
+// Tabs creates a sharp 0px editorial index tab strip returning its native ui.Element.
+func Tabs(c *ui.Context, items []TabItem, selected *int, props ...TabsProps) ui.Element {
+	var p TabsProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
 	m := t.Metrics
-	changed := false
 
 	lineCol := pal.Border
 	if pal.Dark {
 		lineCol = pal.BorderSubtle
 	}
 	bw := m.BorderDefault
-	ui.Row(c).Role(ui.RoleTabList).FillWidth().AlignItems(ui.End).Children(func() {
-		for i, item := range tb.items {
+	return ui.Row(c).Role(ui.RoleTabList).FillWidth().AlignItems(ui.End).Children(func() {
+		for i, item := range items {
 			if i > 0 {
 				ui.Box(c).Width(t.Space(1.5)).Height(bw).Background(lineCol)
 			}
-			active := i == *tb.selected
+			active := i == *selected
 			tab := ui.ButtonBase(c.Key(fmt.Sprintf("tab-%d-%s", i, item.Label))).
 				Role(ui.RoleTab).
 				Label(item.Label).
@@ -60,8 +55,7 @@ func (tb *TabsBuilder) Render() bool {
 
 			hovered := tab.Hovered() && !active
 			if tab.Clicked() && !active {
-				*tb.selected = i
-				changed = true
+				*selected = i
 				active = true
 			}
 
@@ -69,16 +63,16 @@ func (tb *TabsBuilder) Render() bool {
 				tab.Background(pal.Surface).
 					BorderWidth(bw, bw, 0, bw).
 					BorderColor(lineCol).
-					Draw(func(p *ui.Painter, r ui.Rect) {
-						p.Fill(ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: 2.5}, pal.Accent, 0)
+					Draw(func(painter *ui.Painter, r ui.Rect) {
+						painter.Fill(ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: 2.5}, pal.Accent, 0)
 					})
 			} else {
 				tab.Background(pal.SurfaceSunken).
 					BorderWidth(m.BorderThin, m.BorderThin, bw, m.BorderThin).
 					BorderColor(lineCol)
 				if hovered {
-					tab.Draw(func(p *ui.Painter, r ui.Rect) {
-						vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
+					tab.Draw(func(painter *ui.Painter, r ui.Rect) {
+						vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 							Spacing: 2.8,
 							Density: 0.13,
 							Color:   pal.HalftoneInk,
@@ -111,6 +105,4 @@ func (tb *TabsBuilder) Render() bool {
 		}
 		ui.Box(c).Grow(1).Height(bw).Background(lineCol)
 	})
-
-	return changed
 }

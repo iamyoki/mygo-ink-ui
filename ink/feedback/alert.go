@@ -18,40 +18,31 @@ const (
 	ToneDanger
 )
 
-// AlertBuilder configures an inline editorial callout banner.
-type AlertBuilder struct {
-	c           *ui.Context
-	tok         theme.Tokens
-	tone        Tone
-	title       string
-	message     string
-	dismissible bool
+// AlertProps configures optional properties for Alert.
+type AlertProps struct {
+	Title       string
+	Tone        Tone
+	Dismissible bool
+	OnDismiss   func()
+	Tokens      *theme.Tokens
 }
 
-// Alert creates a sharp 0px full-border semantic callout builder.
-func Alert(c *ui.Context, message string) *AlertBuilder {
-	return &AlertBuilder{c: c, tok: theme.FromUI(c), tone: ToneInfo, message: message}
-}
-
-func (ab *AlertBuilder) Title(s string) *AlertBuilder       { ab.title = s; return ab }
-func (ab *AlertBuilder) Tone(t Tone) *AlertBuilder          { ab.tone = t; return ab }
-func (ab *AlertBuilder) Info() *AlertBuilder                { ab.tone = ToneInfo; return ab }
-func (ab *AlertBuilder) Success() *AlertBuilder             { ab.tone = ToneSuccess; return ab }
-func (ab *AlertBuilder) Warning() *AlertBuilder             { ab.tone = ToneWarning; return ab }
-func (ab *AlertBuilder) Danger() *AlertBuilder              { ab.tone = ToneDanger; return ab }
-func (ab *AlertBuilder) Dismissible() *AlertBuilder         { ab.dismissible = true; return ab }
-func (ab *AlertBuilder) Tokens(t theme.Tokens) *AlertBuilder { ab.tok = t; return ab }
-
-// Render emits the alert and returns true if dismissed this frame.
-func (ab *AlertBuilder) Render() bool {
-	c := ab.c
-	t := ab.tok
+// Alert creates a sharp 0px full-border semantic callout returning its native ui.Element.
+func Alert(c *ui.Context, message string, props ...AlertProps) ui.Element {
+	var p AlertProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
 	m := t.Metrics
 
 	accent := pal.Accent
 	ic := lucide.Info()
-	switch ab.tone {
+	switch p.Tone {
 	case ToneSuccess:
 		accent = pal.Success
 	case ToneWarning:
@@ -67,32 +58,30 @@ func (ab *AlertBuilder) Render() bool {
 		bg = accent.Mix(pal.Surface, 0.84)
 	}
 
-	dismissed := false
-	ui.Row(c).
+	return ui.Row(c).
 		FillWidth().
 		Padding(t.Space(3), t.Space(3.5)).
 		Gap(t.Space(3)).
 		AlignItems(ui.Start).
 		Role(ui.RoleStatus).
-		Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(r, bg, 0)
-			p.Stroke(r, accent, 0, m.BorderDefault)
-		}).
+		Background(bg).
+		Border(m.BorderDefault, accent).
 		Children(func() {
 			ui.Icon(c, ic).Size(16, 16).Margin(2, 0, 0, 0).TextColor(accent)
 			ui.Column(c).Grow(1).Gap(3).Children(func() {
-				if ab.title != "" {
-					ui.Text(c, ab.title).Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).FontWeight(600).TextColor(pal.Text)
+				if p.Title != "" {
+					ui.Text(c, p.Title).Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).FontWeight(600).TextColor(pal.Text)
 				}
-				if ab.message != "" {
-					ui.Text(c, ab.message).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).LineHeight(1.45).TextColor(pal.TextMuted)
+				if message != "" {
+					ui.Text(c, message).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).LineHeight(1.45).TextColor(pal.TextMuted)
 				}
 			})
-			if ab.dismissible {
-				if actions.IconButton(c.Key("alert-dismiss"), lucide.X(), "Dismiss alert").Ghost().Tokens(t).Clicked() {
-					dismissed = true
+			if p.Dismissible {
+				if actions.IconButton(c.Key("alert-dismiss"), lucide.X(), "Dismiss alert", actions.ButtonProps{Variant: actions.Ghost, Tokens: &t}).Clicked() {
+					if p.OnDismiss != nil {
+						p.OnDismiss()
+					}
 				}
 			}
 		})
-	return dismissed
 }

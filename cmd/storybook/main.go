@@ -1,8 +1,8 @@
-// Command storybook is the interactive v2.0 component workbench for mygo-ink.
-// Features a flat sidebar, unified 1px header rule, top all-variant matrix,
-// per-variant live Controls blocks, and syntax-highlighted copyable Go snippets.
+// Command storybook launches the interactive mygo-ink v2.0 Component Storybook.
+// Uses pure Props + ui.Element APIs, unified 1.5px Border/BorderWidth chrome,
+// collapsed-by-default Controls & native ui/editor snippets, and ink/lucide icons.
 //
-//	mygo dev
+//	go run ./cmd/storybook
 package main
 
 import (
@@ -33,21 +33,21 @@ type story struct {
 }
 
 var stories = []story{
-	{"button", "ACTIONS", "Button", "ink/actions", "0px 直角扁平按钮（链式 Builder API），按压时整体垂直微沉 0.5px。暗色下 Secondary 自动抬升至 Control 色阶。"},
-	{"iconbutton", "ACTIONS", "IconButton", "ink/actions", "紧凑正方形纯图标按钮，内置无障碍 Label 支持；与文本按钮共享同一套语义变体与灰化 Disabled 规范。"},
-	{"input", "FORMS", "Input", "ink/forms", "凹槽纸面输入框，支持搜索图标、等宽前缀、清空按钮与钴蓝双线聚焦框。"},
-	{"controls", "FORMS", "Checkbox & Toggle", "ink/forms", "扁平方形印章复选框与半调轨道机械开关，禁用态统一叠加 45° 斜线。"},
-	{"slider", "FORMS", "Slider", "ink/forms", "克制的 4px 纯实色滑块与 0px 方块滑柄（与进度条视觉语义彻底拆离）。"},
-	{"card", "DATA", "Card", "ink/data", "扁平纸张堆叠容器（Elevated / Flat / Sunken / Accent），页眉半调带严格内缩。"},
+	{"button", "ACTIONS", "Button", "ink/actions", "0px 直角扁平按钮（Props 结构体 API），按压时整体垂直微沉 0.5px，支持 Primary / Secondary / Ghost / Danger / Link。"},
+	{"iconbutton", "ACTIONS", "IconButton & Toggle", "ink/actions", "紧凑正方形纯图标按钮与带反色激活态的 ToggleButton，内置无障碍 Label 支持。"},
+	{"input", "FORMS", "Input", "ink/forms", "白底 0px 输入框，支持搜索图标、前缀、清空、聚焦全选及 Default / Warning / Error / Disabled 状态。"},
+	{"controls", "FORMS", "Checkbox & Switch", "ink/forms", "扁平方形复选框与 30×16 紧凑开关，禁用态统一安静灰化（无斜纹）。"},
+	{"slider", "FORMS", "Slider", "ink/forms", "克制的 4px 纯实色滑块与 0px 方块滑柄，跨帧持久追踪真实轨道宽度。"},
+	{"card", "DATA", "Card", "ink/data", "扁平纸张堆叠容器（Elevated / Flat / Sunken / Accent），固定 38px 页眉半调带与原生 Border()。"},
 	{"badge", "DATA", "Badge & Stamp", "ink/data", "等宽标签、反相芯片、双线校样印章与语义状态签。"},
 	{"progress", "DATA", "Progress & Scan", "ink/data", "主题色实填 + 纯垂直 1.5px Bayer 4×4 有序抖动扫描光条，支持可选精密刻度尺。"},
 	{"banner", "DATA", "DisplayBanner", "ink/data", "无边框无投影的融合网点装饰板，带光学轮廓文字防淹没；仅右侧操作芯片可交互。"},
-	{"divider", "DATA", "Divider", "ink/data", "实线、虚线与纸票打孔分割线，支持居中索引文字。"},
-	{"tabs", "NAVIGATION", "Tabs", "ink/navigation", "索引卡页签组，共享连续基线，选中态无多余外阴影。"},
+	{"divider", "DATA", "Divider", "ink/data", "页内文档类实线、虚线与纸票打孔分割线，支持居中索引文字。"},
+	{"tabs", "NAVIGATION", "Tabs", "ink/navigation", "索引卡页签组，原生 BorderWidth 对齐连续基线，选中态无多余外阴影。"},
 	{"modal", "OVERLAY", "Modal", "ink/overlay", "居中模态对话框，使用浮层最高档 ElevationLG（y+10, spr 24），支持 Esc 与遮罩点击关闭。"},
 	{"drawer", "OVERLAY", "Drawer", "ink/overlay", "贴边抽屉浮层（支持左右），使用 ElevationLG 垂直 IGN 渐隐阴影。"},
 	{"tooltip", "OVERLAY", "Tooltip", "ink/overlay", "高对比反相提示签（ElevationSM 浮层阴影）。"},
-	{"alert", "FEEDBACK", "Alert", "ink/feedback", "全包围细边框语义提醒条，支持 Info / Success / Warning / Danger 与关闭。"},
+	{"alert", "FEEDBACK", "Alert", "ink/feedback", "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。"},
 	{"toast", "FEEDBACK", "Toast", "ink/feedback", "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。"},
 	{"poster", "VFX", "DotMatrix Poster", "ink/vfx", "动态着色器海报效果（StylizeDotMatrix），传入任意 *ui.Bitmap 即可实时生成圆点矩阵/半调/抖动。"},
 }
@@ -75,11 +75,14 @@ type storybookApp struct {
 	btnLabel     string
 	iconBtnIdx   int
 	iconBtnDis   bool
+	toggleDemoA  bool
+	toggleDemoB  bool
 	inpText      string
 	inpPrefix    string
 	inpSearch    bool
 	inpClearable bool
 	inpDisabled  bool
+	inpState     forms.ValidationState
 	chkVal       bool
 	togVal       bool
 	ctrlDisabled bool
@@ -104,6 +107,7 @@ func newStorybookApp() *storybookApp {
 		alertVisible: true,
 		toastVisible: true,
 		btnLabel:     "确认提交",
+		toggleDemoA:  true,
 		inpText:      "亮色 × 钴蓝",
 		inpPrefix:    "KEY",
 		inpSearch:    true,
@@ -167,42 +171,45 @@ func (a *storybookApp) view(c *ui.Context) {
 			})
 		})
 
-		overlay.Modal(c, &a.modalOpen).
-			Title("确认归档当前校样").
-			IndexLabel("DIALOG · ELEVATION LG").
-			ShowClose().
-			Footer(func() {
-				if actions.Button(c.Key("m-cancel"), "取消").Secondary().Clicked() {
+		overlay.Modal(c, &a.modalOpen, func() {
+			ui.Text(c, "使用 ElevationLG（y+10, spread 24, 0.85px 亚像素 IGN 渐隐阴影），支持 Esc 及点击遮罩关闭。").
+				Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).LineHeight(1.5).TextColor(pal.TextMuted)
+			forms.Checkbox(c.Key("m-chk"), "同时清空本地临时缓存", &a.chkVal)
+		}, overlay.ModalProps{
+			Title:      "确认归档当前校样",
+			IndexLabel: "DIALOG · ELEVATION LG",
+			ShowClose:  true,
+			Footer: func() {
+				if actions.Button(c.Key("m-cancel"), "取消").Clicked() {
 					a.modalOpen = false
 				}
-				if actions.Button(c.Key("m-ok"), "确认归档").Primary().Clicked() {
+				if actions.Button(c.Key("m-ok"), "确认归档", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
 					a.modalOpen = false
 					a.toastVisible = true
 				}
-			}).
-			Children(func() {
-				ui.Text(c, "使用 ElevationLG（y+10, spread 24, 0.85px 亚像素 IGN 渐隐阴影），支持 Esc 及点击遮罩关闭。").
-					Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).LineHeight(1.5).TextColor(pal.TextMuted)
-				forms.Checkbox(c.Key("m-chk"), "同时清空本地临时缓存", &a.chkVal).Changed()
-			})
+			},
+		})
 
-		dr := overlay.Drawer(c, &a.drawerOpen).
-			Title("组件检查抽屉").
-			IndexLabel("DRAWER · ELEVATION LG").
-			Footer(func() {
-				if actions.Button(c.Key("d-done"), "完成").Primary().Clicked() {
-					a.drawerOpen = false
-				}
-			})
+		side := overlay.DrawerRight
 		if a.drawerLeft {
-			dr.Left()
+			side = overlay.DrawerLeft
 		}
-		dr.Children(func() {
+		ph := float32(0.45)
+		overlay.Drawer(c, &a.drawerOpen, func() {
 			ui.Text(c, "抽屉从窗口边缘贴靠滑出，使用 ElevationLG 垂直 IGN 渐隐阴影。").
 				Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).LineHeight(1.5).TextColor(pal.TextMuted)
-			data.Divider(c).Perforated().Render()
-			forms.Toggle(c.Key("d-side"), "切换为左侧抽屉", &a.drawerLeft).Changed()
-			data.Progress(c, a.progVal).Label("示例进度").ShowPercent().ShowTicks().ScanPhase(0.45).Render()
+			data.Divider(c, data.DividerProps{Style: data.DividerPerforated})
+			forms.Switch(c.Key("d-side"), "切换为左侧抽屉", &a.drawerLeft)
+			data.Progress(c, a.progVal, data.ProgressProps{Label: "示例进度", ShowPercent: true, ShowTicks: true, ScanPhase: &ph})
+		}, overlay.DrawerProps{
+			Title:      "组件检查抽屉",
+			IndexLabel: "DRAWER · ELEVATION LG",
+			Side:       side,
+			Footer: func() {
+				if actions.Button(c.Key("d-done"), "完成", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
+					a.drawerOpen = false
+				}
+			},
 		})
 	})
 }
@@ -225,14 +232,14 @@ func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
 					p.Fill(ui.Rect{X: r.X + 5, Y: r.Y + 5, W: 8, H: 8}, pal.AccentText, 0)
 				})
 				ui.Text(c, "mygo-ink").Font(t.Typography.Serif).FontSize(17).Bold().TextColor(pal.Text)
-				data.Badge(c, "STORYBOOK v2.0").Tag()
+				data.Badge(c, "STORYBOOK v2.0")
 			})
 
 			ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
-				if actions.Button(c.Key("sb-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn]).Ghost().Compact().Active(a.grainOn).Clicked() {
+				if actions.Button(c.Key("sb-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn], actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.grainOn}).Clicked() {
 					a.grainOn = !a.grainOn
 				}
-				if actions.Button(c.Key("sb-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]).Clicked() {
+				if actions.Button(c.Key("sb-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark], actions.ButtonProps{Variant: actions.Primary, Compact: true, Icon: map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]}).Clicked() {
 					a.dark = !a.dark
 				}
 			})
@@ -253,7 +260,6 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 						if lastCat != "" {
 							ui.Box(c).Height(t.Space(2.5))
 						}
-						// Category header stays lighter muted micro mono for crisp hierarchy.
 						ui.Text(c, st.category).
 							Font(t.Typography.Mono).
 							FontSize(10).
@@ -268,8 +274,10 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 						Role(ui.RoleButton).
 						Label(st.name).
 						FillWidth().
+						Justify(ui.Start).
+						AlignItems(ui.Center).
 						Padding(7, 10).
-						Cursor(ui.CursorPointer).Justify(ui.Start)
+						Cursor(ui.CursorPointer)
 					hovered := row.Hovered() && !selected
 					if row.Clicked() {
 						a.active = i
@@ -330,48 +338,105 @@ func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, c
 	showControls := controls != nil && a.openControls[key]
 	showCode := a.openCode[key]
 
-	data.Card(c.Key("blk-" + key)).
-		Flat().
-		IndexLabel(title).
-		BodyPadding(0).
-		Gap(0).
-		HeaderRight(func() {
+	data.Card(c.Key("blk-"+key), func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
+			ui.Column(c).Grow(1).Children(func() {
+				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
+				if showCode {
+					a.renderCodeBlock(c, key, code)
+				}
+			})
+
+			if showControls {
+				ui.Column(c).
+					Width(268).
+					Padding(t.Space(4)).
+					Gap(t.Space(2.5)).
+					Background(pal.Background).
+					BorderWidth(0, 0, 0, bw).
+					BorderColor(pal.Border).
+					Children(func() {
+						ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
+						controls()
+					})
+			}
+		})
+	}, data.CardProps{
+		Variant:    data.CardFlat,
+		IndexLabel: title,
+		Padding:    data.Float(0),
+		Gap:        data.Float(0),
+		HeaderRight: func() {
 			ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
-				if actions.IconButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code").Ghost().Active(showCode).Clicked() {
-					a.openCode[key] = !showCode
+				actions.ToggleButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code", boolPtr(a.openCode, key))
+				if controls != nil {
+					actions.ToggleButton(c.Key("tg-ctl-"+key), lucide.SlidersHorizontal(), "Toggle controls", boolPtr(a.openControls, key))
+				}
+			})
+		},
+	})
+}
+
+func boolPtr(m map[string]bool, k string) *bool {
+	v := m[k]
+	return &v
+}
+
+// toggleMap returns a ToggleButton bound directly to a map[string]bool entry.
+func (a *storybookApp) variantBlockBind(c *ui.Context, t theme.Tokens, key, title, code string, preview func(), controls func()) {
+	pal := t.Palette
+	bw := t.Metrics.BorderDefault
+
+	if a.openControls == nil {
+		a.openControls = map[string]bool{}
+	}
+	if a.openCode == nil {
+		a.openCode = map[string]bool{}
+	}
+	codeOn := a.openCode[key]
+	ctlOn := a.openControls[key]
+
+	data.Card(c.Key("blk-"+key), func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
+			ui.Column(c).Grow(1).Children(func() {
+				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
+				if a.openCode[key] {
+					a.renderCodeBlock(c, key, code)
+				}
+			})
+
+			if controls != nil && a.openControls[key] {
+				ui.Column(c).
+					Width(268).
+					Padding(t.Space(4)).
+					Gap(t.Space(2.5)).
+					Background(pal.Background).
+					BorderWidth(0, 0, 0, bw).
+					BorderColor(pal.Border).
+					Children(func() {
+						ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
+						controls()
+					})
+			}
+		})
+	}, data.CardProps{
+		Variant:    data.CardFlat,
+		IndexLabel: title,
+		Padding:    data.Float(0),
+		Gap:        data.Float(0),
+		HeaderRight: func() {
+			ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
+				if actions.ToggleButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code", &codeOn).Clicked() {
+					a.openCode[key] = codeOn
 				}
 				if controls != nil {
-					if actions.IconButton(c.Key("tg-ctl-"+key), lucide.SlidersHorizontal(), "Toggle controls").Ghost().Active(showControls).Clicked() {
-						a.openControls[key] = !showControls
+					if actions.ToggleButton(c.Key("tg-ctl-"+key), lucide.SlidersHorizontal(), "Toggle controls", &ctlOn).Clicked() {
+						a.openControls[key] = ctlOn
 					}
 				}
 			})
-		}).
-		Children(func() {
-			// Outer split row: Preview + Code stacked on left; Controls spans FULL height on right.
-			ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
-				ui.Column(c).Grow(1).Children(func() {
-					ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
-					if showCode {
-						a.renderCodeBlock(c, key, code)
-					}
-				})
-
-				if showControls {
-					ui.Column(c).
-						Width(268).
-						Padding(t.Space(4)).
-						Gap(t.Space(2.5)).
-						Background(pal.Background).
-						BorderWidth(0, 0, 0, bw).
-						BorderColor(pal.Border).
-						Children(func() {
-							ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
-							controls()
-						})
-				}
-			})
-		})
+		},
+	})
 }
 
 func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
@@ -379,92 +444,86 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 
 	switch st.id {
 	case "button":
-		// 1. Top Variant Matrix (Text Only + Icon + Text across 5 variants × Normal / Disabled).
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").HeaderNote("5 × 2 STATES").Children(func() {
+		data.Card(c, func() {
 			ui.Column(c).FillWidth().Gap(t.Space(4)).Children(func() {
-				// Row 1: Text only
 				ui.Row(c).FillWidth().Gap(t.Space(5)).Wrap().AlignItems(ui.Center).Children(func() {
 					for _, v := range []struct {
 						lbl string
-						fn  func(b *actions.ButtonBuilder)
+						vr  actions.Variant
 					}{
-						{"Primary", func(b *actions.ButtonBuilder) { b.Primary() }},
-						{"Secondary", func(b *actions.ButtonBuilder) { b.Secondary() }},
-						{"Ghost", func(b *actions.ButtonBuilder) { b.Ghost() }},
-						{"Danger", func(b *actions.ButtonBuilder) { b.Danger() }},
-						{"Link", func(b *actions.ButtonBuilder) { b.Link() }},
+						{"Primary", actions.Primary},
+						{"Secondary", actions.Secondary},
+						{"Ghost", actions.Ghost},
+						{"Danger", actions.Danger},
+						{"Link", actions.Link},
 					} {
 						vv := v
 						ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
 							ui.Text(c, vv.lbl).Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
 							ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
-								b1 := actions.Button(c.Key("mx-n-"+vv.lbl), vv.lbl)
-								vv.fn(b1)
-								b2 := actions.Button(c.Key("mx-d-"+vv.lbl), "Disabled").Disabled(true)
-								vv.fn(b2)
+								actions.Button(c.Key("mx-n-"+vv.lbl), vv.lbl, actions.ButtonProps{Variant: vv.vr})
+								actions.Button(c.Key("mx-d-"+vv.lbl), "Disabled", actions.ButtonProps{Variant: vv.vr, Disabled: true})
 							})
 						})
 					}
 				})
-				// Row 2: Icon + Text
 				ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, "With Icon").Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
 					ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap().AlignItems(ui.Center).Children(func() {
-						actions.Button(c.Key("mxi-p"), "Primary").Primary().Icon(lucide.FileText())
-						actions.Button(c.Key("mxi-s"), "Secondary").Secondary().Icon(lucide.Printer())
-						actions.Button(c.Key("mxi-g"), "Ghost").Ghost().Icon(lucide.Search())
-						actions.Button(c.Key("mxi-d"), "Danger").Danger().Icon(lucide.X())
-						actions.Button(c.Key("mxi-l"), "Link").Link().Icon(lucide.FileText())
-						actions.Button(c.Key("mxi-pd"), "Disabled").Primary().Icon(lucide.FileText()).Disabled(true)
+						actions.Button(c.Key("mxi-p"), "Primary", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.FileText()})
+						actions.Button(c.Key("mxi-s"), "Secondary", actions.ButtonProps{Variant: actions.Secondary, Icon: lucide.Printer()})
+						actions.Button(c.Key("mxi-g"), "Ghost", actions.ButtonProps{Variant: actions.Ghost, Icon: lucide.Search()})
+						actions.Button(c.Key("mxi-d"), "Danger", actions.ButtonProps{Variant: actions.Danger, Icon: lucide.X()})
+						actions.Button(c.Key("mxi-l"), "Link", actions.ButtonProps{Variant: actions.Link, Icon: lucide.FileText()})
+						actions.Button(c.Key("mxi-pd"), "Disabled", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.FileText(), Disabled: true})
 					})
 				})
 			})
-		})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX", HeaderNote: "5 × 2 STATES"})
 
-		// 2. Per-variant interactive Blocks with live Controls & fluent code snippets.
 		for _, v := range []struct {
 			id      string
 			title   string
-			method  string
+			vrName  string
 			variant actions.Variant
 		}{
-			{"btn-pri", "PRIMARY · 主操作", ".Primary()", actions.Primary},
-			{"btn-sec", "SECONDARY · 次级默认", "", actions.Secondary},
-			{"btn-gho", "GHOST · 轻量无边框", ".Ghost()", actions.Ghost},
-			{"btn-dng", "DANGER · 危险操作", ".Danger()", actions.Danger},
-			{"btn-lnk", "LINK · 文本链接", ".Link()", actions.Link},
+			{"btn-pri", "PRIMARY · 主操作", "actions.Primary", actions.Primary},
+			{"btn-sec", "SECONDARY · 次级默认", "actions.Secondary", actions.Secondary},
+			{"btn-gho", "GHOST · 轻量无边框", "actions.Ghost", actions.Ghost},
+			{"btn-dng", "DANGER · 危险操作", "actions.Danger", actions.Danger},
+			{"btn-lnk", "LINK · 文本链接", "actions.Link", actions.Link},
 		} {
 			vv := v
-			code := fmt.Sprintf("actions.Button(c, %q)%s", a.btnLabel, vv.method)
+			code := fmt.Sprintf("actions.Button(c, %q, actions.ButtonProps{Variant: %s", a.btnLabel, vv.vrName)
 			if a.btnCompact {
-				code += ".Compact()"
+				code += ", Compact: true"
 			}
 			if a.btnWithIcon {
-				code += ".Icon(lucide.FileText())"
+				code += ", Icon: lucide.FileText()"
 			}
 			if a.btnDisabled {
-				code += ".Disabled(true)"
+				code += ", Disabled: true"
 			}
-			code += ".Clicked()"
-			a.variantBlock(c, t, vv.id, vv.title, code, func() {
-				b := actions.Button(c.Key("pv-"+vv.id), a.btnLabel).Variant(vv.variant).CompactSet(a.btnCompact).Disabled(a.btnDisabled)
+			code += "})"
+			a.variantBlockBind(c, t, vv.id, vv.title, code, func() {
+				bp := actions.ButtonProps{Variant: vv.variant, Compact: a.btnCompact, Disabled: a.btnDisabled}
 				if a.btnWithIcon {
-					b.Icon(lucide.FileText())
+					bp.Icon = lucide.FileText()
 				}
-				_ = b.Clicked()
+				actions.Button(c.Key("pv-"+vv.id), a.btnLabel, bp)
 			}, func() {
 				ui.Column(c).FillWidth().Gap(t.Space(1.5)).Padding(0, 0, t.Space(2), 0).Children(func() {
 					ui.Text(c, "按钮文案").Font(t.Typography.Sans).FontSize(12).FontWeight(500).TextColor(pal.TextMuted)
-					forms.Input(c.Key("ct-lbl-"+vv.id), &a.btnLabel).Label("按钮文案").SelectAllOnFocus().Render()
+					forms.Input(c.Key("ct-lbl-"+vv.id), &a.btnLabel, forms.InputProps{Label: "按钮文案", SelectAllFocus: true})
 				})
 				controlRow(c, t, "紧凑尺寸", func() {
-					forms.Toggle(c.Key("ct-cmp-"+vv.id), "", &a.btnCompact).Changed()
+					forms.Switch(c.Key("ct-cmp-"+vv.id), "", &a.btnCompact)
 				})
 				controlRow(c, t, "显示图标", func() {
-					forms.Toggle(c.Key("ct-ico-"+vv.id), "", &a.btnWithIcon).Changed()
+					forms.Switch(c.Key("ct-ico-"+vv.id), "", &a.btnWithIcon)
 				})
 				controlRow(c, t, "禁用状态", func() {
-					forms.Toggle(c.Key("ct-dis-"+vv.id), "", &a.btnDisabled).Changed()
+					forms.Switch(c.Key("ct-dis-"+vv.id), "", &a.btnDisabled)
 				})
 			})
 		}
@@ -481,133 +540,118 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			{"Layers", "lucide.Layers()", lucide.Layers},
 		}
 		cur := iconChoices[a.iconBtnIdx%len(iconChoices)]
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").HeaderNote("ICON ONLY · 4 × 2").Children(func() {
+		data.Card(c, func() {
 			ui.Row(c).FillWidth().Gap(t.Space(5)).Wrap().AlignItems(ui.Center).Children(func() {
 				for _, v := range []struct {
 					lbl string
 					ic  *ui.SVG
-					fn  func(b *actions.ButtonBuilder)
+					vr  actions.Variant
 				}{
-					{"Primary", lucide.FileText(), func(b *actions.ButtonBuilder) { b.Primary() }},
-					{"Secondary", lucide.Printer(), func(b *actions.ButtonBuilder) { b.Secondary() }},
-					{"Ghost", lucide.Search(), func(b *actions.ButtonBuilder) { b.Ghost() }},
-					{"Danger", lucide.X(), func(b *actions.ButtonBuilder) { b.Danger() }},
+					{"Primary", lucide.FileText(), actions.Primary},
+					{"Secondary", lucide.Printer(), actions.Secondary},
+					{"Ghost", lucide.Search(), actions.Ghost},
+					{"Danger", lucide.X(), actions.Danger},
 				} {
 					vv := v
 					ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
 						ui.Text(c, vv.lbl).Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
 						ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
-							b1 := actions.IconButton(c.Key("ibmx-n-"+vv.lbl), vv.ic, vv.lbl)
-							vv.fn(b1)
-							b2 := actions.IconButton(c.Key("ibmx-d-"+vv.lbl), vv.ic, vv.lbl+" Disabled").Disabled(true)
-							vv.fn(b2)
+							actions.IconButton(c.Key("ibmx-n-"+vv.lbl), vv.ic, vv.lbl, actions.ButtonProps{Variant: vv.vr})
+							actions.IconButton(c.Key("ibmx-d-"+vv.lbl), vv.ic, vv.lbl+" Disabled", actions.ButtonProps{Variant: vv.vr, Disabled: true})
 						})
 					})
 				}
 			})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX", HeaderNote: "ICON ONLY · 4 × 2"})
+
+		a.variantBlockBind(c, t, "ib-toggle", "TOGGLEBUTTON · 工具栏切换按钮", "actions.ToggleButton(c, lucide.Code(), \"Toggle code\", &open)", func() {
+			ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
+				actions.ToggleButton(c.Key("tgb-a"), lucide.Code(), "Code", &a.toggleDemoA, actions.ButtonProps{Disabled: a.iconBtnDis})
+				actions.ToggleButton(c.Key("tgb-b"), lucide.SlidersHorizontal(), "Controls", &a.toggleDemoB, actions.ButtonProps{Disabled: a.iconBtnDis})
+			})
+		}, func() {
+			controlRow(c, t, "禁用状态", func() {
+				forms.Switch(c.Key("tgb-dis"), "", &a.iconBtnDis)
+			})
 		})
-		code := fmt.Sprintf("actions.IconButton(c, %s, %q).Primary()", cur.code, cur.name)
+
+		code := fmt.Sprintf("actions.IconButton(c, %s, %q, actions.ButtonProps{Variant: actions.Primary", cur.code, cur.name)
 		if a.iconBtnDis {
-			code += ".Disabled(true)"
+			code += ", Disabled: true"
 		}
-		code += ".Clicked()"
-		a.variantBlock(c, t, "ib-play", "ICONBUTTON · 交互预览", code, func() {
+		code += "})"
+		a.variantBlockBind(c, t, "ib-play", "ICONBUTTON · 交互预览", code, func() {
 			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-				actions.IconButton(c.Key("ibp-p"), cur.fn(), cur.name+" Primary").Primary().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-s"), cur.fn(), cur.name+" Secondary").Secondary().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-g"), cur.fn(), cur.name+" Ghost").Ghost().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-d"), cur.fn(), cur.name+" Danger").Danger().Disabled(a.iconBtnDis)
+				actions.IconButton(c.Key("ibp-p"), cur.fn(), cur.name+" Primary", actions.ButtonProps{Variant: actions.Primary, Disabled: a.iconBtnDis})
+				actions.IconButton(c.Key("ibp-s"), cur.fn(), cur.name+" Secondary", actions.ButtonProps{Variant: actions.Secondary, Disabled: a.iconBtnDis})
+				actions.IconButton(c.Key("ibp-g"), cur.fn(), cur.name+" Ghost", actions.ButtonProps{Variant: actions.Ghost, Disabled: a.iconBtnDis})
+				actions.IconButton(c.Key("ibp-d"), cur.fn(), cur.name+" Danger", actions.ButtonProps{Variant: actions.Danger, Disabled: a.iconBtnDis})
 			})
 		}, func() {
 			ui.Column(c).FillWidth().Gap(t.Space(1.5)).Padding(0, 0, t.Space(2), 0).Children(func() {
 				ui.Text(c, "图标").Font(t.Typography.Sans).FontSize(12).FontWeight(500).TextColor(pal.TextMuted)
 				ui.Row(c).FillWidth().Wrap().Gap(t.Space(1)).Children(func() {
 					for i, ch := range iconChoices {
-						if actions.Button(c.Key("ibc-"+ch.name), ch.name).Ghost().Compact().Active(a.iconBtnIdx == i).Clicked() {
+						if actions.Button(c.Key("ibc-"+ch.name), ch.name, actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.iconBtnIdx == i}).Clicked() {
 							a.iconBtnIdx = i
 						}
 					}
 				})
 			})
 			controlRow(c, t, "禁用状态", func() {
-				forms.Toggle(c.Key("ib-dis"), "", &a.iconBtnDis).Changed()
+				forms.Switch(c.Key("ib-dis"), "", &a.iconBtnDis)
 			})
 		})
 
 	case "slider":
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").Children(func() {
+		data.Card(c, func() {
 			v1, v2 := float32(0.35), float32(0.75)
-			forms.Slider(c, "mx-s1", &v1).Label("NORMAL").Render()
-			forms.Slider(c, "mx-s2", &v2).Label("LOCKED").Disabled(true).Render()
-		})
-		code := fmt.Sprintf("forms.Slider(c, \"gain\", &val).Label(\"GAIN\").Range(0, 1)")
+			forms.Slider(c, "mx-s1", &v1, forms.SliderProps{Label: "NORMAL"})
+			forms.Slider(c, "mx-s2", &v2, forms.SliderProps{Label: "LOCKED", Disabled: true})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX"})
+		code := `forms.Slider(c, "gain", &val, forms.SliderProps{Label: "GAIN"`
 		if a.sliderDis {
-			code += ".Disabled(true)"
+			code += ", Disabled: true"
 		}
-		code += ".Render()"
-		a.variantBlock(c, t, "slider-play", "SLIDER · 实色克制滑块", code, func() {
-			forms.Slider(c, "pv-sl", &a.sliderVal).Label("GAIN").Disabled(a.sliderDis).Render()
+		code += "})"
+		a.variantBlockBind(c, t, "slider-play", "SLIDER · 实色克制滑块", code, func() {
+			forms.Slider(c, "pv-sl", &a.sliderVal, forms.SliderProps{Label: "GAIN", Disabled: a.sliderDis})
 		}, func() {
 			controlRow(c, t, "禁用状态", func() {
-				forms.Toggle(c.Key("sl-dis"), "", &a.sliderDis).Changed()
+				forms.Switch(c.Key("sl-dis"), "", &a.sliderDis)
 			})
 		})
 
 	case "progress":
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").Children(func() {
-			data.Progress(c, 0.35).Label("Accent").ShowPercent().Static().Render()
-			data.Progress(c, 0.68).Label("Scanning Dither Beam").ShowPercent().ScanPhase(0.45).Render()
-			data.Progress(c, 0.85).Label("Success").Success().ShowPercent().Static().Render()
-			data.Progress(c, 0.55).Label("Danger").Danger().ShowPercent().Static().Render()
-		})
-		ph := float32(-1)
-		if a.progScan {
-			ph = 0.45
-		}
-		code := fmt.Sprintf("data.Progress(c, %.2f).Label(\"Indexing\")", a.progVal)
-		if a.progPct {
-			code += ".ShowPercent()"
-		}
-		if a.progTicks {
-			code += ".ShowTicks()"
-		}
-		if a.progScan {
-			code += ".ScanPhase(0.45)"
-		} else {
-			code += ".Static()"
-		}
-		code += ".Render()"
-		a.variantBlock(c, t, "prog-play", "PROGRESS · 垂直半调扫描光条", code, func() {
-			pb := data.Progress(c, a.progVal).Label("Indexing").Height(14).ScanPhase(ph)
-			if a.progPct {
-				pb.ShowPercent()
+		ph := float32(0.45)
+		data.Card(c, func() {
+			data.Progress(c, 0.35, data.ProgressProps{Label: "Accent", ShowPercent: true})
+			data.Progress(c, 0.68, data.ProgressProps{Label: "Scanning Dither Beam", ShowPercent: true, ScanPhase: &ph})
+			data.Progress(c, 0.85, data.ProgressProps{Label: "Success", Tone: data.ProgressSuccess, ShowPercent: true})
+			data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDanger, ShowPercent: true})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX"})
+		code := fmt.Sprintf("data.Progress(c, %.2f, data.ProgressProps{Label: \"Indexing\", ShowPercent: %v, ShowTicks: %v})", a.progVal, a.progPct, a.progTicks)
+		a.variantBlockBind(c, t, "prog-play", "PROGRESS · 垂直半调扫描光条", code, func() {
+			pp := data.ProgressProps{Label: "Indexing", Height: 14, ShowPercent: a.progPct, ShowTicks: a.progTicks}
+			if a.progScan {
+				pp.ScanPhase = &ph
 			}
-			if a.progTicks {
-				pb.ShowTicks()
-			}
-			pb.Render()
+			data.Progress(c, a.progVal, pp)
 		}, func() {
-			forms.Slider(c, "pr-val", &a.progVal).Label("VAL").Render()
-			controlRow(c, t, "显示百分比", func() {
-				forms.Toggle(c.Key("pr-pct"), "", &a.progPct).Changed()
-			})
-			controlRow(c, t, "显示刻度", func() {
-				forms.Toggle(c.Key("pr-tck"), "", &a.progTicks).Changed()
-			})
-			controlRow(c, t, "半调扫描光条", func() {
-				forms.Toggle(c.Key("pr-scn"), "", &a.progScan).Changed()
-			})
+			forms.Slider(c, "pr-val", &a.progVal, forms.SliderProps{Label: "VAL"})
+			controlRow(c, t, "显示百分比", func() { forms.Switch(c.Key("pr-pct"), "", &a.progPct) })
+			controlRow(c, t, "显示刻度", func() { forms.Switch(c.Key("pr-tck"), "", &a.progTicks) })
+			controlRow(c, t, "半调扫描光条", func() { forms.Switch(c.Key("pr-scn"), "", &a.progScan) })
 		})
 
 	case "banner":
-		code := fmt.Sprintf("data.DisplayBanner(c, \"MYGO-INK\").\n\tSubtitle(\"DECORATIVE PRINT PLATE · CLICKED %d\").\n\tAction(\"ENTER →\", onEnter).\n\tRender()", a.bannerClicks)
-		a.variantBlock(c, t, "banner-main", "DISPLAY BANNER · 无边框装饰横幅", code, func() {
-			if data.DisplayBanner(c, "MYGO-INK").
-				Subtitle(fmt.Sprintf("DECORATIVE PRINT PLATE · CLICKED %d", a.bannerClicks)).
-				Action("ENTER →", nil).
-				Render() {
-				a.bannerClicks++
-			}
+		code := fmt.Sprintf("data.DisplayBanner(c, \"MYGO-INK\", data.DisplayBannerProps{\n\tSubtitle: \"DECORATIVE PRINT PLATE · CLICKED %d\",\n\tAction:   \"ENTER →\",\n})", a.bannerClicks)
+		a.variantBlockBind(c, t, "banner-main", "DISPLAY BANNER · 无边框装饰横幅", code, func() {
+			data.DisplayBanner(c, "MYGO-INK", data.DisplayBannerProps{
+				Subtitle: fmt.Sprintf("DECORATIVE PRINT PLATE · CLICKED %d", a.bannerClicks),
+				Action:   "ENTER →",
+				OnAction: func() { a.bannerClicks++ },
+			})
 		}, nil)
 
 	case "poster":
@@ -619,7 +663,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			vfx.StylizeOriginal:  "vfx.StylizeOriginal",
 		}[a.posterMode]
 		code := fmt.Sprintf("vfx.DrawStylizedImage(p, r, anyBitmap, vfx.StylizeOptions{\n\tMode:       %s,\n\tCellSize:   %.1f,\n\tStrength:   %.2f,\n\tSaturation: %.2f,\n\tContrast:   %.2f,\n})", modeName, a.posterCell, a.posterStr, a.posterSat, a.posterCon)
-		a.variantBlock(c, t, "poster-play", "DYNAMIC DOT MATRIX · 任意图片实时着色器", code, func() {
+		a.variantBlockBind(c, t, "poster-play", "DYNAMIC DOT MATRIX · 任意图片实时着色器", code, func() {
 			bg := ui.RGB(17, 18, 18)
 			fg := ui.RGB(228, 230, 228)
 			ui.Box(c).Size(240, 280).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -646,103 +690,106 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 					{"Bayer", vfx.StylizeBayer},
 					{"原图", vfx.StylizeOriginal},
 				} {
-					if actions.Button(c.Key("pm-"+m.lbl), m.lbl).Ghost().Compact().Active(a.posterMode == m.val).Clicked() {
+					if actions.Button(c.Key("pm-"+m.lbl), m.lbl, actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.posterMode == m.val}).Clicked() {
 						a.posterMode = m.val
 					}
 				}
 			})
-			forms.Slider(c, "ps-cell", &a.posterCell).Label("CELL").Range(1, 5).ValueText(fmt.Sprintf("%.1fpx", a.posterCell)).Render()
-			forms.Slider(c, "ps-str", &a.posterStr).Label("STR").Range(0, 1).Render()
-			forms.Slider(c, "ps-sat", &a.posterSat).Label("SAT").Range(0, 1.6).Render()
-			forms.Slider(c, "ps-con", &a.posterCon).Label("CON").Range(0.6, 1.8).Render()
+			forms.Slider(c, "ps-cell", &a.posterCell, forms.SliderProps{Label: "CELL", Min: 1, Max: 5, ValueText: fmt.Sprintf("%.1fpx", a.posterCell)})
+			forms.Slider(c, "ps-str", &a.posterStr, forms.SliderProps{Label: "STR"})
+			forms.Slider(c, "ps-sat", &a.posterSat, forms.SliderProps{Label: "SAT", Max: 1.6})
+			forms.Slider(c, "ps-con", &a.posterCon, forms.SliderProps{Label: "CON", Min: 0.6, Max: 1.8})
 		})
 
 	case "input":
-		code := fmt.Sprintf("forms.Input(c, &val).Placeholder(\"搜索...\").Prefix(%q)", a.inpPrefix)
-		if a.inpSearch {
-			code += ".ShowSearch()"
-		}
-		if a.inpClearable {
-			code += ".Clearable()"
-		}
-		if a.inpDisabled {
-			code += ".Disabled(true)"
-		}
-		code += ".Render()"
-		a.variantBlock(c, t, "inp-main", "INPUT · 凹槽输入框", code, func() {
-			ib := forms.Input(c, &a.inpText).Placeholder("搜索组件...").Prefix(a.inpPrefix).Disabled(a.inpDisabled)
-			if a.inpSearch {
-				ib.ShowSearch()
-			}
-			if a.inpClearable {
-				ib.Clearable()
-			}
-			ib.Render()
+		data.Card(c, func() {
+			sPlain, sPre, sSrc, sClr, sWrn, sErr, sDis := "默认无前缀", "带前缀示例", "带搜索图标", "带清空按钮", "警告状态", "错误状态", "已禁用"
+			ui.Column(c).FillWidth().Gap(t.Space(2.5)).Children(func() {
+				forms.Input(c.Key("mx-ip"), &sPlain, forms.InputProps{Placeholder: "请输入内容..."})
+				forms.Input(c.Key("mx-ipr"), &sPre, forms.InputProps{Prefix: "KEY"})
+				forms.Input(c.Key("mx-is"), &sSrc, forms.InputProps{ShowSearch: true, Clearable: true})
+				forms.Input(c.Key("mx-ic"), &sClr, forms.InputProps{Prefix: "TAG", ShowSearch: true, Clearable: true})
+				forms.Input(c.Key("mx-iw"), &sWrn, forms.InputProps{Prefix: "WRN", State: forms.StateWarning})
+				forms.Input(c.Key("mx-ie"), &sErr, forms.InputProps{Prefix: "ERR", State: forms.StateError})
+				forms.Input(c.Key("mx-ix"), &sDis, forms.InputProps{Prefix: "DIS", Disabled: true})
+			})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "COMMON COMBINATIONS", HeaderNote: "7 CASES"})
+		code := fmt.Sprintf("forms.Input(c, &val, forms.InputProps{\n\tPlaceholder: \"搜索组件...\",\n\tPrefix:      %q,\n\tShowSearch:  %v,\n\tClearable:   %v,\n\tDisabled:    %v,\n})", a.inpPrefix, a.inpSearch, a.inpClearable, a.inpDisabled)
+		a.variantBlockBind(c, t, "inp-main", "INPUT · 白底输入框", code, func() {
+			forms.Input(c, &a.inpText, forms.InputProps{
+				Placeholder: "搜索组件...",
+				Prefix:      a.inpPrefix,
+				ShowSearch:  a.inpSearch,
+				Clearable:   a.inpClearable,
+				Disabled:    a.inpDisabled,
+				State:       a.inpState,
+			})
 		}, func() {
-			controlRow(c, t, "搜索图标", func() {
-				forms.Toggle(c.Key("in-src"), "", &a.inpSearch).Changed()
-			})
-			controlRow(c, t, "可清空", func() {
-				forms.Toggle(c.Key("in-clr"), "", &a.inpClearable).Changed()
-			})
-			controlRow(c, t, "禁用状态", func() {
-				forms.Toggle(c.Key("in-dis"), "", &a.inpDisabled).Changed()
+			controlRow(c, t, "搜索图标", func() { forms.Switch(c.Key("in-src"), "", &a.inpSearch) })
+			controlRow(c, t, "可清空", func() { forms.Switch(c.Key("in-clr"), "", &a.inpClearable) })
+			controlRow(c, t, "禁用状态", func() { forms.Switch(c.Key("in-dis"), "", &a.inpDisabled) })
+			ui.Row(c).FillWidth().Gap(4).Children(func() {
+				if actions.Button(c.Key("is-d"), "默认", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.inpState == forms.StateDefault}).Clicked() {
+					a.inpState = forms.StateDefault
+				}
+				if actions.Button(c.Key("is-w"), "警告", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.inpState == forms.StateWarning}).Clicked() {
+					a.inpState = forms.StateWarning
+				}
+				if actions.Button(c.Key("is-e"), "错误", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.inpState == forms.StateError}).Clicked() {
+					a.inpState = forms.StateError
+				}
 			})
 		})
 
 	case "controls":
-		code := "forms.Checkbox(c, \"启用纸纹\", &chk).Changed()\nforms.Toggle(c, \"暗色模式\", &tog).Changed()"
-		a.variantBlock(c, t, "ctrl-main", "CHECKBOX & TOGGLE", code, func() {
-			forms.Checkbox(c.Key("st-chk"), "启用 1.5px 有序抖动底纹", &a.chkVal).Disabled(a.ctrlDisabled).Changed()
-			forms.Toggle(c.Key("st-tog"), "启用全局纸纹叠加", &a.togVal).Disabled(a.ctrlDisabled).Changed()
+		code := "forms.Checkbox(c, \"启用纸纹\", &chk)\nforms.Switch(c, \"暗色模式\", &tog)"
+		a.variantBlockBind(c, t, "ctrl-main", "CHECKBOX & SWITCH", code, func() {
+			forms.Checkbox(c.Key("st-chk"), "启用 1.5px 有序抖动底纹", &a.chkVal, forms.CheckProps{Disabled: a.ctrlDisabled})
+			forms.Switch(c.Key("st-tog"), "启用全局纸纹叠加", &a.togVal, forms.CheckProps{Disabled: a.ctrlDisabled})
 		}, func() {
-			controlRow(c, t, "禁用状态", func() {
-				forms.Toggle(c.Key("ct-dis"), "", &a.ctrlDisabled).Changed()
-			})
+			controlRow(c, t, "禁用状态", func() { forms.Switch(c.Key("ct-dis"), "", &a.ctrlDisabled) })
 		})
 
 	case "card":
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").Children(func() {
+		data.Card(c, func() {
 			ui.Row(c).FillWidth().Gap(t.Space(3)).Children(func() {
-				data.Card(c).Elevated().IndexLabel("ELEVATED").Selected(a.cardSelected).Children(func() {
+				data.Card(c, func() {
 					ui.Text(c, "扁平主卡（v2.0 零投影）。").FontSize(12).TextColor(pal.TextMuted)
-				}).Grow(1)
-				data.Card(c).Sunken().IndexLabel("SUNKEN").Children(func() {
+				}, data.CardProps{IndexLabel: "ELEVATED", Selected: a.cardSelected}).Grow(1)
+				data.Card(c, func() {
 					ui.Text(c, "凹槽背景容器。").FontSize(12).TextColor(pal.TextMuted)
-				}).Grow(1)
-				data.Card(c).Accent().IndexLabel("ACCENT").Children(func() {
+				}, data.CardProps{Variant: data.CardSunken, IndexLabel: "SUNKEN"}).Grow(1)
+				data.Card(c, func() {
 					ui.Text(c, "钴蓝强调卡。").FontSize(12).TextColor(pal.AccentText)
-				}).Grow(1)
+				}, data.CardProps{Variant: data.CardAccent, IndexLabel: "ACCENT"}).Grow(1)
 			})
-		})
-		a.variantBlock(c, t, "card-sel", "CARD · 选中态", "data.Card(c).Elevated().IndexLabel(\"DOC-01\").Selected(true).Children(fn)", func() {
-			data.Card(c).Elevated().IndexLabel("DOC-01").Selected(a.cardSelected).Children(func() {
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX"})
+		a.variantBlockBind(c, t, "card-sel", "CARD · 选中态", `data.Card(c, body, data.CardProps{IndexLabel: "DOC-01", Selected: true})`, func() {
+			data.Card(c, func() {
 				ui.Text(c, "选中态使用 2px 钴蓝实线描边。").FontSize(13).TextColor(pal.TextMuted)
-			})
+			}, data.CardProps{IndexLabel: "DOC-01", Selected: a.cardSelected})
 		}, func() {
-			controlRow(c, t, "选中态", func() {
-				forms.Toggle(c.Key("cd-sel"), "", &a.cardSelected).Changed()
-			})
+			controlRow(c, t, "选中态", func() { forms.Switch(c.Key("cd-sel"), "", &a.cardSelected) })
 		})
 
 	case "badge":
-		a.variantBlock(c, t, "badge-all", "BADGE & STAMP · 全部变体", "data.Badge(c, \"TAG\").Tag()\ndata.Badge(c, \"PROOFED\").Stamp()", func() {
+		a.variantBlockBind(c, t, "badge-all", "BADGE & STAMP · 全部变体", "data.Badge(c, \"TAG\")\ndata.Badge(c, \"PROOFED\", data.BadgeProps{Variant: data.BadgeStamp})", func() {
 			ui.Row(c).Gap(t.Space(2.5)).Wrap().AlignItems(ui.Center).Children(func() {
-				data.Badge(c, "TAG").Tag()
-				data.Badge(c, "INVERSE").Inverse()
-				data.Badge(c, "PROOFED").Stamp()
-				data.Badge(c, "OK").Success()
-				data.Badge(c, "WARN").Warning()
-				data.Badge(c, "ERR").Danger()
+				data.Badge(c, "TAG")
+				data.Badge(c, "INVERSE", data.BadgeProps{Variant: data.BadgeInverse})
+				data.Badge(c, "PROOFED", data.BadgeProps{Variant: data.BadgeStamp})
+				data.Badge(c, "OK", data.BadgeProps{Variant: data.BadgeSuccess})
+				data.Badge(c, "WARN", data.BadgeProps{Variant: data.BadgeWarning})
+				data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})
 			})
 		}, nil)
 
 	case "divider":
-		a.variantBlock(c, t, "div-all", "DIVIDER · 全部样式", "data.Divider(c).Perforated().Label(\"SECTION\").Render()", func() {
-			data.Divider(c).Solid().Render()
-			data.Divider(c).Dashed().Render()
-			data.Divider(c).Perforated().Render()
-			data.Divider(c).Label("SECTION 01").Render()
+		a.variantBlockBind(c, t, "div-all", "DIVIDER · 全部样式", `data.Divider(c, data.DividerProps{Style: data.DividerPerforated, Label: "SECTION"})`, func() {
+			data.Divider(c)
+			data.Divider(c, data.DividerProps{Style: data.DividerDashed})
+			data.Divider(c, data.DividerProps{Style: data.DividerPerforated})
+			data.Divider(c, data.DividerProps{Label: "SECTION 01"})
 		}, nil)
 
 	case "tabs":
@@ -751,26 +798,26 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			{Label: "Tokens", Code: "02"},
 			{Label: "Motion", Code: "03"},
 		}
-		a.variantBlock(c, t, "tabs-main", "TABS · 索引页签", "navigation.Tabs(c, items, &selected).Render()", func() {
-			navigation.Tabs(c, items, &a.tabIdx).Render()
+		a.variantBlockBind(c, t, "tabs-main", "TABS · 索引页签", "navigation.Tabs(c, items, &selected)", func() {
+			navigation.Tabs(c, items, &a.tabIdx)
 			ui.Text(c, fmt.Sprintf("Active tab: %s", items[a.tabIdx].Label)).Font(t.Typography.Mono).FontSize(11).TextColor(pal.TextMuted)
 		}, nil)
 
 	case "modal":
-		a.variantBlock(c, t, "mod-main", "MODAL · 浮层最高档 ElevationLG", "overlay.Modal(c, &open).Title(\"确认\").ShowClose().Children(fn)", func() {
-			if actions.Button(c.Key("open-mod"), "打开 Modal").Primary().Icon(lucide.Layers()).Clicked() {
+		a.variantBlockBind(c, t, "mod-main", "MODAL · 浮层最高档 ElevationLG", `overlay.Modal(c, &open, body, overlay.ModalProps{Title: "确认", ShowClose: true})`, func() {
+			if actions.Button(c.Key("open-mod"), "打开 Modal", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.Layers()}).Clicked() {
 				a.modalOpen = true
 			}
 		}, nil)
 
 	case "drawer":
-		a.variantBlock(c, t, "drw-main", "DRAWER · 贴边抽屉 ElevationLG", "overlay.Drawer(c, &open).Title(\"检查\").Left().Children(fn)", func() {
+		a.variantBlockBind(c, t, "drw-main", "DRAWER · 贴边抽屉 ElevationLG", `overlay.Drawer(c, &open, body, overlay.DrawerProps{Title: "检查", Side: overlay.DrawerLeft})`, func() {
 			ui.Row(c).Gap(t.Space(2.5)).Children(func() {
-				if actions.Button(c.Key("open-drw-r"), "打开右侧 Drawer").Primary().Clicked() {
+				if actions.Button(c.Key("open-drw-r"), "打开右侧 Drawer", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
 					a.drawerLeft = false
 					a.drawerOpen = true
 				}
-				if actions.Button(c.Key("open-drw-l"), "打开左侧 Drawer").Secondary().Clicked() {
+				if actions.Button(c.Key("open-drw-l"), "打开左侧 Drawer").Clicked() {
 					a.drawerLeft = true
 					a.drawerOpen = true
 				}
@@ -778,33 +825,39 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 		}, nil)
 
 	case "tooltip":
-		a.variantBlock(c, t, "tip-main", "TOOLTIP · ElevationSM 提示签", "overlay.TooltipCard(c, \"⌘K · Command Palette\")", func() {
+		a.variantBlockBind(c, t, "tip-main", "TOOLTIP · ElevationSM 提示签", `overlay.TooltipCard(c, "⌘K · Command Palette")`, func() {
 			overlay.TooltipCard(c, "⌘K · Command Palette")
 		}, nil)
 
 	case "alert":
-		a.variantBlock(c, t, "alt-main", "ALERT · 全包围语义提醒", "feedback.Alert(c, \"设计规范已更新\").Title(\"Notice\").Success().Dismissible().Render()", func() {
+		a.variantBlockBind(c, t, "alt-main", "ALERT · 全包围语义提醒", `feedback.Alert(c, "设计规范已更新", feedback.AlertProps{Title: "Notice", Tone: feedback.ToneSuccess, Dismissible: true})`, func() {
 			if a.alertVisible {
-				if feedback.Alert(c.Key("a-s"), "设计规范已同步至 v2.0").Title("已更新").Success().Dismissible().Render() {
-					a.alertVisible = false
-				}
-			} else if actions.Button(c.Key("a-re"), "恢复 Alert").Secondary().Clicked() {
+				feedback.Alert(c.Key("a-s"), "设计规范已同步至 v2.0", feedback.AlertProps{
+					Title:       "已更新",
+					Tone:        feedback.ToneSuccess,
+					Dismissible: true,
+					OnDismiss:   func() { a.alertVisible = false },
+				})
+			} else if actions.Button(c.Key("a-re"), "恢复 Alert").Clicked() {
 				a.alertVisible = true
 			}
-			feedback.Alert(c.Key("a-w"), "请勿在暗色模式下使用纯白外边框").Warning().Render()
-			feedback.Alert(c.Key("a-d"), "连接远程索引服务失败").Danger().Render()
+			feedback.Alert(c.Key("a-w"), "请勿在暗色模式下使用纯白外边框", feedback.AlertProps{Tone: feedback.ToneWarning})
+			feedback.Alert(c.Key("a-d"), "连接远程索引服务失败", feedback.AlertProps{Tone: feedback.ToneDanger})
 		}, nil)
 
 	case "toast":
-		a.variantBlock(c, t, "tst-main", "TOAST · ElevationMD 浮层通知", "feedback.Toast(c, \"已写入工作区\").Code(\"SAVED\").Success().Closable().Render()", func() {
+		a.variantBlockBind(c, t, "tst-main", "TOAST · ElevationMD 浮层通知", `feedback.Toast(c, "已写入工作区", feedback.ToastProps{Code: "SAVED", Tone: feedback.ToneSuccess, Closable: true})`, func() {
 			if a.toastVisible {
-				if feedback.Toast(c.Key("t-ok"), "设计规范变更已写入本地工作区").Code("SAVED").Success().Closable().Render() {
-					a.toastVisible = false
-				}
-			} else if actions.Button(c.Key("t-re"), "显示 Toast").Primary().Clicked() {
+				feedback.Toast(c.Key("t-ok"), "设计规范变更已写入本地工作区", feedback.ToastProps{
+					Code:     "SAVED",
+					Tone:     feedback.ToneSuccess,
+					Closable: true,
+					OnClose:  func() { a.toastVisible = false },
+				})
+			} else if actions.Button(c.Key("t-re"), "显示 Toast", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
 				a.toastVisible = true
 			}
-			feedback.Toast(c.Key("t-er"), "无法连接远程索引服务").Code("ERROR").Danger().Render()
+			feedback.Toast(c.Key("t-er"), "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
 		}, nil)
 	}
 }

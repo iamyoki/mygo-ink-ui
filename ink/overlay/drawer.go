@@ -17,55 +17,45 @@ const (
 	DrawerLeft
 )
 
-// DrawerBuilder configures an edge-anchored side-sheet drawer before emitting children.
-type DrawerBuilder struct {
-	c          *ui.Context
-	tok        theme.Tokens
-	open       *bool
-	title      string
-	indexLabel string
-	width      float32
-	side       DrawerSide
-	footer     func()
+// DrawerProps configures optional properties for Drawer.
+type DrawerProps struct {
+	Title      string
+	IndexLabel string
+	Width      float32 // Defaults to 380
+	Side       DrawerSide
+	Footer     func()
+	Tokens     *theme.Tokens
 }
 
-// Drawer creates a side-sheet drawer builder using ElevationLG IGN Bloom shadow.
-func Drawer(c *ui.Context, open *bool) *DrawerBuilder {
-	return &DrawerBuilder{c: c, tok: theme.FromUI(c), open: open, width: 380, side: DrawerRight}
-}
-
-func (db *DrawerBuilder) Title(s string) *DrawerBuilder       { db.title = s; return db }
-func (db *DrawerBuilder) IndexLabel(s string) *DrawerBuilder  { db.indexLabel = s; return db }
-func (db *DrawerBuilder) Width(w float32) *DrawerBuilder      { db.width = w; return db }
-func (db *DrawerBuilder) Left() *DrawerBuilder                { db.side = DrawerLeft; return db }
-func (db *DrawerBuilder) Right() *DrawerBuilder               { db.side = DrawerRight; return db }
-func (db *DrawerBuilder) Side(s DrawerSide) *DrawerBuilder    { db.side = s; return db }
-func (db *DrawerBuilder) Footer(fn func()) *DrawerBuilder     { db.footer = fn; return db }
-func (db *DrawerBuilder) Tokens(t theme.Tokens) *DrawerBuilder { db.tok = t; return db }
-
-// Children renders the drawer when *open is true. Returns true if dismissed this frame.
-func (db *DrawerBuilder) Children(body func()) bool {
-	if db.open == nil || !*db.open {
-		return false
+// Drawer renders an edge-anchored side-sheet drawer when *open is true.
+func Drawer(c *ui.Context, open *bool, body func(), props ...DrawerProps) ui.Element {
+	if open == nil || !*open {
+		return ui.Box(c)
 	}
-	c := db.c
-	t := db.tok
+	var p DrawerProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
 	m := t.Metrics
-	w := db.width
+	w := p.Width
 	if w <= 0 {
 		w = 380
 	}
 	if c.Shortcut(0, ui.KeyEscape) {
-		*db.open = false
-		return true
+		*open = false
+		return ui.Box(c)
 	}
-	dismissed := false
+
 	scrim := ui.Row(c.Key("ink-drawer-scrim")).
 		Absolute().Top(0).Left(0).Right(0).Bottom(0).
 		ZIndex(190).
 		Background(pal.Scrim)
-	if db.side == DrawerRight {
+	if p.Side == DrawerRight {
 		scrim.Justify(ui.End)
 	} else {
 		scrim.Justify(ui.Start)
@@ -77,8 +67,16 @@ func (db *DrawerBuilder) Children(body func()) bool {
 			ZIndex(0).
 			Label("Dismiss drawer")
 		if hit.Clicked() {
-			*db.open = false
-			dismissed = true
+			*open = false
+		}
+
+		edgeCol := pal.Border
+		if pal.Dark {
+			edgeCol = pal.BorderSubtle
+		}
+		bwL, bwR := m.BorderDefault, float32(0)
+		if p.Side == DrawerLeft {
+			bwL, bwR = 0, m.BorderDefault
 		}
 
 		sheet := ui.Column(c.Key("ink-drawer-panel")).
@@ -87,19 +85,12 @@ func (db *DrawerBuilder) Children(body func()) bool {
 			MaxWidthPercent(90).
 			FillHeight().
 			Role(ui.RoleDialog).
-			Label(db.title).
-			Draw(func(p *ui.Painter, r ui.Rect) {
-				vfx.DrawElevationShadow(p, r, theme.ElevationLG, t)
-				p.Fill(r, pal.Surface, 0)
-				edgeCol := pal.Border
-				if pal.Dark {
-					edgeCol = pal.BorderSubtle
-				}
-				if db.side == DrawerRight {
-					p.Line(r.X+0.75, r.Y, r.X+0.75, r.Y+r.H, m.BorderDefault, edgeCol)
-				} else {
-					p.Line(r.X+r.W-0.75, r.Y, r.X+r.W-0.75, r.Y+r.H, m.BorderDefault, edgeCol)
-				}
+			Label(p.Title).
+			Background(pal.Surface).
+			BorderWidth(0, bwR, 0, bwL).
+			BorderColor(edgeCol).
+			Draw(func(painter *ui.Painter, r ui.Rect) {
+				vfx.DrawElevationShadow(painter, r, theme.ElevationLG, t)
 			})
 
 		sheet.Children(func() {
@@ -108,19 +99,17 @@ func (db *DrawerBuilder) Children(body func()) bool {
 				Padding(t.Space(3.5), t.Space(4)).
 				AlignItems(ui.Center).
 				Justify(ui.SpaceBetween).
-				Draw(func(p *ui.Painter, r ui.Rect) {
-					p.Line(r.X+2, r.Y+r.H-0.5, r.X+r.W-2, r.Y+r.H-0.5, m.BorderThin, pal.Divider)
-				}).
+				BorderWidth(0, 0, m.BorderDefault, 0).
+				BorderColor(pal.Border).
 				Children(func() {
 					ui.Column(c).Gap(2).Children(func() {
-						if db.indexLabel != "" {
-							ui.Text(c, db.indexLabel).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
+						if p.IndexLabel != "" {
+							ui.Text(c, p.IndexLabel).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
 						}
-						ui.Text(c, db.title).Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
+						ui.Text(c, p.Title).Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
 					})
-					if actions.IconButton(c.Key("drawer-close"), lucide.X(), "Close drawer").Ghost().Tokens(t).Clicked() {
-						*db.open = false
-						dismissed = true
+					if actions.IconButton(c.Key("drawer-close"), lucide.X(), "Close drawer", actions.ButtonProps{Variant: actions.Ghost, Tokens: &t}).Clicked() {
+						*open = false
 					}
 				})
 
@@ -128,20 +117,19 @@ func (db *DrawerBuilder) Children(body func()) bool {
 				ui.Column(c).FillWidth().Padding(t.Space(4)).Gap(t.Space(3)).AlignItems(ui.Start).Children(body)
 			})
 
-			if db.footer != nil {
+			if p.Footer != nil {
 				ui.Row(c).
 					FillWidth().
 					Padding(t.Space(3), t.Space(4)).
 					Justify(ui.End).
 					AlignItems(ui.Center).
 					Gap(t.Space(2.5)).
-					Draw(func(p *ui.Painter, r ui.Rect) {
-						p.Line(r.X+2, r.Y+0.5, r.X+r.W-2, r.Y+0.5, m.BorderThin, pal.Divider)
-					}).
-					Children(db.footer)
+					BorderWidth(m.BorderDefault, 0, 0, 0).
+					BorderColor(pal.Border).
+					Children(p.Footer)
 			}
 		})
 	})
 
-	return dismissed
+	return scrim
 }

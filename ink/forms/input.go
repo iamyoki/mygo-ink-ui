@@ -16,71 +16,51 @@ const (
 	StateError
 )
 
-// InputBuilder configures a recessed 0px paper text input field.
-type InputBuilder struct {
-	c             *ui.Context
-	tok           theme.Tokens
-	value         *string
-	placeholder   string
-	label         string
-	prefix        string
-	showSearch    bool
-	clearable     bool
-	disabled      bool
-	state         ValidationState
-	selectOnFocus bool
-	width         float32
+// InputProps configures optional properties for Input.
+type InputProps struct {
+	Placeholder    string
+	Label          string
+	Prefix         string
+	ShowSearch     bool
+	Clearable      bool
+	Disabled       bool
+	State          ValidationState
+	SelectAllFocus bool
+	Width          float32
+	Tokens         *theme.Tokens
 }
 
-// Input creates a sharp recessed paper text input builder reading tokens from theme.FromUI(c).
-func Input(c *ui.Context, value *string) *InputBuilder {
-	return &InputBuilder{c: c, tok: theme.FromUI(c), value: value}
-}
-
-func (ib *InputBuilder) Placeholder(s string) *InputBuilder { ib.placeholder = s; return ib }
-func (ib *InputBuilder) Label(s string) *InputBuilder       { ib.label = s; return ib }
-func (ib *InputBuilder) Prefix(s string) *InputBuilder      { ib.prefix = s; return ib }
-func (ib *InputBuilder) ShowSearch() *InputBuilder          { ib.showSearch = true; return ib }
-func (ib *InputBuilder) Clearable() *InputBuilder           { ib.clearable = true; return ib }
-func (ib *InputBuilder) Disabled(on bool) *InputBuilder     { ib.disabled = on; return ib }
-func (ib *InputBuilder) State(s ValidationState) *InputBuilder {
-	ib.state = s
-	return ib
-}
-func (ib *InputBuilder) Warning() *InputBuilder             { ib.state = StateWarning; return ib }
-func (ib *InputBuilder) Error() *InputBuilder               { ib.state = StateError; return ib }
-func (ib *InputBuilder) SelectAllOnFocus() *InputBuilder    { ib.selectOnFocus = true; return ib }
-func (ib *InputBuilder) Width(w float32) *InputBuilder      { ib.width = w; return ib }
-func (ib *InputBuilder) Tokens(t theme.Tokens) *InputBuilder {
-	ib.tok = t
-	return ib
-}
-
-// Render emits the text input element.
-func (ib *InputBuilder) Render() ui.Element {
-	c := ib.c
-	t := ib.tok
+// Input creates a sharp 0px text input returning its native ui.Element.
+func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
+	var p InputProps
+	if len(props) > 0 {
+		p = props[0]
+	}
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
 	m := t.Metrics
 
 	bg := pal.Surface
-	if ib.disabled {
+	if p.Disabled {
 		bg = pal.SurfaceSunken
 	}
 	box := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Padding(6, 10).Background(bg)
-	if ib.width > 0 {
-		box.Width(ib.width)
+	if p.Width > 0 {
+		box.Width(p.Width)
 	} else {
 		box.FillWidth()
 	}
 
 	border := pal.Border
 	bw := m.BorderDefault
-	if ib.disabled {
+	if p.Disabled {
 		border = pal.Divider
-	} else if ib.state == StateError {
+	} else if p.State == StateError {
 		border = pal.Danger
-	} else if ib.state == StateWarning {
+	} else if p.State == StateWarning {
 		border = pal.Warning
 	} else if pal.Dark {
 		border = pal.BorderSubtle
@@ -88,68 +68,71 @@ func (ib *InputBuilder) Render() ui.Element {
 	focused := false
 
 	box.Children(func() {
-		if ib.showSearch {
+		if p.ShowSearch {
 			ui.Icon(c, lucide.Search()).Size(14, 14).TextColor(pal.TextMuted)
 		}
-		if ib.prefix != "" {
-			ui.Text(c, ib.prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
+		if p.Prefix != "" {
+			ui.Text(c, p.Prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
 		}
-		a11y := ib.label
+		a11y := p.Label
 		if a11y == "" {
-			a11y = ib.placeholder
+			a11y = p.Placeholder
 		}
 		if a11y == "" {
-			a11y = ib.prefix
+			a11y = p.Prefix
 		}
-		inp := ui.TextInputBase(c, ib.value).
+		inp := ui.TextInputBase(c, value).
 			Grow(1).
 			Label(a11y).
 			Font(t.Typography.Sans).
 			FontSize(t.Typography.ControlSize).
 			TextColor(pal.Text).
-			Placeholder(ib.placeholder).
+			Placeholder(p.Placeholder).
 			PlaceholderColor(pal.TextMuted).
-			Disabled(ib.disabled).
+			Disabled(p.Disabled).
 			FocusRing(false)
 
-		if ib.selectOnFocus {
+		if p.SelectAllFocus {
 			h := ui.Local(inp, "sel-handle", func() ui.Handle { return ui.Handle{} })
 			inp.Bind(h)
 			prev := ui.Local(inp, "was-focused", func() bool { return false })
-			nowFocused := inp.Focused() && !ib.disabled
+			nowFocused := inp.Focused() && !p.Disabled
 			if nowFocused && !*prev {
 				h.SelectAll()
 			}
 			*prev = nowFocused
 			focused = nowFocused
 		} else {
-			focused = inp.Focused() && !ib.disabled
+			focused = inp.Focused() && !p.Disabled
 		}
 
-		if ib.clearable && ib.value != nil && *ib.value != "" && !ib.disabled {
+		if p.Clearable && value != nil && *value != "" && !p.Disabled {
 			clr := ui.ButtonBase(c.Key("clear")).Role(ui.RoleButton).Label("Clear").Size(18, 18).Center().Cursor(ui.CursorPointer)
 			if clr.Hovered() {
 				clr.Background(pal.SurfaceHover)
 			}
-			clr.Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Icon(lucide.X(), ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, pal.TextMuted)
+			clr.Draw(func(painter *ui.Painter, r ui.Rect) {
+				painter.Icon(lucide.X(), ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, pal.TextMuted)
 			})
 			if clr.Clicked() {
-				*ib.value = ""
+				*value = ""
 			}
 		}
 	})
 
+	box.Border(bw, border)
 	if focused {
 		focusCol := pal.Accent
-		if ib.state == StateError {
+		if p.State == StateError {
 			focusCol = pal.Danger
-		} else if ib.state == StateWarning {
+		} else if p.State == StateWarning {
 			focusCol = pal.Warning
 		}
-		box.Border(m.BorderStrong, focusCol)
-	} else {
-		box.Border(bw, border)
+		// Paint focus emphasis outside the border box so border width never changes
+		// and inner text never shifts/flashes on focus.
+		box.DrawOver(func(painter *ui.Painter, r ui.Rect) {
+			painter.Stroke(ui.Rect{X: r.X - 1.5, Y: r.Y - 1.5, W: r.W + 3, H: r.H + 3}, focusCol, 0, 1.5)
+		})
 	}
 	return box
 }

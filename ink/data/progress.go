@@ -21,69 +21,45 @@ const (
 	ProgressDanger
 )
 
-// ProgressBuilder configures a theme-color bar with vertical 1.5px Bayer dithered scan glow.
-type ProgressBuilder struct {
-	c           *ui.Context
-	tok         theme.Tokens
-	value       float32
-	label       string
-	showPercent bool
-	showTicks   bool
-	height      float32
-	tone        ProgressTone
-	scanPhase   float32
+// ProgressProps configures optional properties for Progress.
+type ProgressProps struct {
+	Label       string
+	ShowPercent bool
+	ShowTicks   bool
+	Height      float32 // Defaults to 12
+	Tone        ProgressTone
+	ScanPhase   *float32 // Nil disables scanning beam; 0..1 sets beam position
+	Tokens      *theme.Tokens
 }
 
-// Progress creates a v2.0 progress bar builder reading tokens from theme.FromUI(c).
-func Progress(c *ui.Context, value float32) *ProgressBuilder {
+// Progress creates a theme-color bar with optional vertical 1.5px Bayer dithered scan glow.
+func Progress(c *ui.Context, value float32, props ...ProgressProps) ui.Element {
+	var p ProgressProps
+	if len(props) > 0 {
+		p = props[0]
+	}
 	if value < 0 {
 		value = 0
 	}
 	if value > 1 {
 		value = 1
 	}
-	return &ProgressBuilder{
-		c:         c,
-		tok:       theme.FromUI(c),
-		value:     value,
-		height:    12,
-		tone:      ProgressAccent,
-		scanPhase: -1,
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
 	}
-}
-
-func (p *ProgressBuilder) Label(s string) *ProgressBuilder      { p.label = s; return p }
-func (p *ProgressBuilder) ShowPercent() *ProgressBuilder        { p.showPercent = true; return p }
-func (p *ProgressBuilder) ShowTicks() *ProgressBuilder          { p.showTicks = true; return p }
-func (p *ProgressBuilder) Height(h float32) *ProgressBuilder    { p.height = h; return p }
-func (p *ProgressBuilder) Tone(t ProgressTone) *ProgressBuilder { p.tone = t; return p }
-func (p *ProgressBuilder) Accent() *ProgressBuilder             { p.tone = ProgressAccent; return p }
-func (p *ProgressBuilder) Ink() *ProgressBuilder                { p.tone = ProgressInk; return p }
-func (p *ProgressBuilder) Success() *ProgressBuilder            { p.tone = ProgressSuccess; return p }
-func (p *ProgressBuilder) Warning() *ProgressBuilder            { p.tone = ProgressWarning; return p }
-func (p *ProgressBuilder) Danger() *ProgressBuilder             { p.tone = ProgressDanger; return p }
-func (p *ProgressBuilder) ScanPhase(ph float32) *ProgressBuilder {
-	p.scanPhase = ph
-	return p
-}
-func (p *ProgressBuilder) Static() *ProgressBuilder { p.scanPhase = -1; return p }
-func (p *ProgressBuilder) Tokens(t theme.Tokens) *ProgressBuilder {
-	p.tok = t
-	return p
-}
-
-// Render emits the configured progress bar.
-func (pb *ProgressBuilder) Render() ui.Element {
-	c := pb.c
-	t := pb.tok
 	pal := t.Palette
 	m := t.Metrics
-	h := pb.height
+	h := p.Height
 	if h <= 0 {
 		h = 12
 	}
+	scanPhase := float32(-1)
+	if p.ScanPhase != nil {
+		scanPhase = *p.ScanPhase
+	}
 	fillColor := pal.Accent
-	switch pb.tone {
+	switch p.Tone {
 	case ProgressInk:
 		fillColor = pal.Text
 	case ProgressSuccess:
@@ -97,21 +73,21 @@ func (pb *ProgressBuilder) Render() ui.Element {
 	if pal.Dark {
 		glowColor = pal.Text
 	}
-	a11yName := pb.label
+	a11yName := p.Label
 	if a11yName == "" {
 		a11yName = "Progress"
 	}
-	pct := int(math.Round(float64(pb.value * 100)))
+	pct := int(math.Round(float64(value * 100)))
 
 	return ui.Column(c).FillWidth().Gap(t.Space(1.5)).Children(func() {
-		if pb.label != "" || pb.showPercent {
+		if p.Label != "" || p.ShowPercent {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
-				if pb.label != "" {
-					ui.Text(c, pb.label).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).FontWeight(500).TextColor(pal.Text)
+				if p.Label != "" {
+					ui.Text(c, p.Label).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).FontWeight(500).TextColor(pal.Text)
 				} else {
 					ui.Box(c)
 				}
-				if pb.showPercent {
+				if p.ShowPercent {
 					ui.Text(c, fmt.Sprintf("%3d%%", pct)).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").TextColor(pal.TextMuted)
 				}
 			})
@@ -122,13 +98,13 @@ func (pb *ProgressBuilder) Render() ui.Element {
 			Label(fmt.Sprintf("%s %d%%", a11yName, pct)).
 			FillWidth().
 			Height(h).
-			Draw(func(p *ui.Painter, r ui.Rect) {
-				vfx.DrawScanProgress(p, r, pb.value, pb.scanPhase, m.CellSize, fillColor, glowColor, pal.SurfaceSunken)
-				p.Stroke(r, pal.Divider, 0, m.BorderThin)
+			Draw(func(painter *ui.Painter, r ui.Rect) {
+				vfx.DrawScanProgress(painter, r, value, scanPhase, m.CellSize, fillColor, glowColor, pal.SurfaceSunken)
+				painter.Stroke(r, pal.Divider, 0, m.BorderThin)
 			})
 
-		if pb.showTicks {
-			ui.Box(c).FillWidth().Height(8).Draw(func(p *ui.Painter, r ui.Rect) {
+		if p.ShowTicks {
+			ui.Box(c).FillWidth().Height(8).Draw(func(painter *ui.Painter, r ui.Rect) {
 				const major, minor = 4, 20
 				for i := 0; i <= minor; i++ {
 					tx := r.X + 1 + (r.W-2)*float32(i)/float32(minor)
@@ -139,10 +115,10 @@ func (pb *ProgressBuilder) Render() ui.Element {
 						tickH = 7.5
 						col = pal.TextMuted
 					}
-					if float32(i)/float32(minor) <= pb.value+0.001 && isMajor {
+					if float32(i)/float32(minor) <= value+0.001 && isMajor {
 						col = pal.Border
 					}
-					p.Line(tx, r.Y, tx, r.Y+tickH, 1, col)
+					painter.Line(tx, r.Y, tx, r.Y+tickH, 1, col)
 				}
 			})
 		}

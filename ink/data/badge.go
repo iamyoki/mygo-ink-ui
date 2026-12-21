@@ -18,60 +18,31 @@ const (
 	BadgeDanger
 )
 
-type badgeState struct {
-	tok     theme.Tokens
-	variant BadgeVariant
+// BadgeProps configures optional properties for Badge.
+type BadgeProps struct {
+	Variant BadgeVariant
+	Tokens  *theme.Tokens
 }
 
-// BadgeBuilder configures a sharp 0px monospace tag, inverse chip, or proof stamp.
-type BadgeBuilder struct {
-	el  ui.Element
-	st  *badgeState
-	txt ui.Element
-}
-
-// Badge creates a sharp 0px monospace badge reading tokens from theme.FromUI(c).
-func Badge(c *ui.Context, label string) *BadgeBuilder {
+// Badge creates a sharp 0px monospace tag, inverse chip, or proof stamp.
+func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
+	var p BadgeProps
+	if len(props) > 0 {
+		p = props[0]
+	}
 	t := theme.FromUI(c)
-	st := &badgeState{tok: t, variant: BadgeTag}
-	b := &BadgeBuilder{st: st}
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
+	pal := t.Palette
 
-	b.el = ui.Row(c).
-		AlignItems(ui.Center).
-		Justify(ui.Center).
-		Padding(3, 7).
-		Draw(func(p *ui.Painter, r ui.Rect) {
-			bg, _, border, bw, dbl := b.colors()
-			if bg.A > 0 {
-				p.Fill(r, bg, 0)
-			}
-			p.Stroke(r, border, 0, bw)
-			if dbl {
-				inner := ui.Rect{X: r.X + 2.5, Y: r.Y + 2.5, W: r.W - 5, H: r.H - 5}
-				p.Stroke(inner, border, 0, 0.75)
-			}
-		})
-	b.el.Children(func() {
-		b.txt = ui.Text(c, label).
-			Font(t.Typography.Mono).
-			FontSize(t.Typography.MicroSize).
-			FontWeight(600).
-			FontFeatures("tnum").
-			LetterSpacing(0.5).
-			SingleLine().
-			TextColor(t.Palette.Text)
-	})
-	b.sync()
-	return b
-}
+	bg := pal.SurfaceSunken
+	fg := pal.Text
+	border := pal.Border
+	bw := t.Metrics.BorderThin
+	dbl := false
 
-func (b *BadgeBuilder) colors() (bg, fg, border ui.Color, bw float32, dbl bool) {
-	pal := b.st.tok.Palette
-	bg = pal.SurfaceSunken
-	fg = pal.Text
-	border = pal.Border
-	bw = b.st.tok.Metrics.BorderThin
-	switch b.st.variant {
+	switch p.Variant {
 	case BadgeTag:
 		if pal.Dark {
 			border = pal.BorderSubtle
@@ -99,25 +70,34 @@ func (b *BadgeBuilder) colors() (bg, fg, border ui.Color, bw float32, dbl bool) 
 		fg = pal.Danger
 		border = pal.Danger
 	}
-	return bg, fg, border, bw, dbl
-}
 
-func (b *BadgeBuilder) sync() {
-	_, fg, _, _, dbl := b.colors()
+	padV, padH := float32(3), float32(7)
 	if dbl {
-		b.el.Padding(4, 9)
-	} else {
-		b.el.Padding(3, 7)
+		padV, padH = 4, 9
 	}
-	b.txt.TextColor(fg)
-}
 
-func (b *BadgeBuilder) Variant(v BadgeVariant) *BadgeBuilder { b.st.variant = v; b.sync(); return b }
-func (b *BadgeBuilder) Tag() *BadgeBuilder                   { return b.Variant(BadgeTag) }
-func (b *BadgeBuilder) Inverse() *BadgeBuilder               { return b.Variant(BadgeInverse) }
-func (b *BadgeBuilder) Stamp() *BadgeBuilder                 { return b.Variant(BadgeStamp) }
-func (b *BadgeBuilder) Success() *BadgeBuilder               { return b.Variant(BadgeSuccess) }
-func (b *BadgeBuilder) Warning() *BadgeBuilder               { return b.Variant(BadgeWarning) }
-func (b *BadgeBuilder) Danger() *BadgeBuilder                { return b.Variant(BadgeDanger) }
-func (b *BadgeBuilder) Tokens(t theme.Tokens) *BadgeBuilder  { b.st.tok = t; b.sync(); return b }
-func (b *BadgeBuilder) Element() ui.Element                  { return b.el }
+	return ui.Row(c).
+		AlignItems(ui.Center).
+		Justify(ui.Center).
+		Padding(padV, padH).
+		Draw(func(painter *ui.Painter, r ui.Rect) {
+			if bg.A > 0 {
+				painter.Fill(r, bg, 0)
+			}
+			painter.Stroke(r, border, 0, bw)
+			if dbl {
+				inner := ui.Rect{X: r.X + 2.5, Y: r.Y + 2.5, W: r.W - 5, H: r.H - 5}
+				painter.Stroke(inner, border, 0, 0.75)
+			}
+		}).
+		Children(func() {
+			ui.Text(c, label).
+				Font(t.Typography.Mono).
+				FontSize(t.Typography.MicroSize).
+				FontWeight(600).
+				FontFeatures("tnum").
+				LetterSpacing(0.5).
+				SingleLine().
+				TextColor(fg)
+		})
+}

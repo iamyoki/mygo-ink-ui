@@ -9,53 +9,35 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// DisplayBannerBuilder configures the borderless, shadowless FusedInnerEdge display plate.
-type DisplayBannerBuilder struct {
-	c        *ui.Context
-	tok      theme.Tokens
-	title    string
-	subtitle string
-	action   string
-	onAction func()
-	height   float32
-	angleDeg float32
+// DisplayBannerProps configures optional properties for DisplayBanner.
+type DisplayBannerProps struct {
+	Subtitle string
+	Action   string
+	OnAction func()
+	Height   float32 // Defaults to 84
+	AngleDeg float32 // Defaults to 10
+	Tokens   *theme.Tokens
 }
 
-// DisplayBanner creates a v2.0 non-semantic printmaking display plate builder.
-func DisplayBanner(c *ui.Context, title string) *DisplayBannerBuilder {
-	return &DisplayBannerBuilder{
-		c:        c,
-		tok:      theme.FromUI(c),
-		title:    title,
-		height:   84,
-		angleDeg: 10,
+// DisplayBanner creates a borderless, shadowless FusedInnerEdge display plate.
+func DisplayBanner(c *ui.Context, title string, props ...DisplayBannerProps) ui.Element {
+	var p DisplayBannerProps
+	if len(props) > 0 {
+		p = props[0]
 	}
-}
-
-func (db *DisplayBannerBuilder) Subtitle(s string) *DisplayBannerBuilder { db.subtitle = s; return db }
-func (db *DisplayBannerBuilder) Action(label string, onClick func()) *DisplayBannerBuilder {
-	db.action = label
-	db.onAction = onClick
-	return db
-}
-func (db *DisplayBannerBuilder) Height(h float32) *DisplayBannerBuilder   { db.height = h; return db }
-func (db *DisplayBannerBuilder) Angle(deg float32) *DisplayBannerBuilder  { db.angleDeg = deg; return db }
-func (db *DisplayBannerBuilder) Tokens(t theme.Tokens) *DisplayBannerBuilder { db.tok = t; return db }
-
-// Render emits the banner and returns true if its trailing action chip was clicked this frame.
-func (db *DisplayBannerBuilder) Render() bool {
-	c := db.c
-	t := db.tok
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
-	h := db.height
+	h := p.Height
 	if h <= 0 {
 		h = 84
 	}
-	deg := db.angleDeg
+	deg := p.AngleDeg
 	if deg == 0 {
 		deg = 10
 	}
-	clicked := false
 
 	banner := ui.Row(c).
 		FillWidth().
@@ -65,9 +47,9 @@ func (db *DisplayBannerBuilder) Render() bool {
 		Justify(ui.SpaceBetween)
 
 	px, py, over := banner.PointerPosition()
-	banner.Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, pal.Surface, 0)
-		vfx.DrawFusedHalftone(p, r, vfx.FusedOptions{
+	banner.Draw(func(painter *ui.Painter, r ui.Rect) {
+		painter.Fill(r, pal.Surface, 0)
+		vfx.DrawFusedHalftone(painter, r, vfx.FusedOptions{
 			Pitch:     2.6,
 			AngleDeg:  deg,
 			Density:   1.22,
@@ -76,25 +58,25 @@ func (db *DisplayBannerBuilder) Render() bool {
 			EdgeWidth: 24,
 		})
 		if over {
-			p.Clip(r, 0, func() {
-				vfx.DrawRadialGlowAt(p, r, t.Metrics.CellSize, px, py, 1.65, 0.56, false,
+			painter.Clip(r, 0, func() {
+				vfx.DrawRadialGlowAt(painter, r, t.Metrics.CellSize, px, py, 1.65, 0.56, false,
 					ui.RGBA(pal.Surface.R, pal.Surface.G, pal.Surface.B, 0.66), ui.Color{})
 			})
 		}
 	}).Children(func() {
 		ui.Column(c).Gap(2).Children(func() {
-			if db.title != "" {
-				haloText(c, db.title, t, pal.Surface, ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.88), 22, true, true)
+			if title != "" {
+				haloText(c, title, t, pal.Surface, ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.88), 22, true, true)
 			}
-			if db.subtitle != "" {
-				haloText(c, db.subtitle, t, pal.Surface.Mix(pal.Text, 0.25), ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.80), 10, false, false)
+			if p.Subtitle != "" {
+				haloText(c, p.Subtitle, t, pal.Surface.Mix(pal.Text, 0.25), ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.80), 10, false, false)
 			}
 		})
 
-		if db.action != "" {
+		if p.Action != "" {
 			chip := ui.ButtonBase(c.Key("banner-action")).
 				Role(ui.RoleButton).
-				Label(db.action).
+				Label(p.Action).
 				Padding(t.Space(2), t.Space(4.5)).
 				AlignItems(ui.Center).
 				Cursor(ui.CursorPointer).
@@ -102,16 +84,13 @@ func (db *DisplayBannerBuilder) Render() bool {
 				FocusRingOffset(2)
 			hov := chip.Hovered()
 			prs := chip.Pressed()
-			if chip.Clicked() {
-				clicked = true
-				if db.onAction != nil {
-					db.onAction()
-				}
+			if chip.Clicked() && p.OnAction != nil {
+				p.OnAction()
 			}
 			if prs {
 				chip.Translate(0, 1.5)
 			}
-			chip.Draw(func(p *ui.Painter, r ui.Rect) {
+			chip.Draw(func(painter *ui.Painter, r ui.Rect) {
 				bg := pal.Accent
 				if hov {
 					bg = pal.AccentHover
@@ -119,9 +98,9 @@ func (db *DisplayBannerBuilder) Render() bool {
 				if prs {
 					bg = pal.AccentPressed
 				}
-				p.Fill(r, bg, 0)
+				painter.Fill(r, bg, 0)
 			}).Children(func() {
-				ui.Text(c, db.action).
+				ui.Text(c, p.Action).
 					Font(t.Typography.Mono).
 					FontWeight(700).
 					FontSize(t.Typography.CaptionSize).
@@ -132,7 +111,7 @@ func (db *DisplayBannerBuilder) Render() bool {
 		}
 	})
 
-	return clicked
+	return banner
 }
 
 func haloText(c *ui.Context, label string, t theme.Tokens, fg, halo ui.Color, size float32, serif, bold bool) {

@@ -17,87 +17,52 @@ const (
 	CardAccent
 )
 
-// CardBuilder configures a sharp 0px die-cut paper card before emitting children via .Children(fn).
-type CardBuilder struct {
-	c           *ui.Context
-	tok         theme.Tokens
-	variant     CardVariant
-	elevation   theme.Elevation
-	indexLabel  string
-	headerNote  string
-	headerRight func()
-	padding     float32
-	bodyPadSet  bool
-	bodyPad     float32
-	gapSet      bool
-	gap         float32
-	selected    bool
+// CardProps configures optional properties for Card.
+type CardProps struct {
+	Variant     CardVariant
+	Elevation   theme.Elevation
+	IndexLabel  string
+	HeaderNote  string
+	HeaderRight func()
+	Padding     *float32 // Body padding override (allows 0 for flush layouts)
+	Gap         *float32 // Body gap override (allows 0)
+	Selected    bool
+	Tokens      *theme.Tokens
 }
 
-// Card creates a flat 0px paper card builder reading tokens from theme.FromUI(c).
-func Card(c *ui.Context) *CardBuilder {
-	t := theme.FromUI(c)
-	return &CardBuilder{
-		c:         c,
-		tok:       t,
-		variant:   CardElevated,
-		elevation: theme.ElevationNone,
-		padding:   t.Space(4),
+// Card renders a sharp 0px die-cut paper card with native Border() and fixed 38px header.
+func Card(c *ui.Context, body func(), props ...CardProps) ui.Element {
+	var p CardProps
+	if len(props) > 0 {
+		p = props[0]
 	}
-}
-
-func (cb *CardBuilder) Variant(v CardVariant) *CardBuilder { cb.variant = v; return cb }
-func (cb *CardBuilder) Elevated() *CardBuilder             { cb.variant = CardElevated; return cb }
-func (cb *CardBuilder) Flat() *CardBuilder {
-	cb.variant = CardFlat
-	cb.elevation = theme.ElevationNone
-	return cb
-}
-func (cb *CardBuilder) Sunken() *CardBuilder {
-	cb.variant = CardSunken
-	cb.elevation = theme.ElevationNone
-	return cb
-}
-func (cb *CardBuilder) Accent() *CardBuilder                     { cb.variant = CardAccent; return cb }
-func (cb *CardBuilder) Elevation(e theme.Elevation) *CardBuilder { cb.elevation = e; return cb }
-func (cb *CardBuilder) IndexLabel(s string) *CardBuilder   { cb.indexLabel = s; return cb }
-func (cb *CardBuilder) HeaderNote(s string) *CardBuilder   { cb.headerNote = s; return cb }
-func (cb *CardBuilder) HeaderRight(fn func()) *CardBuilder { cb.headerRight = fn; return cb }
-func (cb *CardBuilder) Padding(p float32) *CardBuilder     { cb.padding = p; return cb }
-func (cb *CardBuilder) BodyPadding(p float32) *CardBuilder {
-	cb.bodyPadSet = true
-	cb.bodyPad = p
-	return cb
-}
-func (cb *CardBuilder) Gap(g float32) *CardBuilder {
-	cb.gapSet = true
-	cb.gap = g
-	return cb
-}
-func (cb *CardBuilder) Selected(on bool) *CardBuilder      { cb.selected = on; return cb }
-func (cb *CardBuilder) Tokens(t theme.Tokens) *CardBuilder       { cb.tok = t; return cb }
-
-// Children renders the card frame, optional inset header band, and body content.
-func (cb *CardBuilder) Children(body func()) ui.Element {
-	c := cb.c
-	t := cb.tok
+	t := theme.FromUI(c)
+	if p.Tokens != nil {
+		t = *p.Tokens
+	}
 	pal := t.Palette
 	m := t.Metrics
 
-	pad := cb.padding
-	if pad <= 0 {
-		pad = t.Space(4)
+	pad := t.Space(4)
+	bodyPad := pad
+	if p.Padding != nil {
+		bodyPad = *p.Padding
 	}
+	gp := t.Space(2.5)
+	if p.Gap != nil {
+		gp = *p.Gap
+	}
+
 	bg := pal.Surface
 	border := pal.Border
 	bw := m.BorderDefault
 	headerText := pal.Text
 	headerMuted := pal.TextMuted
-	elev := cb.elevation
+	elev := p.Elevation
 	isRisoFill := false
 	showSubtleRim := pal.Dark
 
-	switch cb.variant {
+	switch p.Variant {
 	case CardFlat:
 		elev = theme.ElevationNone
 	case CardSunken:
@@ -114,7 +79,7 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 		isRisoFill = true
 		showSubtleRim = false
 	}
-	if cb.selected {
+	if p.Selected {
 		border = pal.Accent
 		bw = m.BorderStrong
 		showSubtleRim = false
@@ -127,28 +92,28 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 	}
 
 	if elev != theme.ElevationNone || isRisoFill {
-		card.Draw(func(p *ui.Painter, r ui.Rect) {
+		card.Draw(func(painter *ui.Painter, r ui.Rect) {
 			if elev != theme.ElevationNone {
-				vfx.DrawElevationShadow(p, r, elev, t)
+				vfx.DrawElevationShadow(painter, r, elev, t)
 			}
 			if isRisoFill {
-				vfx.DrawRisographWash(p, r, 0, bg, 0.036, true)
+				vfx.DrawRisographWash(painter, r, 0, bg, 0.036, true)
 			}
 		})
 	} else {
 		card.Background(bg)
 	}
 	if showSubtleRim {
-		card.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		card.DrawOver(func(painter *ui.Painter, r ui.Rect) {
 			inner := ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: max(0, r.H-bw*2)}
-			p.Stroke(inner, pal.BorderSubtle, 0, 1)
+			painter.Stroke(inner, pal.BorderSubtle, 0, 1)
 		})
 	}
 
 	card.Children(func() {
-		if cb.indexLabel != "" || cb.headerNote != "" || cb.headerRight != nil {
+		if p.IndexLabel != "" || p.HeaderNote != "" || p.HeaderRight != nil {
 			ruleColor := pal.Border
-			if cb.variant == CardAccent {
+			if p.Variant == CardAccent {
 				ruleColor = pal.AccentText.Mix(pal.Accent, 0.55)
 			}
 			ui.Row(c).
@@ -159,10 +124,10 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 				Justify(ui.SpaceBetween).
 				BorderWidth(0, 0, m.BorderDefault, 0).
 				BorderColor(ruleColor).
-				Draw(func(p *ui.Painter, r ui.Rect) {
+				Draw(func(painter *ui.Painter, r ui.Rect) {
 					if !isRisoFill {
-						p.Clip(r, 0, func() {
-							vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
+						painter.Clip(r, 0, func() {
+							vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 								Spacing: 3.0,
 								Density: 0.10,
 								Color:   pal.HalftoneInk,
@@ -172,29 +137,24 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 					}
 				}).
 				Children(func() {
-					if cb.indexLabel != "" {
-						ui.Text(c, cb.indexLabel).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(headerText)
+					if p.IndexLabel != "" {
+						ui.Text(c, p.IndexLabel).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(headerText)
 					} else {
 						ui.Box(c)
 					}
-					if cb.headerRight != nil {
-						cb.headerRight()
-					} else if cb.headerNote != "" {
-						ui.Text(c, cb.headerNote).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontFeatures("tnum").TextColor(headerMuted)
+					if p.HeaderRight != nil {
+						p.HeaderRight()
+					} else if p.HeaderNote != "" {
+						ui.Text(c, p.HeaderNote).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontFeatures("tnum").TextColor(headerMuted)
 					}
 				})
 		}
 
-		bp := pad
-		if cb.bodyPadSet {
-			bp = cb.bodyPad
-		}
-		gp := t.Space(2.5)
-		if cb.gapSet {
-			gp = cb.gap
-		}
-		ui.Column(c).FillWidth().Padding(bp).Gap(gp).AlignItems(ui.Start).Children(body)
+		ui.Column(c).FillWidth().Padding(bodyPad).Gap(gp).AlignItems(ui.Start).Children(body)
 	})
 
 	return card
 }
+
+// Float returns a *float32 pointer helper for optional CardProps Padding / Gap.
+func Float(v float32) *float32 { return &v }
