@@ -9,7 +9,7 @@ import (
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -64,7 +64,7 @@ func (a *specApp) view(c *ui.Context) {
 					if actions.Button(c.Key("sp-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn]).Ghost().Compact().Active(a.grainOn).Clicked() {
 						a.grainOn = !a.grainOn
 					}
-					if actions.Button(c.Key("sp-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]icon.Func{true: icon.Sun, false: icon.Moon}[a.dark]).Clicked() {
+					if actions.Button(c.Key("sp-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]).Clicked() {
 						a.dark = !a.dark
 					}
 				})

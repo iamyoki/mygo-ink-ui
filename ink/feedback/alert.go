@@ -2,7 +2,7 @@ package feedback
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
 	"github.com/egoist/mygo/ui"
@@ -50,16 +50,16 @@ func (ab *AlertBuilder) Render() bool {
 	m := t.Metrics
 
 	accent := pal.Accent
-	ic := icon.Info
+	ic := lucide.Info()
 	switch ab.tone {
 	case ToneSuccess:
 		accent = pal.Success
 	case ToneWarning:
 		accent = pal.Warning
-		ic = icon.AlertTriangle
+		ic = lucide.TriangleAlert()
 	case ToneDanger:
 		accent = pal.Danger
-		ic = icon.AlertTriangle
+		ic = lucide.TriangleAlert()
 	}
 
 	bg := accent.Mix(pal.Surface, 0.90)
@@ -79,9 +79,7 @@ func (ab *AlertBuilder) Render() bool {
 			p.Stroke(r, accent, 0, m.BorderDefault)
 		}).
 		Children(func() {
-			ui.Box(c).Size(16, 16).Margin(2, 0, 0, 0).Draw(func(p *ui.Painter, r ui.Rect) {
-				ic(p, r, 1.5, accent)
-			})
+			ui.Icon(c, ic).Size(16, 16).Margin(2, 0, 0, 0).TextColor(accent)
 			ui.Column(c).Grow(1).Gap(3).Children(func() {
 				if ab.title != "" {
 					ui.Text(c, ab.title).Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).FontWeight(600).TextColor(pal.Text)
@@ -91,7 +89,7 @@ func (ab *AlertBuilder) Render() bool {
 				}
 			})
 			if ab.dismissible {
-				if actions.IconButton(c.Key("alert-dismiss"), icon.Close, "Dismiss alert").Ghost().Tokens(t).Clicked() {
+				if actions.IconButton(c.Key("alert-dismiss"), lucide.X(), "Dismiss alert").Ghost().Tokens(t).Clicked() {
 					dismissed = true
 				}
 			}

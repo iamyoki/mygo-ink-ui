@@ -2,7 +2,7 @@ package feedback
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -76,7 +76,7 @@ func (tb *ToastBuilder) Render() bool {
 				ui.Text(c, tb.message).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.Text)
 			})
 			if tb.onClose {
-				if actions.IconButton(c.Key("toast-close"), icon.Close, "Close toast").Ghost().Tokens(t).Clicked() {
+				if actions.IconButton(c.Key("toast-close"), lucide.X(), "Close toast").Ghost().Tokens(t).Clicked() {
 					dismissed = true
 				}
 			}

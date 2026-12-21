@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -26,7 +25,7 @@ type btnState struct {
 	active   bool
 	label    string
 	a11y     string
-	iconFn   icon.Func
+	iconSVG  *ui.SVG
 }
 
 // ButtonBuilder configures and exposes events for a flat 0px print button.
@@ -69,14 +68,10 @@ func Button(c *ui.Context, label string) *ButtonBuilder {
 		b.row = ui.Row(c).Gap(6).AlignItems(ui.Center)
 		b.row.Children(func() {
 			b.iconBox = ui.Box(c).Size(0, 0).Draw(func(p *ui.Painter, r ui.Rect) {
-				if st.iconFn == nil || r.W <= 0 || r.H <= 0 {
+				if st.iconSVG == nil || r.W <= 0 || r.H <= 0 {
 					return
 				}
-				strokeW := float32(1.4)
-				if st.label == "" {
-					strokeW = 1.25
-				}
-				st.iconFn(p, r, strokeW, b.currentFG())
+				p.Icon(st.iconSVG, r, b.currentFG())
 			})
 			if label != "" {
 				b.labelTxt = ui.Text(c, label).
@@ -94,10 +89,10 @@ func Button(c *ui.Context, label string) *ButtonBuilder {
 }
 
 // IconButton creates a compact square icon-only button with required accessibility label.
-func IconButton(c *ui.Context, ic icon.Func, label string) *ButtonBuilder {
+func IconButton(c *ui.Context, ic *ui.SVG, label string) *ButtonBuilder {
 	b := Button(c, "")
 	b.iconOnly = true
-	b.st.iconFn = ic
+	b.st.iconSVG = ic
 	b.st.a11y = label
 	b.st.compact = true
 	b.el.Label(label).Padding(6)
@@ -247,12 +242,12 @@ func (b *ButtonBuilder) sync() {
 	} else {
 		b.el.Translate(0, 0)
 	}
-	if st.iconFn != nil && st.label != "" {
+	if st.iconSVG != nil && st.label != "" {
 		b.row.Gap(6)
 	} else {
 		b.row.Gap(0)
 	}
-	if st.iconFn != nil {
+	if st.iconSVG != nil {
 		sz := float32(14)
 		if st.compact && st.label != "" {
 			sz = 12
@@ -286,8 +281,8 @@ func (b *ButtonBuilder) CompactSet(on bool) *ButtonBuilder {
 }
 func (b *ButtonBuilder) Disabled(on bool) *ButtonBuilder { b.st.disabled = on; b.sync(); return b }
 func (b *ButtonBuilder) Active(on bool) *ButtonBuilder   { b.st.active = on; b.sync(); return b }
-func (b *ButtonBuilder) Icon(ic icon.Func) *ButtonBuilder {
-	b.st.iconFn = ic
+func (b *ButtonBuilder) Icon(ic *ui.SVG) *ButtonBuilder {
+	b.st.iconSVG = ic
 	b.sync()
 	return b
 }

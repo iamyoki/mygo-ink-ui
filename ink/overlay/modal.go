@@ -2,7 +2,7 @@ package overlay
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -116,7 +116,7 @@ func (mb *ModalBuilder) Children(body func()) bool {
 						ui.Text(c, mb.title).Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
 					})
 					if mb.showClose {
-						if actions.IconButton(c.Key("modal-close"), icon.Close, "Close dialog").Ghost().Tokens(t).Clicked() {
+						if actions.IconButton(c.Key("modal-close"), lucide.X(), "Close dialog").Ghost().Tokens(t).Clicked() {
 							*mb.open = false
 							dismissed = true
 						}

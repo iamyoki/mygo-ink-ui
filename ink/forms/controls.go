@@ -1,7 +1,7 @@
 package forms
 
 import (
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -53,7 +53,7 @@ func Checkbox(c *ui.Context, label string, checked *bool) *CheckBuilder {
 				}
 				p.Fill(r, bg, 0)
 				p.Stroke(r, pal.Border, 0, m.BorderDefault)
-				icon.Check(p, r, 2.2, pal.AccentText)
+				p.Icon(lucide.Check(), ui.Rect{X: r.X + 2.5, Y: r.Y + 2.5, W: r.W - 5, H: r.H - 5}, pal.AccentText)
 			default:
 				bg := pal.Surface
 				if hov {

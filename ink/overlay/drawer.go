@@ -2,7 +2,7 @@ package overlay
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -118,7 +118,7 @@ func (db *DrawerBuilder) Children(body func()) bool {
 						}
 						ui.Text(c, db.title).Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
 					})
-					if actions.IconButton(c.Key("drawer-close"), icon.Close, "Close drawer").Ghost().Tokens(t).Clicked() {
+					if actions.IconButton(c.Key("drawer-close"), lucide.X(), "Close drawer").Ghost().Tokens(t).Clicked() {
 						*db.open = false
 						dismissed = true
 					}

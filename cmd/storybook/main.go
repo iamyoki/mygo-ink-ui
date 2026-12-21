@@ -14,7 +14,7 @@ import (
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/feedback"
 	"github.com/iamyoki/mygo-ink-ui/ink/forms"
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/navigation"
 	"github.com/iamyoki/mygo-ink-ui/ink/overlay"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
@@ -236,7 +236,7 @@ func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
 				if actions.Button(c.Key("sb-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn]).Ghost().Compact().Active(a.grainOn).Clicked() {
 					a.grainOn = !a.grainOn
 				}
-				if actions.Button(c.Key("sb-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]icon.Func{true: icon.Sun, false: icon.Moon}[a.dark]).Clicked() {
+				if actions.Button(c.Key("sb-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark]).Primary().Compact().Icon(map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]).Clicked() {
 					a.dark = !a.dark
 				}
 			})
@@ -426,11 +426,11 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 				ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, "WITH ICON").Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
 					ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap().AlignItems(ui.Center).Children(func() {
-						actions.Button(c.Key("mxi-p"), "Primary").Primary().Icon(icon.Doc)
-						actions.Button(c.Key("mxi-s"), "Secondary").Secondary().Icon(icon.Print)
-						actions.Button(c.Key("mxi-g"), "Ghost").Ghost().Icon(icon.Search)
-						actions.Button(c.Key("mxi-d"), "Danger").Danger().Icon(icon.Close)
-						actions.Button(c.Key("mxi-pd"), "Disabled").Primary().Icon(icon.Doc).Disabled(true)
+						actions.Button(c.Key("mxi-p"), "Primary").Primary().Icon(lucide.FileText())
+						actions.Button(c.Key("mxi-s"), "Secondary").Secondary().Icon(lucide.Printer())
+						actions.Button(c.Key("mxi-g"), "Ghost").Ghost().Icon(lucide.Search())
+						actions.Button(c.Key("mxi-d"), "Danger").Danger().Icon(lucide.X())
+						actions.Button(c.Key("mxi-pd"), "Disabled").Primary().Icon(lucide.FileText()).Disabled(true)
 					})
 				})
 			})
@@ -454,7 +454,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 				code += ".Compact()"
 			}
 			if a.btnWithIcon {
-				code += ".Icon(icon.Doc)"
+				code += ".Icon(lucide.FileText())"
 			}
 			if a.btnDisabled {
 				code += ".Disabled(true)"
@@ -463,7 +463,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			a.variantBlock(c, t, vv.id, vv.title, code, func() {
 				b := actions.Button(c.Key("pv-"+vv.id), a.btnLabel).Variant(vv.variant).CompactSet(a.btnCompact).Disabled(a.btnDisabled)
 				if a.btnWithIcon {
-					b.Icon(icon.Doc)
+					b.Icon(lucide.FileText())
 				}
 				_ = b.Clicked()
 			}, func() {
@@ -487,25 +487,25 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 		iconChoices := []struct {
 			name string
 			code string
-			fn   icon.Func
+			fn   func() *ui.SVG
 		}{
-			{"Doc", "icon.Doc", icon.Doc},
-			{"Search", "icon.Search", icon.Search},
-			{"Print", "icon.Print", icon.Print},
-			{"Layers", "icon.Layers", icon.Layers},
+			{"FileText", "lucide.FileText()", lucide.FileText},
+			{"Search", "lucide.Search()", lucide.Search},
+			{"Printer", "lucide.Printer()", lucide.Printer},
+			{"Layers", "lucide.Layers()", lucide.Layers},
 		}
 		cur := iconChoices[a.iconBtnIdx%len(iconChoices)]
 		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").HeaderNote("ICON ONLY · 4 × 2").Children(func() {
 			ui.Row(c).FillWidth().Gap(t.Space(5)).Wrap().AlignItems(ui.Center).Children(func() {
 				for _, v := range []struct {
 					lbl string
-					ic  icon.Func
+					ic  *ui.SVG
 					fn  func(b *actions.ButtonBuilder)
 				}{
-					{"Primary", icon.Doc, func(b *actions.ButtonBuilder) { b.Primary() }},
-					{"Secondary", icon.Print, func(b *actions.ButtonBuilder) { b.Secondary() }},
-					{"Ghost", icon.Search, func(b *actions.ButtonBuilder) { b.Ghost() }},
-					{"Danger", icon.Close, func(b *actions.ButtonBuilder) { b.Danger() }},
+					{"Primary", lucide.FileText(), func(b *actions.ButtonBuilder) { b.Primary() }},
+					{"Secondary", lucide.Printer(), func(b *actions.ButtonBuilder) { b.Secondary() }},
+					{"Ghost", lucide.Search(), func(b *actions.ButtonBuilder) { b.Ghost() }},
+					{"Danger", lucide.X(), func(b *actions.ButtonBuilder) { b.Danger() }},
 				} {
 					vv := v
 					ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
@@ -527,10 +527,10 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 		code += ".Clicked()"
 		a.variantBlock(c, t, "ib-play", "ICONBUTTON · 交互预览", code, func() {
 			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-				actions.IconButton(c.Key("ibp-p"), cur.fn, cur.name+" Primary").Primary().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-s"), cur.fn, cur.name+" Secondary").Secondary().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-g"), cur.fn, cur.name+" Ghost").Ghost().Disabled(a.iconBtnDis)
-				actions.IconButton(c.Key("ibp-d"), cur.fn, cur.name+" Danger").Danger().Disabled(a.iconBtnDis)
+				actions.IconButton(c.Key("ibp-p"), cur.fn(), cur.name+" Primary").Primary().Disabled(a.iconBtnDis)
+				actions.IconButton(c.Key("ibp-s"), cur.fn(), cur.name+" Secondary").Secondary().Disabled(a.iconBtnDis)
+				actions.IconButton(c.Key("ibp-g"), cur.fn(), cur.name+" Ghost").Ghost().Disabled(a.iconBtnDis)
+				actions.IconButton(c.Key("ibp-d"), cur.fn(), cur.name+" Danger").Danger().Disabled(a.iconBtnDis)
 			})
 		}, func() {
 			ui.Column(c).FillWidth().Gap(t.Space(1.5)).Padding(0, 0, t.Space(2), 0).Children(func() {
@@ -772,7 +772,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 
 	case "modal":
 		a.variantBlock(c, t, "mod-main", "MODAL · 浮层最高档 ElevationLG", "overlay.Modal(c, &open).Title(\"确认\").ShowClose().Children(fn)", func() {
-			if actions.Button(c.Key("open-mod"), "打开 Modal").Primary().Icon(icon.Layers).Clicked() {
+			if actions.Button(c.Key("open-mod"), "打开 Modal").Primary().Icon(lucide.Layers()).Clicked() {
 				a.modalOpen = true
 			}
 		}, nil)

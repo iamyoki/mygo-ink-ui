@@ -1,7 +1,7 @@
 package forms
 
 import (
-	"github.com/iamyoki/mygo-ink-ui/ink/icon"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -77,9 +77,7 @@ func (ib *InputBuilder) Render() ui.Element {
 
 	box.Children(func() {
 		if ib.showSearch {
-			ui.Box(c).Size(14, 14).Draw(func(p *ui.Painter, r ui.Rect) {
-				icon.Search(p, r, 1.5, pal.TextMuted)
-			})
+			ui.Icon(c, lucide.Search()).Size(14, 14).TextColor(pal.TextMuted)
 		}
 		if ib.prefix != "" {
 			ui.Text(c, ib.prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
@@ -122,7 +120,7 @@ func (ib *InputBuilder) Render() ui.Element {
 				clr.Background(pal.SurfaceHover)
 			}
 			clr.Draw(func(p *ui.Painter, r ui.Rect) {
-				icon.Close(p, r, 1.4, pal.TextMuted)
+				p.Icon(lucide.X(), ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, pal.TextMuted)
 			})
 			if clr.Clicked() {
 				*ib.value = ""
