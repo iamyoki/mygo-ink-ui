@@ -42,10 +42,11 @@ func (tb *TabsBuilder) Render() bool {
 	if pal.Dark {
 		lineCol = pal.BorderSubtle
 	}
+	bw := m.BorderDefault
 	ui.Row(c).Role(ui.RoleTabList).FillWidth().AlignItems(ui.End).Children(func() {
 		for i, item := range tb.items {
 			if i > 0 {
-				ui.Box(c).Width(t.Space(1.5)).Height(2).Background(lineCol)
+				ui.Box(c).Width(t.Space(1.5)).Height(bw).Background(lineCol)
 			}
 			active := i == *tb.selected
 			tab := ui.ButtonBase(c.Key(fmt.Sprintf("tab-%d-%s", i, item.Label))).
@@ -64,34 +65,28 @@ func (tb *TabsBuilder) Render() bool {
 				active = true
 			}
 
-			tab.Draw(func(p *ui.Painter, r ui.Rect) {
-				tabStroke := func(col ui.Color, w float32) {
-					path := new(ui.Path).
-						MoveTo(r.X+w*0.5, r.Y+r.H).
-						LineTo(r.X+w*0.5, r.Y+w*0.5).
-						LineTo(r.X+r.W-w*0.5, r.Y+w*0.5).
-						LineTo(r.X+r.W-w*0.5, r.Y+r.H)
-					p.StrokePath(path, w, col)
-				}
-				if active {
-					p.Fill(r, pal.Surface, 0)
-					p.Fill(ui.Rect{X: r.X + 1.5, Y: r.Y + 1.5, W: r.W - 3, H: 3}, pal.Accent, 0)
-					tabStroke(lineCol, m.BorderDefault)
-					p.Fill(ui.Rect{X: r.X + m.BorderDefault, Y: r.Y + r.H - m.BorderDefault - 1, W: r.W - m.BorderDefault*2, H: m.BorderDefault + 2}, pal.Surface, 0)
-				} else {
-					p.Fill(r, pal.SurfaceSunken, 0)
-					if hovered {
+			if active {
+				tab.Background(pal.Surface).
+					BorderWidth(bw, bw, 0, bw).
+					BorderColor(lineCol).
+					Draw(func(p *ui.Painter, r ui.Rect) {
+						p.Fill(ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: 2.5}, pal.Accent, 0)
+					})
+			} else {
+				tab.Background(pal.SurfaceSunken).
+					BorderWidth(m.BorderThin, m.BorderThin, bw, m.BorderThin).
+					BorderColor(lineCol)
+				if hovered {
+					tab.Draw(func(p *ui.Painter, r ui.Rect) {
 						vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
 							Spacing: 2.8,
 							Density: 0.13,
 							Color:   pal.HalftoneInk,
 							Mode:    vfx.HalftoneUniform,
 						})
-					}
-					tabStroke(pal.Divider, m.BorderThin)
-					p.Line(r.X, r.Y+r.H-1, r.X+r.W, r.Y+r.H-1, 2, lineCol)
+					})
 				}
-			})
+			}
 
 			tab.Children(func() {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -114,9 +109,7 @@ func (tb *TabsBuilder) Render() bool {
 				})
 			})
 		}
-		ui.Box(c).Grow(1).Height(2).Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: 2}, lineCol, 0)
-		})
+		ui.Box(c).Grow(1).Height(bw).Background(lineCol)
 	})
 
 	return changed

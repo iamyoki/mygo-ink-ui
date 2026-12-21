@@ -19,14 +19,19 @@ const (
 
 // CardBuilder configures a sharp 0px die-cut paper card before emitting children via .Children(fn).
 type CardBuilder struct {
-	c          *ui.Context
-	tok        theme.Tokens
-	variant    CardVariant
-	elevation  theme.Elevation
-	indexLabel string
-	headerNote string
-	padding    float32
-	selected   bool
+	c           *ui.Context
+	tok         theme.Tokens
+	variant     CardVariant
+	elevation   theme.Elevation
+	indexLabel  string
+	headerNote  string
+	headerRight func()
+	padding     float32
+	bodyPadSet  bool
+	bodyPad     float32
+	gapSet      bool
+	gap         float32
+	selected    bool
 }
 
 // Card creates a flat 0px paper card builder reading tokens from theme.FromUI(c).
@@ -55,10 +60,21 @@ func (cb *CardBuilder) Sunken() *CardBuilder {
 }
 func (cb *CardBuilder) Accent() *CardBuilder                     { cb.variant = CardAccent; return cb }
 func (cb *CardBuilder) Elevation(e theme.Elevation) *CardBuilder { cb.elevation = e; return cb }
-func (cb *CardBuilder) IndexLabel(s string) *CardBuilder         { cb.indexLabel = s; return cb }
-func (cb *CardBuilder) HeaderNote(s string) *CardBuilder         { cb.headerNote = s; return cb }
-func (cb *CardBuilder) Padding(p float32) *CardBuilder           { cb.padding = p; return cb }
-func (cb *CardBuilder) Selected(on bool) *CardBuilder            { cb.selected = on; return cb }
+func (cb *CardBuilder) IndexLabel(s string) *CardBuilder   { cb.indexLabel = s; return cb }
+func (cb *CardBuilder) HeaderNote(s string) *CardBuilder   { cb.headerNote = s; return cb }
+func (cb *CardBuilder) HeaderRight(fn func()) *CardBuilder { cb.headerRight = fn; return cb }
+func (cb *CardBuilder) Padding(p float32) *CardBuilder     { cb.padding = p; return cb }
+func (cb *CardBuilder) BodyPadding(p float32) *CardBuilder {
+	cb.bodyPadSet = true
+	cb.bodyPad = p
+	return cb
+}
+func (cb *CardBuilder) Gap(g float32) *CardBuilder {
+	cb.gapSet = true
+	cb.gap = g
+	return cb
+}
+func (cb *CardBuilder) Selected(on bool) *CardBuilder      { cb.selected = on; return cb }
 func (cb *CardBuilder) Tokens(t theme.Tokens) *CardBuilder       { cb.tok = t; return cb }
 
 // Children renders the card frame, optional inset header band, and body content.
@@ -130,14 +146,15 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 	}
 
 	card.Children(func() {
-		if cb.indexLabel != "" || cb.headerNote != "" {
+		if cb.indexLabel != "" || cb.headerNote != "" || cb.headerRight != nil {
 			ruleColor := pal.Border
 			if cb.variant == CardAccent {
 				ruleColor = pal.AccentText.Mix(pal.Accent, 0.55)
 			}
 			ui.Row(c).
 				FillWidth().
-				Padding(7, pad).
+				Height(38).
+				Padding(0, pad).
 				AlignItems(ui.Center).
 				Justify(ui.SpaceBetween).
 				BorderWidth(0, 0, m.BorderDefault, 0).
@@ -160,13 +177,23 @@ func (cb *CardBuilder) Children(body func()) ui.Element {
 					} else {
 						ui.Box(c)
 					}
-					if cb.headerNote != "" {
+					if cb.headerRight != nil {
+						cb.headerRight()
+					} else if cb.headerNote != "" {
 						ui.Text(c, cb.headerNote).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontFeatures("tnum").TextColor(headerMuted)
 					}
 				})
 		}
 
-		ui.Column(c).FillWidth().Padding(pad).Gap(t.Space(2.5)).AlignItems(ui.Start).Children(body)
+		bp := pad
+		if cb.bodyPadSet {
+			bp = cb.bodyPad
+		}
+		gp := t.Space(2.5)
+		if cb.gapSet {
+			gp = cb.gap
+		}
+		ui.Column(c).FillWidth().Padding(bp).Gap(gp).AlignItems(ui.Start).Children(body)
 	})
 
 	return card

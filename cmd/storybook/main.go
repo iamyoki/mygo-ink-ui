@@ -315,15 +315,11 @@ func controlRow(c *ui.Context, t theme.Tokens, label string, ctrl func()) {
 	})
 }
 
-// variantBlock renders a clean Storybook block matching data.Card's chrome:
-// - Header right toolbar toggles Controls and Code (both collapsed by default)
-// - Controls occupies a full-height right column spanning Preview + Code rows
+// variantBlock delegates directly to data.Card so header height (38px), halftone band,
+// Border(), and dark-mode BorderSubtle rim are 100% identical to every other card.
 func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, code string, preview func(), controls func()) {
 	pal := t.Palette
-	m := t.Metrics
-	border := pal.Border
-	bw := m.BorderDefault
-	ruleColor := pal.Border
+	bw := t.Metrics.BorderDefault
 
 	if a.openControls == nil {
 		a.openControls = map[string]bool{}
@@ -334,34 +330,12 @@ func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, c
 	showControls := controls != nil && a.openControls[key]
 	showCode := a.openCode[key]
 
-	blk := ui.Column(c.Key("blk-" + key)).FillWidth().Background(pal.Surface).Border(bw, border)
-	if pal.Dark {
-		// Inner 1px reflective rim painted after children so fills never obscure it.
-		blk.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			inner := ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: max(0, r.H-bw*2)}
-			p.Stroke(inner, pal.BorderSubtle, 0, 1)
-		})
-	}
-	blk.Children(func() {
-		// Block header bar — identical halftone stipple & BorderWidth rule to data.Card.
-		ui.Row(c).
-			FillWidth().
-			Padding(5, t.Space(3), 5, t.Space(4)).
-			AlignItems(ui.Center).
-			Justify(ui.SpaceBetween).
-			BorderWidth(0, 0, bw, 0).
-			BorderColor(ruleColor).
-			Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Clip(r, 0, func() {
-					vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
-						Spacing: 3.0,
-						Density: 0.10,
-						Color:   pal.HalftoneInk,
-						Mode:    vfx.HalftoneFadeRight,
-					})
-				})
-			}).Children(func() {
-			ui.Text(c, title).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(pal.Text)
+	data.Card(c.Key("blk-" + key)).
+		Flat().
+		IndexLabel(title).
+		BodyPadding(0).
+		Gap(0).
+		HeaderRight(func() {
 			ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
 				if actions.IconButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code").Ghost().Active(showCode).Clicked() {
 					a.openCode[key] = !showCode
@@ -372,32 +346,32 @@ func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, c
 					}
 				}
 			})
-		})
+		}).
+		Children(func() {
+			// Outer split row: Preview + Code stacked on left; Controls spans FULL height on right.
+			ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
+				ui.Column(c).Grow(1).Children(func() {
+					ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
+					if showCode {
+						a.renderCodeBlock(c, key, code)
+					}
+				})
 
-		// Outer split row: Preview + Code stacked on left; Controls spans FULL height on right.
-		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Grow(1).Children(func() {
-				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
-				if showCode {
-					a.renderCodeBlock(c, key, code)
+				if showControls {
+					ui.Column(c).
+						Width(268).
+						Padding(t.Space(4)).
+						Gap(t.Space(2.5)).
+						Background(pal.Background).
+						BorderWidth(0, 0, 0, bw).
+						BorderColor(pal.Border).
+						Children(func() {
+							ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
+							controls()
+						})
 				}
 			})
-
-			if showControls {
-				ui.Column(c).
-					Width(268).
-					Padding(t.Space(4)).
-					Gap(t.Space(2.5)).
-					Background(pal.Background).
-					BorderWidth(0, 0, 0, bw).
-					BorderColor(ruleColor).
-					Children(func() {
-						ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
-						controls()
-					})
-			}
 		})
-	})
 }
 
 func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
@@ -405,8 +379,8 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 
 	switch st.id {
 	case "button":
-		// 1. Top Variant Matrix (Text Only + Icon + Text across 4 variants × Normal / Disabled).
-		data.Card(c).Flat().Children(func() {
+		// 1. Top Variant Matrix (Text Only + Icon + Text across 5 variants × Normal / Disabled).
+		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").HeaderNote("5 × 2 STATES").Children(func() {
 			ui.Column(c).FillWidth().Gap(t.Space(4)).Children(func() {
 				// Row 1: Text only
 				ui.Row(c).FillWidth().Gap(t.Space(5)).Wrap().AlignItems(ui.Center).Children(func() {
@@ -418,6 +392,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 						{"Secondary", func(b *actions.ButtonBuilder) { b.Secondary() }},
 						{"Ghost", func(b *actions.ButtonBuilder) { b.Ghost() }},
 						{"Danger", func(b *actions.ButtonBuilder) { b.Danger() }},
+						{"Link", func(b *actions.ButtonBuilder) { b.Link() }},
 					} {
 						vv := v
 						ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
@@ -439,6 +414,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 						actions.Button(c.Key("mxi-s"), "Secondary").Secondary().Icon(lucide.Printer())
 						actions.Button(c.Key("mxi-g"), "Ghost").Ghost().Icon(lucide.Search())
 						actions.Button(c.Key("mxi-d"), "Danger").Danger().Icon(lucide.X())
+						actions.Button(c.Key("mxi-l"), "Link").Link().Icon(lucide.FileText())
 						actions.Button(c.Key("mxi-pd"), "Disabled").Primary().Icon(lucide.FileText()).Disabled(true)
 					})
 				})
@@ -456,6 +432,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			{"btn-sec", "SECONDARY · 次级默认", "", actions.Secondary},
 			{"btn-gho", "GHOST · 轻量无边框", ".Ghost()", actions.Ghost},
 			{"btn-dng", "DANGER · 危险操作", ".Danger()", actions.Danger},
+			{"btn-lnk", "LINK · 文本链接", ".Link()", actions.Link},
 		} {
 			vv := v
 			code := fmt.Sprintf("actions.Button(c, %q)%s", a.btnLabel, vv.method)

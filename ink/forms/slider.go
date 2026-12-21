@@ -59,7 +59,6 @@ func (s *SliderBuilder) Render() bool {
 	}
 	norm := (*s.value - minV) / (maxV - minV)
 	changed := false
-	var lastW float32 = 160
 
 	ui.Row(c).FillWidth().Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
 		if s.label != "" {
@@ -85,10 +84,12 @@ func (s *SliderBuilder) Render() bool {
 			track.Cursor(ui.CursorDefault)
 		}
 
+		// Persist actual rendered track width across frames (never reset to 160).
+		trackW := ui.Local(track, "track-w", func() float32 { return 0 })
 		px, _, over := track.PointerPosition()
 		pressed := track.Pressed() && !s.disabled
-		if (pressed || (track.Clicked() && !s.disabled)) && lastW > 0 {
-			ratio := px / lastW
+		if (pressed || (track.Clicked() && !s.disabled)) && *trackW > 0 {
+			ratio := px / *trackW
 			if ratio < 0 {
 				ratio = 0
 			}
@@ -104,7 +105,7 @@ func (s *SliderBuilder) Render() bool {
 		}
 
 		track.Draw(func(p *ui.Painter, r ui.Rect) {
-			lastW = r.W
+			*trackW = r.W
 			cy := r.Y + r.H*0.5
 			barH := float32(4)
 			p.Fill(ui.Rect{X: r.X, Y: cy - barH*0.5, W: r.W, H: barH}, pal.Divider, 0)

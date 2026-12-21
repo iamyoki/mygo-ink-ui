@@ -3,24 +3,33 @@ package forms
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
 	"github.com/egoist/mygo/ui"
 )
 
+// ValidationState represents a form field's visual feedback status.
+type ValidationState uint8
+
+const (
+	StateDefault ValidationState = iota
+	StateWarning
+	StateError
+)
+
 // InputBuilder configures a recessed 0px paper text input field.
 type InputBuilder struct {
-	c              *ui.Context
-	tok            theme.Tokens
-	value          *string
-	placeholder    string
-	label          string
-	prefix         string
-	showSearch     bool
-	clearable      bool
-	disabled       bool
-	selectOnFocus  bool
-	width          float32
+	c             *ui.Context
+	tok           theme.Tokens
+	value         *string
+	placeholder   string
+	label         string
+	prefix        string
+	showSearch    bool
+	clearable     bool
+	disabled      bool
+	state         ValidationState
+	selectOnFocus bool
+	width         float32
 }
 
 // Input creates a sharp recessed paper text input builder reading tokens from theme.FromUI(c).
@@ -34,6 +43,12 @@ func (ib *InputBuilder) Prefix(s string) *InputBuilder      { ib.prefix = s; ret
 func (ib *InputBuilder) ShowSearch() *InputBuilder          { ib.showSearch = true; return ib }
 func (ib *InputBuilder) Clearable() *InputBuilder           { ib.clearable = true; return ib }
 func (ib *InputBuilder) Disabled(on bool) *InputBuilder     { ib.disabled = on; return ib }
+func (ib *InputBuilder) State(s ValidationState) *InputBuilder {
+	ib.state = s
+	return ib
+}
+func (ib *InputBuilder) Warning() *InputBuilder             { ib.state = StateWarning; return ib }
+func (ib *InputBuilder) Error() *InputBuilder               { ib.state = StateError; return ib }
 func (ib *InputBuilder) SelectAllOnFocus() *InputBuilder    { ib.selectOnFocus = true; return ib }
 func (ib *InputBuilder) Width(w float32) *InputBuilder      { ib.width = w; return ib }
 func (ib *InputBuilder) Tokens(t theme.Tokens) *InputBuilder {
@@ -48,7 +63,11 @@ func (ib *InputBuilder) Render() ui.Element {
 	pal := t.Palette
 	m := t.Metrics
 
-	box := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Padding(6, 10)
+	bg := pal.Surface
+	if ib.disabled {
+		bg = pal.SurfaceSunken
+	}
+	box := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Padding(6, 10).Background(bg)
 	if ib.width > 0 {
 		box.Width(ib.width)
 	} else {
@@ -56,24 +75,17 @@ func (ib *InputBuilder) Render() ui.Element {
 	}
 
 	border := pal.Border
+	bw := m.BorderDefault
 	if ib.disabled {
 		border = pal.Divider
+	} else if ib.state == StateError {
+		border = pal.Danger
+	} else if ib.state == StateWarning {
+		border = pal.Warning
 	} else if pal.Dark {
 		border = pal.BorderSubtle
 	}
 	focused := false
-	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, pal.SurfaceSunken, 0)
-		if ib.disabled {
-			vfx.DiagonalHatch(p, r, 0, 6, pal.HatchInk)
-		}
-		if focused {
-			p.Stroke(ui.Rect{X: r.X - 2, Y: r.Y - 2, W: r.W + 4, H: r.H + 4}, pal.Accent, 0, 1.5)
-			p.Stroke(r, pal.Accent, 0, m.BorderStrong)
-			return
-		}
-		p.Stroke(r, border, 0, m.BorderDefault)
-	})
 
 	box.Children(func() {
 		if ib.showSearch {
@@ -128,5 +140,16 @@ func (ib *InputBuilder) Render() ui.Element {
 		}
 	})
 
+	if focused {
+		focusCol := pal.Accent
+		if ib.state == StateError {
+			focusCol = pal.Danger
+		} else if ib.state == StateWarning {
+			focusCol = pal.Warning
+		}
+		box.Border(m.BorderStrong, focusCol)
+	} else {
+		box.Border(bw, border)
+	}
 	return box
 }

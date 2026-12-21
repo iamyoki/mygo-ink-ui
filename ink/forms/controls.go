@@ -44,7 +44,6 @@ func Checkbox(c *ui.Context, label string, checked *bool) *CheckBuilder {
 			switch {
 			case cb.disabled:
 				p.Fill(r, pal.SurfaceSunken, 0)
-				vfx.DiagonalHatch(p, r, 0, 5, pal.HatchInk)
 				p.Stroke(r, pal.Divider, 0, m.BorderDefault)
 			case isOn:
 				bg := pal.Accent
@@ -115,8 +114,6 @@ func Toggle(c *ui.Context, label string, on *bool) *CheckBuilder {
 						Color:   pal.HalftoneInk,
 						Mode:    vfx.HalftoneUniform,
 					})
-				} else {
-					vfx.DiagonalHatch(p, r, 0, 5, pal.HatchInk)
 				}
 			}
 			border := pal.Border

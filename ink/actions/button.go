@@ -15,6 +15,7 @@ const (
 	Primary
 	Ghost
 	Danger
+	Link
 )
 
 type btnState struct {
@@ -123,6 +124,11 @@ func (b *ButtonBuilder) currentColors() (bg, fg, border ui.Color, bw float32, ho
 		bg = ui.Transparent
 		border = ui.Transparent
 		bw = 0
+	case Link:
+		bg = ui.Transparent
+		fg = pal.Accent
+		border = ui.Transparent
+		bw = 0
 	}
 
 	if st.disabled {
@@ -144,6 +150,8 @@ func (b *ButtonBuilder) currentColors() (bg, fg, border ui.Color, bw float32, ho
 			return tinted, pal.TextMuted.Mix(pal.Danger, 0.16), pal.Divider.Mix(pal.Danger, 0.20), bw, false, false
 		case Ghost:
 			return pal.SurfaceSunken.Mix(pal.Surface, 0.35), mutedText, ui.Transparent, 0, false, false
+		case Link:
+			return ui.Transparent, mutedText, ui.Transparent, 0, false, false
 		default:
 			return pal.SurfaceSunken, mutedText, mutedBorder, bw, false, false
 		}
@@ -175,6 +183,12 @@ func (b *ButtonBuilder) currentColors() (bg, fg, border ui.Color, bw float32, ho
 		} else if pressed {
 			bg = pal.SurfacePressed
 		}
+	case Link:
+		if pressed {
+			fg = pal.AccentPressed
+		} else if hovered {
+			fg = pal.AccentHover
+		}
 	}
 	return bg, fg, border, bw, hovered, pressed
 }
@@ -205,7 +219,7 @@ func (b *ButtonBuilder) paint(p *ui.Painter, r ui.Rect) {
 			Mode:    vfx.HalftoneUniform,
 		})
 	}
-	if st.disabled && bw == 0 {
+	if st.disabled && bw == 0 && st.variant != Link {
 		p.Stroke(r, pal.Divider, 0, m.BorderThin)
 	}
 	if bw > 0 && border.A > 0 {
@@ -231,13 +245,15 @@ func (b *ButtonBuilder) sync() {
 		b.el.Cursor(ui.CursorPointer)
 	}
 	if !b.iconOnly {
-		if st.compact {
+		if st.variant == Link {
+			b.el.Padding(4, 2)
+		} else if st.compact {
 			b.el.Padding(5, 10)
 		} else {
 			b.el.Padding(7, 14)
 		}
 	}
-	if pressed && st.variant != Ghost && !st.active {
+	if pressed && st.variant != Ghost && st.variant != Link && !st.active {
 		b.el.Translate(0, 0.5)
 	} else {
 		b.el.Translate(0, 0)
@@ -265,6 +281,11 @@ func (b *ButtonBuilder) sync() {
 		}
 		b.labelTxt.Translate(0, 0)
 		b.labelTxt.Font(t.Typography.Sans).FontSize(fs).FontWeight(500).TextColor(fg)
+		if st.variant == Link && b.el.Hovered() && !st.disabled {
+			b.labelTxt.BorderWidth(0, 0, 1, 0).BorderColor(fg)
+		} else {
+			b.labelTxt.BorderWidth(0, 0, 0, 0)
+		}
 	}
 }
 
@@ -273,6 +294,7 @@ func (b *ButtonBuilder) Primary() *ButtonBuilder          { return b.Variant(Pri
 func (b *ButtonBuilder) Secondary() *ButtonBuilder        { return b.Variant(Secondary) }
 func (b *ButtonBuilder) Ghost() *ButtonBuilder            { return b.Variant(Ghost) }
 func (b *ButtonBuilder) Danger() *ButtonBuilder           { return b.Variant(Danger) }
+func (b *ButtonBuilder) Link() *ButtonBuilder             { return b.Variant(Link) }
 func (b *ButtonBuilder) Compact() *ButtonBuilder          { b.st.compact = true; b.sync(); return b }
 func (b *ButtonBuilder) CompactSet(on bool) *ButtonBuilder {
 	b.st.compact = on
