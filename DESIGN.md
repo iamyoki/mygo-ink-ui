@@ -1,0 +1,131 @@
+# Design System — `mygo-ink` v2.0
+
+> Status: **v2.0 Locked Visual Contract** — Updated after Texture Lab v1–v6 sign-off (`1.5px` global default, flat paper-stack hierarchy, 3-tier overlay-only downward IGN Bloom shadows, vertical dither-beam progress bar, dual-track `ink/vfx/` architecture).
+> Existing v1.0 semantic components (`ink/actions`, `ink/data`, `ink/forms`, `ink/navigation`, `ink/overlay`, `ink/feedback`) are scheduled to migrate to this contract (see Audit findings).
+
+## 1. Visual Identity
+
+**Sharp Print Brutalism × Restrained E-Ink.**
+Calm, durable desktop productivity aesthetic inspired by neutral matte paper and precision drafting instruments:
+- **Strictly `0px` die-cut corners** everywhere.
+- **Crisp ink borders** (slate-navy on light paper; darker-than-ground charcoal on dark surfaces — never glaring white outer borders).
+- **Single restrained Cobalt Blue spot accent** by default (monochrome B&W conversion is achieved via root-level `vfx.Filter` desaturation rather than duplicating theme palettes).
+- **Uniform Terminology:** Always use **纸纹 / 底纹** (not 粉粒 / 棉质) and **亮色 / 暗色** (not 中性棉纸 / 中性暗色).
+
+## 2. Color Tokens (`ink/theme/tokens.go`)
+
+Every component MUST read exclusively from `theme.Palette` — **zero hardcoded palette colors** outside `ink/theme/tokens.go` (demo specimen assets scoped to `cmd/` are the sole exception).
+
+| Semantic Token | Light · 亮色 | Dark · 暗色 | Role |
+| --- | --- | --- | --- |
+| `Background` | `#ECEBE7` | `#161616` | Outer window canvas |
+| `Surface` | `#F9F9F6` | `#202020` | Primary cards, elevated rows, panels |
+| `SurfaceHover` / `SurfacePressed` | `#F0F0EC` / `#E5E5E0` | `#292929` / `#323232` | Interactive surface states |
+| `SurfaceSunken` | `#E4E4DF` | `#111111` | Recessed trays, input wells, meter beds |
+| `Control` / `Hover` / `Pressed` | `#F9F9F6` / `#F0F0EC` / `#E5E5E0` | `#2E2E2E` / `#383838` / `#434343` | Secondary button face (lifted in dark mode to match primary weight) |
+| `ControlRim` | `Transparent` | `#4A4A4A` | `1px` inner edge highlight on dark secondary buttons |
+| `Border` | `#1A1C20` | `#090909` | Structural `0px` ink outline (**darker than ground in dark mode**) |
+| `BorderSubtle` | `#D4D4CE` | `#383838` | `1px` neutral inner rim on dark cards & quiet outlines |
+| `BorderOnInk` | `#F9F9F6` | `#ECECE8` | Legible ink placed on `Border` swatches/fills |
+| `Divider` | `#C7C7C0` | `#303030` | Internal rules & dashed perforations |
+| `Text` / `TextMuted` | `#17181B` / `#56585E` | `#ECECE8` / `#9B9B96` | Primary prose (>13:1) / secondary metadata (≥6.0:1) |
+| `Accent` / `Hover` / `Pressed` | `#1E4FE0` / `#1640BD` / `#103299` | `#3465F2` / `#4B78F5` / `#2452D6` | Single primary spot accent (actions, focus, active tabs, progress) |
+| `AccentText` | `#F9FAFC` | `#F9FAFC` | Text on `Accent` (Light `6.2:1`, Dark `4.7:1`) |
+| `Stamp` / `StampText` | `#C83E24` / `#FFFFFF` | `#DF5638` / `#141414` | Reserved strictly for proof stamps (`PROOFED`, etc.) |
+| `Success` / `SuccessText` | `#1E6E50` / `#F9FAFC` | `#4EB087` / `#141414` | Semantic positive state (AA ≥ 4.5:1) |
+| `Warning` / `WarningText` | `#965808` / `#F9FAFC` | `#E3A842` / `#141414` | Semantic caution state (AA ≥ 4.5:1) |
+| `Danger` / `Hover` / `Pressed` / `Text` | `#BE2A2A` / `#A52323` / `#8D1C1C` / `#F9FAFC` | `#E65C5C` / `#EB7373` / `#CF4848` / `#141414` | Destructive actions & error state (AA ≥ 4.5:1) |
+| `Selection` | `#1E4FE0` @ `16%` | `#3465F2` @ `28%` | Text selection highlight |
+| `Inverse` / `InverseText` | `#17181B` / `#F9F9F6` | `#ECECE8` / `#161616` | High-contrast chips, active ghost toggle |
+| `HalftoneInk` | `#1A1C20` @ `30%` | `#000000` @ `55%` | Header fade bands, ghost hover washes |
+| `HatchInk` | `#56585E` @ `25%` | `#9B9B96` @ `25%` | `45°` diagonal hatch for disabled controls |
+| `ShadowSM` / `ShadowLG` | `#1A1C20` @ `42%` / `48%` | `#000000` @ `68%` / `72%` | Overlay-only IGN Bloom shadow core inks |
+
+## 3. Geometry, Flatness & 3-Tier Overlay-Only Elevation
+
+- **Corner Radius:** Strictly **`0px`** everywhere (`RadiusSm = RadiusMd = RadiusLg = 0`).
+- **Spacing Grid:** `4px` base unit (`t.Space(n)`).
+- **Border & Rule Hierarchy (Strict — Zero Redundant Dividers):**
+
+| Tier | Token / Width | Color | Allowed Usage |
+| --- | --- | --- | --- |
+| **Structural Frame** | `BorderDefault = 1.5px` | `pal.Border` (dark mode: + `1px BorderSubtle` inner rim) | Outer contour of standalone containers & controls (`Card`, `variantBlock`, `Input`, `Button`, `Modal`, `Drawer`) |
+| **Section Rule** | `BorderThin = 1px` | `pal.Divider` (uniform in **both** light & dark) | Internal zone dividers ONLY (header band bottom, Preview ↔ Controls vertical rule, Codeblock top rule). Never mix `pal.Border` and `pal.Divider` inside one card. |
+| **Item Separation** | **No line** | — | Intra-panel rows (`CONTROLS` toggles, settings rows, compact lists). Separate via `Gap` / `Padding` and subtle surface tint — never draw a hairline under every row. |
+| **Focus / Selected** | `BorderStrong = 2px` | `pal.Accent` | Selected card, focused input, active emphasis |
+- **Global Default Pixel Scale:** **`1.5px`** (`CellSize = 1.5`) across all E-Ink dithering & halftone primitives unless explicitly overridden.
+- **Shadow Direction:** Locked **vertical downward (`dx = 0, dy > 0`)**.
+- **Shadow Algorithm (Option A):** **IGN-smoothed Radial Bloom fading shadow** — dense core → shrinking square pixels → delicate outer micro-dot breathing halo (`MicroColor`) → strict zero well inside the padded bounding box (zero hard clipping). Tight spreads (`SM`/`MD`) blend **Interleaved Gradient Noise (IGN)** to eliminate repeating `4×4` Bayer lattice gridiness. Sub-DIP default shadow cell is **`0.85px`** (tunable `0.65–1.00px` for HiDPI tuning).
+- **Strict Flatness Principle:** Standard **cards, buttons, checkboxes, toggles, inputs, ID badges, and display banners carry `0` shadow** — depth is communicated via crisp borders and surface value steps (`Background` → `Surface` / `SurfaceSunken`). Shadows are **reserved exclusively for floating overlay layers**:
+
+| Tier | Offset (`dx, dy`) | Spread | Density | Intended Components ONLY |
+| --- | --- | --- | --- | --- |
+| `ElevationNone` | `0, 0` | — | — | **All standard cards, buttons, inputs, checkboxes, toggles, banners** |
+| `ElevationSM` | `0, +3px` | `7px` | `0.90` | Tooltip, Popover, Dropdown menu |
+| `ElevationMD` | `0, +6px` | `14px` | `0.84` | Toast, Notification, Floating toolbar |
+| `ElevationLG` | `0, +10px` | `24px` | `0.78` | Modal dialog, Drawer sheet |
+
+## 4. Typography
+
+- **Sans (UI & Prose):** Windows `"Segoe UI"` / macOS `"PingFang SC"` / Linux `"Noto Sans SC"`.
+- **Serif (Editorial Headings & Display):** Windows `"Georgia"` / macOS `"Songti SC"` / Linux `"Noto Serif SC"`.
+- **Mono (Indices, Numerals, Metadata):** Windows `"Cascadia Mono"` / macOS `"SF Mono"` / Linux `"JetBrains Mono"` with OpenType `tnum` (`FontFeatures("tnum")`).
+- **Scale (DIPs):** Display `28`, Title `20`, Section `16`, Body `14` (`LineHeight 1.55`), Control `13`, Caption `12`, Micro `11`.
+- **Alignment & Weight Rule:** Button labels always call `.SingleLine()` and share a uniform **`FontWeight(500)`** across all variants (`Primary`, `Secondary`, `Ghost`, `Danger`), relying on natural layout centering (`Translate(0, 0)` — zero manual Y shift).
+- **Selectable Prose:** Reading/document text containers call `.Selectable()`.
+- **Optical Text Protection over Dynamic Glows:** Foreground labels rendered above moving/cursor-reactive bright dot glows MUST apply a `1px` 4-way dark optical silhouette rim (`haloText`, invisible sizing placeholder in flow → 4 rim copies → crisp foreground painted **last**) so text remains legible when swept by light.
+
+## 5. Planned `ink/vfx/` Functional Primitive Architecture
+
+Visual signal-processing primitives are organized by **mechanism**, not UI widget semantics. Core APIs remain **stateless and token-agnostic** (accepting explicit params), paired with `FromTokens(t)` presets so `DESIGN.md` stays the single source of truth:
+
+- **`vfx.Texture`:** Global paper grain (`paper.go`, `6.8%` light / `4.2%` dark), `FusedInnerEdge` print plate (**rock-solid interior `dEdge ≥ 0.72×w` — zero moiré/杂纹**), optional noise-modulated dot field (**opt-in only; never default body background**), micro-dot matrix status strips.
+- **`vfx.Shadow`:** Unified configurable shadow primitive (`Variant`: Bloom / CrispBayer / Solid, `OffsetX`, `OffsetY`, `Spread`, `CellSize`, `Density`, `Color`, `MicroColor`).
+- **`vfx.Gradient`:** Linear / Diagonal / Radial ordered-dither gradients (`CellSize = 1.5px` default, configurable levels & stops).
+- **`vfx.Image`:** Cover-cropped progressive Bayer reveal & real-time stylization (`Original`, `Bayer 4×4`, `10° Fused Halftone`, `Dot Matrix` circular luminance dots).
+- **`vfx.Filter`:** Subtree post-processing built on MyGo native `shader.LayerEffect` / `ColorEffect` (wraps arbitrary cards, native gradients, SVGs, or root B&W desaturation).
+- **`vfx.Video`:** Deferred until concrete video-frame demand arises.
+
+**Dual-Track Performance Rule:**
+- High-frequency primitives (`Texture`, `Shadow`, `Gradient`, `Image`) MUST render as direct fragment shaders (zero offscreen FBO allocation, full batching, crisp DirectWrite text).
+- `vfx.Filter` incurs an offscreen FBO pass per wrapped subtree: reserve it for **targeted hero cards, posters, media frames, or root-level polarity filters** — never wrap hundreds of list rows or individual compact buttons.
+
+**Scroll Anchor Rule (MyGo `ui/shader`):**
+- In MyGo `ui/shader`, `pos` is strictly rect-local DIPs while `r.X`/`r.Y` shift with `ui.Scroll`. Always use element-local `p := pos` (never `pos + r.XY`) so patterns scroll rigidly with their containers.
+
+## 6. Interactive Controls & Component Patterns
+
+- **Sliders vs Progress Bars (STRICTLY SEPARATED):**
+  - **Slider:** Restrained **solid-color track (`4px`) + crisp `0px` square thumb (`10–12px`)** — zero noisy dither on drag tracks.
+  - **Progress Bar:** Solid theme-color fill (`Accent` / `Text` / semantic) + **purely vertical `1.5px` Bayer `4×4` ordered-dithered scanning glow beam** (`beamW = min(Progress*0.28, 0.16)`, tint mix `0.32–0.72`, **zero skew, no flat white cutout slab**).
+- **`DisplayBanner` (Approved Non-Semantic Pattern):** Borderless, shadowless `FusedInnerEdge` print plate (`pitch = 2.6px`, `1.5px` rim feel, solid ink core), wide soft cursor-tracking Radial Bloom (`1.65×H`), optical `haloText` rim; **only the trailing action chip (`ENTER →`) is interactive**.
+- **Selection Pattern:** Lists inside `CardSunken` highlight the selected item as a borderless lifted `Surface` plate with a small `5px` cobalt square dot — never nested outlined boxes.
+- **Disabled Pattern:** Quiet, unmistakable inactive state — **no diagonal hatch**. Shift background, border, AND text simultaneously toward desaturated neutral gray (`pal.SurfaceSunken` / `pal.Divider` / muted ink). `Primary` and `Danger` retain only a faint desaturated trace of their semantic hue so the control clearly reads disabled.
+- **Motion:** Instant zero-flash state switches (`Motion.Instant = true`) with crisp tactile vertical press sink (translating the **entire** button element including text via `.Translate(0, pressCollapse)`).
+
+## 7. New Component Authoring Checklist
+
+Every component under `ink/` MUST:
+1. Accept `t theme.Tokens` and use **zero hardcoded palette colors** (`ui.Hex`/`ui.RGB`/`ui.RGBA`).
+2. Use `0px` corners and assign an explicit overlay-only `theme.Elevation` tier (`None` for cards/buttons/inputs; `SM`/`MD`/`LG` for overlays only).
+3. Use element-local shader coordinates (`p := pos`, zero window-space anchor pinning).
+4. Include dark-mode `BorderSubtle` / `ControlRim` discipline (never glaring white outer borders).
+5. Set MyGo accessibility `Role(...)`, `Label(...)`, `Disabled(...)`, and `FocusRingColor(pal.Accent)`.
+6. Handle `Hovered`, `Pressed`, `Focused`, `Disabled` (diagonal hatch), and `Empty` states cleanly.
+7. Draw icons via crisp `ui.Path` geometry in `ink/icon` — zero emoji or Unicode glyph substitutes.
+8. Ship interactive unit tests using `ui.NewTester`.
+
+## 8. Anti-Patterns (Refused)
+
+- No rounded corners (`radius > 0`), blurred Gaussian drop shadows, or neon glows.
+- No shadows on standard cards, buttons, inputs, or ID badges.
+- No noisy/dithered slider tracks or flat solid-white cutout blocks inside progress beams.
+- No window-space shader anchors (`pos + r.XY`) inside scrollable containers.
+- No interior moiré/pinhole noise inside `FusedInnerEdge` solid cores.
+- No aged yellow/sepia paper casts or playful pastel accents on default chrome.
+- No glaring white borders or white shadows in dark mode.
+- No nested outlined boxes for list selection.
+- No redundant row-by-row horizontal dividers inside inspector/controls panels (prefer whitespace and rhythm).
+- No diagonal hatch overlays on disabled buttons.
+- No `100ms` screen-flash transitions or bouncy springs.
+- No emoji/Unicode icon substitutes.

@@ -1,0 +1,9 @@
+# MyGo build & dev outputs
+.mygo/
+dist/
+*.syso
+*.exe
+
+# Temporary OS / editor files
+.DS_Store
+Thumbs.db
