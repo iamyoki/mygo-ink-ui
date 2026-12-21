@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
 	"github.com/egoist/mygo/ui"
@@ -15,13 +16,11 @@ type codeCache struct {
 	st   *editor.State
 }
 
-// renderCodeBlock uses MyGo's native ui/editor in dark polarity with line numbers,
-// vertically centered single/multi-line snippets, and a compact dark-tinted Copy action.
+// renderCodeBlock uses MyGo's native ui/editor following the active global polarity
+// on the shared pal.Background token (identical to CONTROLS), with line numbers and an IconButton copy action.
 func (a *storybookApp) renderCodeBlock(c *ui.Context, key, code string) {
 	t := theme.FromUI(c)
 	pal := t.Palette
-	darkTok := theme.DarkCarbon()
-	dpal := darkTok.Palette
 
 	copied := a.copiedKey == key && time.Since(a.copiedAt) < 1600*time.Millisecond
 	if copied {
@@ -53,26 +52,27 @@ func (a *storybookApp) renderCodeBlock(c *ui.Context, key, code string) {
 		entry = &codeCache{code: code, st: st}
 		a.codeEditors[key] = entry
 	}
-	// Always render code snippets on dark carbon editor surface for strong code-vs-UI contrast.
-	edTheme := editor.DefaultTheme(ui.DarkTheme())
-	edTheme.Background = dpal.SurfaceSunken
-	edTheme.Text = dpal.Text
-	edTheme.Selection = dpal.Selection
-	edTheme.InactiveSelection = dpal.Selection
-	edTheme.LineNumber = dpal.TextMuted
-	edTheme.ActiveLineNumber = dpal.TextMuted
+	// Follow global light/dark theme and share pal.Background with CONTROLS.
+	edTheme := editor.DefaultTheme(c.Theme())
+	edTheme.Background = pal.Background
+	edTheme.Text = pal.Text
+	edTheme.Selection = pal.Selection
+	edTheme.InactiveSelection = pal.Selection
+	edTheme.LineNumber = pal.TextMuted
+	edTheme.ActiveLineNumber = pal.TextMuted
 	entry.st.Theme = edTheme
 
-	ui.Divider(c).Background(pal.Divider)
 	align := ui.Center
 	if strings.Contains(code, "\n") {
 		align = ui.Start
 	}
 	ui.Row(c.Key("code-"+key)).
 		FillWidth().
-		Background(dpal.SurfaceSunken).
+		Background(pal.Background).
+		BorderWidth(t.Metrics.BorderDefault, 0, 0, 0).
+		BorderColor(pal.Border).
 		AlignItems(align).
-		Padding(t.Space(2), t.Space(3), t.Space(2), t.Space(1.5)).
+		Padding(t.Space(2), t.Space(2.5), t.Space(2), t.Space(1.5)).
 		Gap(t.Space(2)).
 		Children(func() {
 			ui.Box(c).Grow(1).Children(func() {
@@ -80,32 +80,29 @@ func (a *storybookApp) renderCodeBlock(c *ui.Context, key, code string) {
 			})
 
 			lbl := "复制代码"
-			fg := dpal.TextMuted
+			ic := lucide.Copy()
+			fg := pal.TextMuted
 			bg := ui.Transparent
 			if copied {
-				lbl = "已复制 ✓"
-				fg = dpal.InverseText
-				bg = dpal.Inverse
+				lbl = "已复制"
+				ic = lucide.Check()
+				fg = pal.InverseText
+				bg = pal.Inverse
 			}
 			cp := ui.ButtonBase(c.Key("cp-"+key)).
 				Role(ui.RoleButton).
 				Label(lbl).
 				Cursor(ui.CursorPointer).
-				Padding(4, 10).
+				Padding(5).
 				Background(bg).
 				Center()
 			if cp.Hovered() && !copied {
-				cp.Background(dpal.SurfaceHover)
-				fg = dpal.Text
+				cp.Background(pal.SurfaceHover)
+				fg = pal.Text
 			}
-			cp.Children(func() {
-				ui.Text(c, lbl).
-					Font(t.Typography.Sans).
-					FontSize(t.Typography.CaptionSize).
-					FontWeight(500).
-					SingleLine().
-					TextColor(fg)
-			})
+			cp.Draw(func(p *ui.Painter, r ui.Rect) {
+				p.Icon(ic, ui.Rect{X: r.X + 5, Y: r.Y + 5, W: r.W - 10, H: r.H - 10}, fg)
+			}).Size(24, 24)
 			if cp.Clicked() {
 				c.WriteClipboard(code)
 				a.copiedKey = key

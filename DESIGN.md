@@ -49,8 +49,8 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 
 | Tier | Token / Width | Color | Allowed Usage |
 | --- | --- | --- | --- |
-| **Structural Frame** | `BorderDefault = 1.5px` | `pal.Border` (dark mode: + `1px BorderSubtle` inner rim) | Outer contour of standalone containers & controls (`Card`, `variantBlock`, `Input`, `Button`, `Modal`, `Drawer`) |
-| **Section Rule** | `BorderThin = 1px` | `pal.Divider` (uniform in **both** light & dark) | Internal zone dividers ONLY (header band bottom, Preview ↔ Controls vertical rule, Codeblock top rule). Never mix `pal.Border` and `pal.Divider` inside one card. |
+| **Structural Frame & Zone Divider (Default)** | `BorderDefault = 1.5px` | `pal.Border` (dark mode: + `1px BorderSubtle` inner rim on outer frames) | Default for **both** standalone container/control outlines **AND** zone-separating dividers (`Header`, `Sidebar`, `Card` header, `variantBlock` header, `Preview ↔ Controls`, `Preview ↔ Codeblock`) |
+| **Editorial Rule (Rare)** | `BorderThin = 1px` | `pal.Divider` | Quiet in-page prose/document dividers only — not for structural chrome |
 | **Item Separation** | **No line** | — | Intra-panel rows (`CONTROLS` toggles, settings rows, compact lists). Separate via `Gap` / `Padding` and subtle surface tint — never draw a hairline under every row. |
 | **Focus / Selected** | `BorderStrong = 2px` | `pal.Accent` | Selected card, focused input, active emphasis |
 - **Global Default Pixel Scale:** **`1.5px`** (`CellSize = 1.5`) across all E-Ink dithering & halftone primitives unless explicitly overridden.

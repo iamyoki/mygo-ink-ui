@@ -58,6 +58,8 @@ type storybookApp struct {
 	grainOn      bool
 	copiedKey    string
 	copiedAt     time.Time
+	openControls map[string]bool
+	openCode     map[string]bool
 	codeEditors  map[string]*codeCache
 	tabIdx       int
 	modalOpen    bool
@@ -67,33 +69,33 @@ type storybookApp struct {
 	toastVisible bool
 
 	// Interactive per-story Controls state.
-	btnCompact    bool
-	btnDisabled   bool
-	btnWithIcon   bool
-	btnLabel      string
-	iconBtnIdx    int
-	iconBtnDis    bool
-	inpText       string
-	inpPrefix     string
-	inpSearch     bool
-	inpClearable  bool
-	inpDisabled   bool
-	chkVal        bool
-	togVal        bool
-	ctrlDisabled  bool
-	sliderVal     float32
-	sliderDis     bool
-	cardSelected  bool
-	progVal       float32
-	progTicks     bool
-	progPct       bool
-	progScan      bool
-	bannerClicks  int
-	posterMode    vfx.StylizeMode
-	posterCell    float32
-	posterSat     float32
-	posterCon     float32
-	posterStr     float32
+	btnCompact   bool
+	btnDisabled  bool
+	btnWithIcon  bool
+	btnLabel     string
+	iconBtnIdx   int
+	iconBtnDis   bool
+	inpText      string
+	inpPrefix    string
+	inpSearch    bool
+	inpClearable bool
+	inpDisabled  bool
+	chkVal       bool
+	togVal       bool
+	ctrlDisabled bool
+	sliderVal    float32
+	sliderDis    bool
+	cardSelected bool
+	progVal      float32
+	progTicks    bool
+	progPct      bool
+	progScan     bool
+	bannerClicks int
+	posterMode   vfx.StylizeMode
+	posterCell   float32
+	posterSat    float32
+	posterCon    float32
+	posterStr    float32
 }
 
 func newStorybookApp() *storybookApp {
@@ -207,20 +209,14 @@ func (a *storybookApp) view(c *ui.Context) {
 
 func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
-	ruleCol := pal.Divider
-	if !pal.Dark {
-		ruleCol = pal.Border
-	}
-	// Unified 1px hairline matching the sidebar vertical divider!
 	ui.Row(c).
 		FillWidth().
 		Padding(t.Space(2.5), t.Space(5)).
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
-		Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(r, pal.Surface, 0)
-			vfx.DrawHRule(p, r.X, r.Y+r.H-t.Metrics.BorderThin, r.W, t.Metrics.BorderThin, ruleCol)
-		}).
+		Background(pal.Surface).
+		BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
+		BorderColor(pal.Border).
 		Children(func() {
 			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Size(18, 18).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -245,15 +241,10 @@ func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
 
 func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
-	ruleCol := pal.Divider
-	if !pal.Dark {
-		ruleCol = pal.Border
-	}
 
-	ui.Scroll(c).Width(232).FillHeight().Background(pal.SurfaceSunken).
-		Draw(func(p *ui.Painter, r ui.Rect) {
-			vfx.DrawVRule(p, r.X+r.W-t.Metrics.BorderThin, r.Y, r.H, t.Metrics.BorderThin, ruleCol)
-		}).
+	ui.Scroll(c).Width(232).FillHeight().Background(pal.Surface).
+		BorderWidth(0, t.Metrics.BorderDefault, 0, 0).
+		BorderColor(pal.Border).
 		Children(func() {
 			ui.Column(c).FillWidth().Padding(t.Space(3)).Gap(t.Space(0.5)).Children(func() {
 				lastCat := ""
@@ -278,35 +269,29 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 						Label(st.name).
 						FillWidth().
 						Padding(7, 10).
-						Cursor(ui.CursorPointer)
+						Cursor(ui.CursorPointer).Justify(ui.Start)
 					hovered := row.Hovered() && !selected
 					if row.Clicked() {
 						a.active = i
 					}
-					// Strictly FLAT selected item (zero shadow per v2.0 spec!).
 					row.Draw(func(p *ui.Painter, r ui.Rect) {
-						if selected {
-							p.Fill(r, pal.Surface, 0)
-							if pal.Dark {
-								p.Stroke(r, pal.BorderSubtle, 0, 1)
-							}
-						} else if hovered {
-							p.Fill(r, pal.SurfaceHover.Mix(pal.SurfaceSunken, 0.35), 0)
+						if hovered {
+							p.Fill(r, pal.SurfaceHover, 0)
 						}
 					})
 					row.Children(func() {
-						ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
-							if selected {
-								ui.Box(c).Size(5, 5).Background(pal.Accent)
-							}
-							// Item labels are crisp primary Text color (darker than category header!).
-							ui.Text(c, st.name).
-								Font(t.Typography.Sans).
-								FontSize(t.Typography.ControlSize).
-								FontWeight(map[bool]int{true: 600, false: 500}[selected]).
-								SingleLine().
-								TextColor(pal.Text)
-						})
+						fg := pal.Text
+						fw := 500
+						if selected {
+							fg = pal.Accent
+							fw = 600
+						}
+						ui.Text(c, st.name).
+							Font(t.Typography.Sans).
+							FontSize(t.Typography.ControlSize).
+							FontWeight(fw).
+							SingleLine().
+							TextColor(fg)
 					})
 				}
 			})
@@ -315,11 +300,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 
 func (a *storybookApp) storyHeader(c *ui.Context, t theme.Tokens, st story) {
 	pal := t.Palette
-	ui.Column(c).FillWidth().Gap(t.Space(2.5)).Selectable().Children(func() {
-		ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
-			data.Badge(c, st.category).Inverse()
-			ui.Text(c, st.pkg).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).TextColor(pal.TextMuted)
-		})
+	ui.Column(c).FillWidth().Gap(t.Space(2)).Selectable().Children(func() {
 		ui.Text(c, st.name).Font(t.Typography.Sans).FontSize(26).FontWeight(700).LetterSpacing(-0.3).TextColor(pal.Text)
 		ui.Text(c, st.summary).Font(t.Typography.Sans).FontSize(14).LineHeight(1.65).TextColor(pal.TextMuted)
 	})
@@ -334,60 +315,88 @@ func controlRow(c *ui.Context, t theme.Tokens, label string, ctrl func()) {
 	})
 }
 
-// variantBlock renders a reusable Storybook block matching data.Card's exact
-// header halftone strip, crisp outer border, and inner divider rules:
-// Top split row: Centered Live Preview (left) + Inspector-grade Controls (right);
-// Bottom: MyGo native ui/editor Go snippet with one-click Copy!
+// variantBlock renders a clean Storybook block matching data.Card's chrome:
+// - Header right toolbar toggles Controls and Code (both collapsed by default)
+// - Controls occupies a full-height right column spanning Preview + Code rows
 func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, code string, preview func(), controls func()) {
 	pal := t.Palette
 	m := t.Metrics
 	border := pal.Border
 	bw := m.BorderDefault
-	inset := bw
-	if pal.Dark {
-		// Leave both the 1px outer border and 1px BorderSubtle inner rim uncovered on all 4 sides.
-		inset = 2.0
+	ruleColor := pal.Border
+
+	if a.openControls == nil {
+		a.openControls = map[string]bool{}
 	}
-	ruleColor := pal.Divider
+	if a.openCode == nil {
+		a.openCode = map[string]bool{}
+	}
+	showControls := controls != nil && a.openControls[key]
+	showCode := a.openCode[key]
 
-	ui.Column(c.Key("blk-"+key)).FillWidth().Padding(inset).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Fill(r, pal.Surface, 0)
-		if pal.Dark {
-			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
+	blk := ui.Column(c.Key("blk-" + key)).FillWidth().Background(pal.Surface).Border(bw, border)
+	if pal.Dark {
+		// Inner 1px reflective rim painted after children so fills never obscure it.
+		blk.DrawOver(func(p *ui.Painter, r ui.Rect) {
+			inner := ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: max(0, r.H-bw*2)}
 			p.Stroke(inner, pal.BorderSubtle, 0, 1)
-		}
-		p.Stroke(r, border, 0, bw)
-	}).Children(func() {
-		// Block header bar — identical halftone stipple to data.Card, native ui.Divider below.
-		ui.Row(c).FillWidth().Padding(7, t.Space(4)).AlignItems(ui.Center).Justify(ui.SpaceBetween).Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Clip(r, 0, func() {
-				vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
-					Spacing: 3.0,
-					Density: 0.10,
-					Color:   pal.HalftoneInk,
-					Mode:    vfx.HalftoneFadeRight,
-				})
-			})
-		}).Children(func() {
-			ui.Text(c, title).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(pal.Text)
-			ui.Text(c, "PREVIEW").Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).LetterSpacing(0.6).TextColor(pal.TextMuted)
 		})
-		ui.Divider(c).Background(ruleColor)
-
-		// Split row: balanced centered preview stage + clean controls inspector.
-		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
-
-			if controls != nil {
-				ui.Divider(c).Background(ruleColor)
-				ui.Column(c).Width(252).Padding(t.Space(4)).Gap(t.Space(2)).Background(pal.Background).Children(func() {
-					ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
-					controls()
+	}
+	blk.Children(func() {
+		// Block header bar — identical halftone stipple & BorderWidth rule to data.Card.
+		ui.Row(c).
+			FillWidth().
+			Padding(5, t.Space(3), 5, t.Space(4)).
+			AlignItems(ui.Center).
+			Justify(ui.SpaceBetween).
+			BorderWidth(0, 0, bw, 0).
+			BorderColor(ruleColor).
+			Draw(func(p *ui.Painter, r ui.Rect) {
+				p.Clip(r, 0, func() {
+					vfx.DrawHalftone(p, r, vfx.HalftoneOptions{
+						Spacing: 3.0,
+						Density: 0.10,
+						Color:   pal.HalftoneInk,
+						Mode:    vfx.HalftoneFadeRight,
+					})
 				})
+			}).Children(func() {
+			ui.Text(c, title).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(pal.Text)
+			ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
+				if actions.IconButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code").Ghost().Active(showCode).Clicked() {
+					a.openCode[key] = !showCode
+				}
+				if controls != nil {
+					if actions.IconButton(c.Key("tg-ctl-"+key), lucide.SlidersHorizontal(), "Toggle controls").Ghost().Active(showControls).Clicked() {
+						a.openControls[key] = !showControls
+					}
+				}
+			})
+		})
+
+		// Outer split row: Preview + Code stacked on left; Controls spans FULL height on right.
+		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
+			ui.Column(c).Grow(1).Children(func() {
+				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
+				if showCode {
+					a.renderCodeBlock(c, key, code)
+				}
+			})
+
+			if showControls {
+				ui.Column(c).
+					Width(268).
+					Padding(t.Space(4)).
+					Gap(t.Space(2.5)).
+					Background(pal.Background).
+					BorderWidth(0, 0, 0, bw).
+					BorderColor(ruleColor).
+					Children(func() {
+						ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
+						controls()
+					})
 			}
 		})
-
-		a.renderCodeBlock(c, key, code)
 	})
 }
 
@@ -397,7 +406,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 	switch st.id {
 	case "button":
 		// 1. Top Variant Matrix (Text Only + Icon + Text across 4 variants × Normal / Disabled).
-		data.Card(c).Flat().IndexLabel("ALL VARIANTS MATRIX").HeaderNote("4 × 2 × 2 STATES").Children(func() {
+		data.Card(c).Flat().Children(func() {
 			ui.Column(c).FillWidth().Gap(t.Space(4)).Children(func() {
 				// Row 1: Text only
 				ui.Row(c).FillWidth().Gap(t.Space(5)).Wrap().AlignItems(ui.Center).Children(func() {
@@ -424,7 +433,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 				})
 				// Row 2: Icon + Text
 				ui.Column(c).Gap(t.Space(2)).AlignItems(ui.Start).Children(func() {
-					ui.Text(c, "WITH ICON").Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
+					ui.Text(c, "With Icon").Font(t.Typography.Mono).FontSize(10).TextColor(pal.TextMuted)
 					ui.Row(c).FillWidth().Gap(t.Space(3)).Wrap().AlignItems(ui.Center).Children(func() {
 						actions.Button(c.Key("mxi-p"), "Primary").Primary().Icon(lucide.FileText())
 						actions.Button(c.Key("mxi-s"), "Secondary").Secondary().Icon(lucide.Printer())

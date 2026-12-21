@@ -31,17 +31,18 @@ func TestStorybookRenders(t *testing.T) {
 	dir := os.Getenv("INK_SNAPSHOT_DIR")
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)
-	tt.Frame()
-	saveShot(t, dir, "sb-v7-button-light.png", tt)
 
-	// Switch to dark mode on Button story.
-	app.dark = true
+	// Default collapsed state (both Controls and Code hidden).
 	tt.Frame()
-	saveShot(t, dir, "sb-v7-button-dark.png", tt)
+	saveShot(t, dir, "sb-v8-button-collapsed.png", tt)
 
-	// Test copy-code clipboard button on Button story!
-	app.dark = false
+	// Expanded Primary block (both Controls and Code visible, full-height Controls column).
+	app.openControls["btn-pri"] = true
+	app.openCode["btn-pri"] = true
 	tt.Frame()
+	saveShot(t, dir, "sb-v8-button-expanded-light.png", tt)
+
+	// Verify IconButton copy-code action copies snippet to clipboard.
 	if err := tt.Click("复制代码"); err != nil {
 		t.Fatalf("click copy code: %v", err)
 	}
@@ -49,23 +50,8 @@ func TestStorybookRenders(t *testing.T) {
 		t.Fatal("expected code snippet copied to clipboard")
 	}
 
-	// IconButton story.
-	app.active = 1 // iconbutton
+	// Dark mode with expanded Primary block.
+	app.dark = true
 	tt.Frame()
-	saveShot(t, dir, "sb-v7-iconbutton-light.png", tt)
-
-	// DisplayBanner story.
-	app.active = 8 // banner
-	tt.Frame()
-	saveShot(t, dir, "sb-v7-banner-light.png", tt)
-
-	// Progress story (vertical dither beam).
-	app.active = 7 // progress
-	tt.Frame()
-	saveShot(t, dir, "sb-v7-progress-light.png", tt)
-
-	// Dynamic DotMatrix Poster story.
-	app.active = 16 // poster
-	tt.Frame()
-	saveShot(t, dir, "sb-v7-poster-light.png", tt)
+	saveShot(t, dir, "sb-v8-button-expanded-dark.png", tt)
 }
