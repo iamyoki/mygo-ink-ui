@@ -1,6 +1,6 @@
 # Design System — `mygo-ink` v2.0
 
-> Status: **v2.0 Locked Visual Contract** — Updated after Texture Lab v1–v6 sign-off (`1.5px` global default, flat paper-stack hierarchy, 3-tier overlay-only downward IGN Bloom shadows, vertical dither-beam progress bar, dual-track `ink/vfx/` architecture).
+> Status: **v2.0 Locked Visual Contract** — Updated after Texture Lab v1–v6 sign-off (`1.5px` global default, flat paper-stack hierarchy, 3-tier overlay-only downward IGN Bloom shadows, vertical dither-beam progress bar, two-effect-family `ink/vfx/` shared shader-core architecture).
 > Core semantic packages (`ink/actions`, `ink/data`, `ink/forms`, `ink/navigation`, `ink/overlay`, `ink/feedback`), `ink/vfx`, and `ink/lucide` are migrated to v2.0.
 
 ## 1. Visual Identity
@@ -49,7 +49,7 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 
 | Tier | Token / Width | Color | Allowed Usage |
 | --- | --- | --- | --- |
-| **Structural Frame & Zone Divider (Default)** | `BorderDefault = 1.5px` | `pal.Border` (dark mode: + `1px BorderSubtle` inner rim on outer frames) | Default for **both** standalone container/control outlines **AND** zone-separating dividers (`Header`, `Sidebar`, `Card` header, `variantBlock` header, `Preview ↔ Controls`, `Preview ↔ Codeblock`) |
+| **Structural Frame & Zone Divider (Default)** | `BorderDefault = 1.5px` | `pal.Border` (dark mode: + `1px BorderSubtle` inner rim on outer frames) | Default for **both** standalone container/control outlines **AND** zone-separating dividers (`Header`, `Sidebar`, `Card` header, `Usage Card` / `Example Card` controls panel, `Preview <-> Controls`, `Code Panel`) |
 | **Editorial Rule (Rare)** | `BorderThin = 1px` | `pal.Divider` | Quiet in-page prose/document dividers only — not for structural chrome |
 | **Item Separation** | **No line** | — | Intra-panel rows (`CONTROLS` toggles, settings rows, compact lists). Separate via `Gap` / `Padding` and subtle surface tint — never draw a hairline under every row. |
 | **Focus / Selected** | `BorderStrong = 2px` | `pal.Accent` | Selected card, focused input, active emphasis |
@@ -70,25 +70,30 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 - **Sans (UI & Prose):** Windows `"Segoe UI"` / macOS `"PingFang SC"` / Linux `"Noto Sans SC"`.
 - **Serif (Editorial Headings & Display):** Windows `"Georgia"` / macOS `"Songti SC"` / Linux `"Noto Serif SC"`.
 - **Mono (Indices, Numerals, Metadata):** Windows `"Cascadia Mono"` / macOS `"SF Mono"` / Linux `"JetBrains Mono"` with OpenType `tnum` (`FontFeatures("tnum")`).
-- **Scale (DIPs):** Display `28`, Title `20`, Section `16`, Body `14` (`LineHeight 1.55`), Control `13`, Caption `12`, Micro `11`.
-- **Alignment & Weight Rule:** Button labels always call `.SingleLine()` and share a uniform **`FontWeight(500)`** across all variants (`Primary`, `Secondary`, `Ghost`, `Danger`), relying on natural layout centering (`Translate(0, 0)` — zero manual Y shift).
+- **Scale (DIPs) — five tiers only:** Display `28`, Title `20`, Section `16`, Body `14` (`LineHeight 1.55`), Caption `12`.
+- **Alignment & Weight Rule:** Button labels always call `.SingleLine()` and share a uniform **`FontWeight(500)`** across all variants (`Primary`, `Secondary`, `Ghost`, `Danger`), relying on natural layout centering plus a `-1px` optical vertical offset for Body 14 (`Translate(0, -1)`).
 - **Selectable Prose:** Reading/document text containers call `.Selectable()`.
 - **Optical Text Protection over Dynamic Glows:** Foreground labels rendered above moving/cursor-reactive bright dot glows MUST apply a `1px` 4-way dark optical silhouette rim (`haloText`, invisible sizing placeholder in flow → 4 rim copies → crisp foreground painted **last**) so text remains legible when swept by light.
 
-## 5. Planned `ink/vfx/` Functional Primitive Architecture
+## 5. `ink/vfx/` Two-Effect-Family Shared Shader Core
 
-Visual signal-processing primitives are organized by **mechanism**, not UI widget semantics. Core APIs remain **stateless and token-agnostic** (accepting explicit params), paired with `FromTokens(t)` presets so `DESIGN.md` stays the single source of truth:
+All VFX primitives share one ink-screen shader core (`shader_core.go`: `halftoneLattice`, `screenDotMask`, hash/noise helpers, `normalizeStylizeParams`). There are exactly **two effect families**:
 
-- **`vfx.Texture`:** Global paper grain (`paper.go`, `6.8%` light / `4.2%` dark), `FusedInnerEdge` print plate (**rock-solid interior `dEdge ≥ 0.72×w` — zero moiré/杂纹**), optional noise-modulated dot field (**opt-in only; never default body background**), micro-dot matrix status strips.
-- **`vfx.Shadow`:** Unified configurable shadow primitive (`Variant`: Bloom / CrispBayer / Solid, `OffsetX`, `OffsetY`, `Spread`, `CellSize`, `Density`, `Color`, `MicroColor`).
-- **`vfx.Gradient`:** Linear / Diagonal / Radial ordered-dither gradients (`CellSize = 1.5px` default, configurable levels & stops).
-- **`vfx.Image`:** Cover-cropped progressive Bayer reveal & real-time stylization (`Original`, `Bayer 4×4`, `10° Fused Halftone`, `Dot Matrix` circular luminance dots).
-- **`vfx.Filter`:** Subtree post-processing built on MyGo native `shader.LayerEffect` / `ColorEffect` (wraps arbitrary cards, native gradients, SVGs, or root B&W desaturation).
-- **`vfx.Video`:** Deferred until concrete video-frame demand arises.
+- **Halftone** — styles `HalftoneLattice` (网点), `HalftoneFused` (融合), `HalftoneStipple` (星点). Former DotMatrix / Fused standalone shaders / noise-glint are parameters or presets of this family.
+- **Bayer Dither** — ordered `4×4` Bayer screen.
 
-**Dual-Track Performance Rule:**
-- High-frequency primitives (`Texture`, `Shadow`, `Gradient`, `Image`) MUST render as direct fragment shaders (zero offscreen FBO allocation, full batching, crisp DirectWrite text).
-- `vfx.Filter` incurs an offscreen FBO pass per wrapped subtree: reserve it for **targeted hero cards, posters, media frames, or root-level polarity filters** — never wrap hundreds of list rows or individual compact buttons.
+`Original` is a bypass only for Image and Filter.
+
+- **`vfx.Image`:** sole image stylization component (`Mode`: Original / Bayer / Halftone; `HalftoneStyle`, `CellSize`, `Strength`, `Levels`, `Saturation`, `Contrast`, `AngleDeg`, `Jitter`, `Seed`, `PaperColor`, `InkColor`; optional reveal).
+- **`vfx.Filter`:** subtree post-processing on native `shader.LayerEffect` / `ColorEffect`, exposing Original / Bayer / Halftone, `Strength`, `CellSize`, `Levels`, `Contrast`, `Saturation`, `Desaturate`, `AngleDeg`, `Jitter`, `Seed`. Halftone must stay legible for 12–14px Chinese text; `HalftoneStipple` is the fig-7 noise-glow preset.
+- **`vfx.Texture`:** procedural pattern primitive owning all five variants — `TextureHalftone`, `TextureFused`, `TextureRisograph`, `TextureDotField`, `TextureSurface` — with Density, Spacing, CellSize, AngleDeg, Jitter, Seed, GrainAmount, Dark, Background. No standalone Surface story.
+- **`vfx.Gradient`:** Bayer or Halftone across `GradientLinearRight`, `GradientLinearDown`, `GradientLinearDiagonal`, `GradientRadial` (with `HalftoneStyle`, `AngleDeg`, `Jitter`, `Seed`).
+- **`vfx.Shadow`:** strictly vertical single-pass Shadow → Fill → Stroke container; only `ShadowHalftone` and `ShadowBayer` with `OffsetY`, `Spread`, `Density`, `CellSize`, `Color`, `MicroColor`, `Opacity`. No `OffsetX`, no Solid variant, no diagonal shadows.
+- **`vfx.Video`:** deferred until concrete video-frame demand arises.
+
+**Performance Rule:**
+- High-frequency primitives (`Texture`, `Shadow`, `Gradient`, `Image`) render as direct fragment shaders (zero offscreen FBO allocation, full batching, crisp DirectWrite text).
+- `vfx.Filter` incurs one offscreen FBO pass per wrapped subtree — reserve it for targeted hero cards, posters, media frames, or root-level B&W desaturation.
 
 **Scroll Anchor Rule (MyGo `ui/shader`):**
 - In MyGo `ui/shader`, `pos` is strictly rect-local DIPs while `r.X`/`r.Y` shift with `ui.Scroll`. Always use element-local `p := pos` (never `pos + r.XY`) so patterns scroll rigidly with their containers.

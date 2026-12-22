@@ -54,14 +54,14 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 			ui.Icon(c, lucide.Search()).Size(14, 14).TextColor(fc.Muted)
 		}
 		if p.Prefix != "" {
-			ui.Text(c, p.Prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(fc.Muted)
+			ui.Text(c, p.Prefix).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).LetterSpacing(0.6).TextColor(fc.Muted)
 		}
 		a11y := resolveA11yLabel(p.Label, p.Placeholder, p.Prefix)
 		inp := ui.TextInputBase(c, value).
 			Grow(1).
 			Label(a11y).
 			Font(t.Typography.Sans).
-			FontSize(t.Typography.ControlSize).
+			FontSize(t.Typography.BodySize).
 			TextColor(fc.Text).
 			Placeholder(p.Placeholder).
 			PlaceholderColor(fc.Muted).

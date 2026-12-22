@@ -81,7 +81,7 @@ func renderDialogShell(c *ui.Context, open *bool, t theme.Tokens, cfg dialogShel
 					if cfg.IndexLabel != "" {
 						ui.Text(c, cfg.IndexLabel).
 							Font(t.Typography.Mono).
-							FontSize(t.Typography.MicroSize).
+							FontSize(t.Typography.CaptionSize).
 							FontWeight(600).
 							LetterSpacing(0.6).
 							TextColor(pal.TextMuted)

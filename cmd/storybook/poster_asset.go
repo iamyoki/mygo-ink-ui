@@ -16,7 +16,7 @@ var (
 
 // getSamplePortraitBitmap generates a crisp dramatic monochrome-lit studio bust
 // silhouette purely procedurally so Storybook has zero external image dependencies
-// while demonstrating that vfx.StylizeDotMatrix works dynamically on any *ui.Bitmap.
+// while demonstrating that vfx.Image stylization works dynamically on any *ui.Bitmap.
 func getSamplePortraitBitmap() *ui.Bitmap {
 	sampleOnce.Do(func() {
 		const w, h = 240, 280

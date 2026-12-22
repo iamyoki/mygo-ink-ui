@@ -45,7 +45,7 @@ func Textarea(c *ui.Context, value *string, props ...TextareaProps) ui.Element {
 			Grow(1).
 			Label(a11y).
 			Font(t.Typography.Sans).
-			FontSize(t.Typography.ControlSize).
+			FontSize(t.Typography.BodySize).
 			LineHeight(1.55).
 			TextColor(fc.Text).
 			Placeholder(p.Placeholder).

@@ -14,7 +14,7 @@ func DrawElevationShadow(p *ui.Painter, cardRect ui.Rect, elev theme.Elevation, 
 		return
 	}
 	pal := t.Palette
-	dx, dy := t.ShadowOffset(elev)
+	_, dy := t.ShadowOffset(elev)
 	micro := pal.Divider
 	if pal.Dark {
 		micro = pal.ShadowLG
@@ -34,8 +34,7 @@ func DrawElevationShadow(p *ui.Painter, cardRect ui.Rect, elev theme.Elevation, 
 		col = pal.ShadowLG
 	}
 	vfx.DrawShadow(p, cardRect, vfx.ShadowOptions{
-		Variant:    vfx.ShadowBloom,
-		OffsetX:    dx,
+		Variant:    vfx.ShadowHalftone,
 		OffsetY:    dy,
 		Spread:     spread,
 		CellSize:   t.Metrics.ShadowCellSize,

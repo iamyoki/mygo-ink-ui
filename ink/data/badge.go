@@ -90,7 +90,7 @@ func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 		Children(func() {
 			ui.Text(c, label).
 				Font(t.Typography.Mono).
-				FontSize(t.Typography.MicroSize).
+				FontSize(t.Typography.CaptionSize).
 				FontWeight(600).
 				FontFeatures("tnum").
 				LetterSpacing(0.5).

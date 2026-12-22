@@ -27,3 +27,43 @@ _Avoid_: Shadow ramp, Z-layer
 **Story Module**:
 A self-contained catalog entry in `cmd/storybook` owning its metadata, isolated interactive state, preview, controls, and code snippet.
 _Avoid_: Demo page, Switch case
+
+**Sidebar**:
+The full-height left Storybook column with the brand header at its top, indexing every **Story Module** below it.
+_Avoid_: Nav, story list, Top Bar
+
+**Main**:
+The scrollable Storybook column to the right of the **Sidebar**, holding a **Story Header** and the story's `Usage` and `Examples` sections, with the theme toggle fixed at the window's top-right corner.
+_Avoid_: Content pane, canvas
+
+**Story Header**:
+The title and summary block at the top of **Main**.
+_Avoid_: Page title, hero
+
+**Usage Card**:
+The single interactive card under the `Usage` heading: preview and live **Code Panel** stacked in the left column, with the full-height **Controls Panel** as the right column.
+_Avoid_: Playground, specimen block
+
+**Example Card**:
+A read-only preset card under the `Examples` heading showing one use case with a preview and collapsible code.
+_Avoid_: Demo card, variant block
+
+**Example Matrix**:
+The first **Example Card**, presenting every variant or state of a story together in one grid.
+_Avoid_: Matrix card, variants card
+
+**Controls Panel**:
+The always-visible, full-height right-hand column of a **Usage Card** holding Reset and one control per render-affecting prop, laid out label-above-control.
+_Avoid_: Inspector, controls sidebar
+
+**Code Panel**:
+The snippet area below the preview in a **Usage Card**'s left column and beneath each **Example Card** preview. It collapses by default to a two-line gradient-masked preview; the centered footer toggle keeps `查看代码` / `收起代码` in the same place in both states. It stays live from the same state as the preview in a **Usage Card** and read-only in an **Example Card**.
+_Avoid_: Code block, source view
+
+**Halftone**:
+One of the two VFX effect families: tone is expressed through variable-size and/or variable-density ink dots, covering lattice, fused and stochastic stipple presets.
+_Avoid_: DotMatrix, dot matrix, 圆点 as an effect mode
+
+**Bayer Dither**:
+The ordered 4×4 threshold effect family used for gradients, shadows, images and subtree filters.
+_Avoid_: Ordered dithering as a separate family

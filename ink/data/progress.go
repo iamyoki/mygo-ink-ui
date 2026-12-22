@@ -91,7 +91,7 @@ func Progress(c *ui.Context, value float32, props ...ProgressProps) ui.Element {
 					ui.Box(c)
 				}
 				if p.ShowPercent {
-					ui.Text(c, fmt.Sprintf("%3d%%", pct)).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").TextColor(pal.TextMuted)
+					ui.Text(c, fmt.Sprintf("%3d%%", pct)).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).FontFeatures("tnum").TextColor(pal.TextMuted)
 				}
 			})
 		}

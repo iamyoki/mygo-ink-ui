@@ -74,7 +74,7 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 		if label != "" {
 			ui.Text(c, label).
 				Font(t.Typography.Sans).
-				FontSize(t.Typography.ControlSize).
+				FontSize(t.Typography.BodySize).
 				TextColor(fc.Text)
 		}
 	})
@@ -154,7 +154,7 @@ func Switch(c *ui.Context, label string, on *bool, props ...CheckProps) ui.Eleme
 		if label != "" {
 			ui.Text(c, label).
 				Font(t.Typography.Sans).
-				FontSize(t.Typography.ControlSize).
+				FontSize(t.Typography.BodySize).
 				TextColor(fc.Text)
 		}
 	})

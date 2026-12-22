@@ -53,7 +53,7 @@ func Menu(c *ui.Context, open *bool, triggerLabel string, items []MenuItem, prop
 	trig.Children(func() {
 		ui.Text(c, triggerLabel).
 			Font(t.Typography.Sans).
-			FontSize(t.Typography.ControlSize).
+			FontSize(t.Typography.BodySize).
 			FontWeight(500).
 			TextColor(pal.Text).
 			SingleLine()
@@ -104,14 +104,14 @@ func Menu(c *ui.Context, open *bool, triggerLabel string, items []MenuItem, prop
 					}
 					ui.Text(c, entry.Label).
 						Font(t.Typography.Sans).
-						FontSize(t.Typography.ControlSize).
+						FontSize(t.Typography.BodySize).
 						TextColor(fg).
 						SingleLine()
 				})
 				if entry.Shortcut != "" {
 					ui.Text(c, entry.Shortcut).
 						Font(t.Typography.Mono).
-						FontSize(t.Typography.MicroSize).
+						FontSize(t.Typography.CaptionSize).
 						FontFeatures("tnum").
 						TextColor(pal.TextMuted).
 						SingleLine()

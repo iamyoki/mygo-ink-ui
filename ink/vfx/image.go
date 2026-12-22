@@ -9,23 +9,25 @@ import (
 type StylizeMode float32
 
 const (
-	StylizeOriginal  StylizeMode = 0
-	StylizeBayer     StylizeMode = 1
-	StylizeHalftone  StylizeMode = 2
-	StylizeDotMatrix StylizeMode = 3 // High-contrast circular dots on matte dark ground
+	StylizeOriginal StylizeMode = 0
+	StylizeBayer    StylizeMode = 1
+	StylizeHalftone StylizeMode = 2
 )
 
 // StylizeOptions controls real-time image posterization & screen stylization.
 type StylizeOptions struct {
-	Mode       StylizeMode
-	CellSize   float32 // Default 1.5
-	Strength   float32 // 0..1 blend over adjusted base photo
-	Levels     float32 // 2..16 color levels
-	Saturation float32 // 0..1.6 (0 = monochrome B&W)
-	Contrast   float32 // 0.6..1.8
-	AngleDeg   float32 // Screen angle for StylizeHalftone (default 10°)
-	PaperColor ui.Color
-	InkColor   ui.Color
+	Mode          StylizeMode
+	CellSize      float32 // Default 1.5
+	Strength      float32 // 0..1 blend over adjusted base photo
+	Levels        float32 // 2..16 color levels
+	Saturation    float32 // 0..1.6 (0 = monochrome B&W)
+	Contrast      float32 // 0.6..1.8
+	AngleDeg      float32 // Screen angle for StylizeHalftone (default 10°)
+	HalftoneStyle HalftoneStyle
+	Jitter        float32 // Halftone lattice randomness (0..0.85)
+	Seed          float32 // Deterministic seed for halftone jitter / stipple
+	PaperColor    ui.Color
+	InkColor      ui.Color
 }
 
 const stylizedImageSrc = `package main
@@ -37,9 +39,12 @@ var Levels float
 var Saturation float
 var Contrast float
 var AngleRad float
+var HalftoneStyle float
+var Jitter float
+var Seed float
 var PaperColor vec4
 var InkColor vec4
-` + bayer4Preamble + `
+` + inkScreenPreamble + `
 func coverPortraitUV(p vec2, sz vec2, imgSz vec2) vec2 {
 	uv := clamp(p/sz, vec2(0.0), vec2(1.0))
 	imgAspect := imgSz.x / max(imgSz.y, 1.0)
@@ -79,7 +84,7 @@ var PaperColor vec4
 var InkColor vec4
 var AccentColor vec4
 var UseAccent float
-` + bayer4Preamble + `
+` + inkScreenPreamble + `
 func coverUV(p vec2, sz vec2, imgSz vec2) vec2 {
 	uv := clamp(p/sz, vec2(0.0), vec2(1.0))
 	imgAspect := imgSz.x / max(imgSz.y, 1.0)
@@ -152,6 +157,9 @@ var (
 	uStSat        = stylizeShader.Uniform("Saturation")
 	uStContrast   = stylizeShader.Uniform("Contrast")
 	uStAngle      = stylizeShader.Uniform("AngleRad")
+	uStStyle      = stylizeShader.Uniform("HalftoneStyle")
+	uStJitter     = stylizeShader.Uniform("Jitter")
+	uStSeed       = stylizeShader.Uniform("Seed")
 	uStPaper      = stylizeShader.Uniform("PaperColor")
 	uStInk        = stylizeShader.Uniform("InkColor")
 
@@ -178,6 +186,9 @@ func DrawStylizedImage(p *ui.Painter, r ui.Rect, img *ui.Bitmap, opts StylizeOpt
 		Float(uStSat, opts.Saturation).
 		Float(uStContrast, contrast).
 		Float(uStAngle, rad).
+		Float(uStStyle, float32(opts.HalftoneStyle)).
+		Float(uStJitter, opts.Jitter).
+		Float(uStSeed, opts.Seed).
 		Color(uStPaper, opts.PaperColor).
 		Color(uStInk, opts.InkColor)
 	stylizeShader.Draw(p, r, shader.Options{Values: v, Images: [4]*ui.Bitmap{img}})

@@ -40,7 +40,7 @@ func Divider(c *ui.Context, props ...DividerProps) ui.Element {
 				drawLineBox(c, t, p.Style, true)
 				ui.Text(c, p.Label).
 					Font(t.Typography.Mono).
-					FontSize(t.Typography.MicroSize).
+					FontSize(t.Typography.CaptionSize).
 					FontWeight(600).
 					LetterSpacing(0.8).
 					SingleLine().

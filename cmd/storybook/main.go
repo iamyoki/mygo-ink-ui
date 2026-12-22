@@ -5,6 +5,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
@@ -29,20 +30,18 @@ type storyModule struct {
 }
 
 type storybookApp struct {
-	active       int
-	dark         bool
-	grainOn      bool
-	openControls map[string]bool
-	openCode     map[string]bool
-	code         codeBlockCache
-	stories      []storyModule
+	active   int
+	dark     bool
+	grainOn  bool
+	openCode map[string]bool
+	code     codeBlockCache
+	stories  []storyModule
 }
 
 func newStorybookApp() *storybookApp {
 	app := &storybookApp{
-		grainOn:      true,
-		openControls: map[string]bool{},
-		openCode:     map[string]bool{},
+		grainOn:  true,
+		openCode: map[string]bool{},
 	}
 	app.stories = append(app.stories, actionsStories()...)
 	app.stories = append(app.stories, formsStories()...)
@@ -70,8 +69,6 @@ func (a *storybookApp) view(c *ui.Context) {
 	theme.Apply(c, t)
 
 	root := data.Surface(c, func() {
-		a.topBar(c, t)
-
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
 			a.sidebar(c, t)
 
@@ -80,16 +77,20 @@ func (a *storybookApp) view(c *ui.Context) {
 					ui.Column(c).
 						Grow(1).
 						MaxWidth(980).
-						Padding(t.Space(6), t.Space(7), t.Space(10), t.Space(7)).
-						Gap(t.Space(5)).
+						Padding(t.Space(8), t.Space(7), t.Space(10), t.Space(7)).
+						Gap(t.Space(6)).
 						Children(func() {
 							st := a.stories[a.active]
 							a.storyHeader(c, t, st)
-							st.Render(c, a, t)
+							ui.Column(c).FillWidth().Gap(t.Space(5)).Children(func() {
+								st.Render(c, a, t)
+							})
 						})
 				})
 			})
 		})
+
+		a.themeButton(c, t)
 
 		for _, st := range a.stories {
 			if st.RenderOverlay != nil {
@@ -100,90 +101,106 @@ func (a *storybookApp) view(c *ui.Context) {
 	root.Fill()
 }
 
-func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
+// themeButton is fixed at the window's top-right corner, above the scroll
+// region, so the Storybook shell stays a clean two-column layout.
+func (a *storybookApp) themeButton(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
-	ui.Row(c).
-		FillWidth().
-		Padding(t.Space(2.5), t.Space(5)).
-		AlignItems(ui.Center).
-		Justify(ui.SpaceBetween).
-		Background(pal.Surface).
-		BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
-		BorderColor(pal.Border).
-		Children(func() {
-			ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "mygo-ink").Font(t.Typography.Serif).FontSize(18).Bold().LetterSpacing(-0.2).TextColor(pal.Text)
-				data.Badge(c, "v2.0")
-			})
-
-			themeIcon := lucide.Moon()
-			themeLabel := "切换暗色主题"
-			if a.dark {
-				themeIcon = lucide.Sun()
-				themeLabel = "切换亮色主题"
-			}
-			if actions.IconButton(c.Key("sb-theme"), themeIcon, themeLabel, actions.ButtonProps{Variant: actions.Ghost}).Clicked() {
-				a.dark = !a.dark
-			}
-		})
+	themeIcon := lucide.Moon()
+	themeLabel := "切换暗色主题"
+	if a.dark {
+		themeIcon = lucide.Sun()
+		themeLabel = "切换亮色主题"
+	}
+	btn := actions.IconButton(c.Key("sb-theme"), themeIcon, themeLabel, actions.ButtonProps{Variant: actions.Ghost})
+	if btn.Clicked() {
+		a.dark = !a.dark
+	}
+	btn.
+		Absolute().
+		Top(t.Space(4)).
+		Right(t.Space(4)).
+		Background(pal.Background)
 }
 
 func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
 
-	ui.Scroll(c).Width(232).FillHeight().Background(pal.Surface).
+	ui.Column(c).
+		Width(232).
+		FillHeight().
+		Background(pal.Surface).
 		BorderWidth(0, t.Metrics.BorderDefault, 0, 0).
 		BorderColor(pal.Border).
 		Children(func() {
-			ui.Column(c).FillWidth().Padding(t.Space(3)).Gap(t.Space(0.5)).Children(func() {
-				lastCat := ""
-				for i, st := range a.stories {
-					if st.Category != lastCat {
-						if lastCat != "" {
-							ui.Box(c).Height(t.Space(2.5))
+			ui.Row(c).
+				FillWidth().
+				Height(56).
+				Padding(0, t.Space(4)).
+				Gap(t.Space(2.5)).
+				AlignItems(ui.Center).
+				BorderWidth(0, 0, t.Metrics.BorderThin, 0).
+				BorderColor(pal.BorderSubtle).
+				Children(func() {
+					ui.Text(c, "mygo-ink").
+						Font(t.Typography.Serif).
+						FontSize(t.Typography.TitleSize).
+						Bold().
+						LetterSpacing(-0.2).
+						TextColor(pal.Text)
+					data.Badge(c, "v2.0")
+				})
+
+			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
+				ui.Column(c).FillWidth().Padding(t.Space(3)).Gap(t.Space(0.5)).Children(func() {
+					lastCat := ""
+					for i, st := range a.stories {
+						if st.Category != lastCat {
+							if lastCat != "" {
+								ui.Box(c).Height(t.Space(2.5))
+							}
+							ui.Text(c, st.Category).
+								Font(t.Typography.Mono).
+								FontSize(t.Typography.CaptionSize).
+								FontWeight(600).
+								LetterSpacing(0.9).
+								Padding(4, 10).
+								TextColor(pal.TextMuted)
+							lastCat = st.Category
 						}
-						ui.Text(c, st.Category).
-							Font(t.Typography.Mono).
-							FontSize(10).
-							FontWeight(600).
-							LetterSpacing(0.9).
-							Padding(4, 10).
-							TextColor(pal.TextMuted)
-						lastCat = st.Category
+						selected := i == a.active
+						row := ui.ButtonBase(c.Key("story-"+st.ID)).
+							Role(ui.RoleButton).
+							Label(st.Name).
+							FillWidth().
+							Justify(ui.Start).
+							AlignItems(ui.Center).
+							Padding(7, 10).
+							Cursor(ui.CursorPointer)
+						hovered := row.Hovered() && !selected
+						if row.Clicked() {
+							a.active = i
+						}
+						row.Draw(func(p *ui.Painter, r ui.Rect) {
+							if hovered {
+								p.Fill(r, pal.SurfaceHover, 0)
+							}
+						})
+						row.Children(func() {
+							fg := pal.Text
+							fw := 500
+							if selected {
+								fg = pal.Accent
+								fw = 600
+							}
+							ui.Text(c, st.Name).
+								Font(t.Typography.Sans).
+								FontSize(t.Typography.BodySize).
+								FontWeight(fw).
+								SingleLine().
+								TextColor(fg)
+						})
 					}
-					selected := i == a.active
-					row := ui.ButtonBase(c.Key("story-"+st.ID)).
-						Role(ui.RoleButton).
-						Label(st.Name).
-						FillWidth().
-						Justify(ui.Start).
-						AlignItems(ui.Center).
-						Padding(7, 10).
-						Cursor(ui.CursorPointer)
-					hovered := row.Hovered() && !selected
-					if row.Clicked() {
-						a.active = i
-					}
-					row.Draw(func(p *ui.Painter, r ui.Rect) {
-						if hovered {
-							p.Fill(r, pal.SurfaceHover, 0)
-						}
-					})
-					row.Children(func() {
-						fg := pal.Text
-						fw := 500
-						if selected {
-							fg = pal.Accent
-							fw = 600
-						}
-						ui.Text(c, st.Name).
-							Font(t.Typography.Sans).
-							FontSize(t.Typography.ControlSize).
-							FontWeight(fw).
-							SingleLine().
-							TextColor(fg)
-					})
-				}
+				})
 			})
 		})
 }
@@ -191,76 +208,187 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 func (a *storybookApp) storyHeader(c *ui.Context, t theme.Tokens, st storyModule) {
 	pal := t.Palette
 	ui.Column(c).FillWidth().Gap(t.Space(2)).Selectable().Children(func() {
-		ui.Text(c, st.Name).Font(t.Typography.Sans).FontSize(26).FontWeight(700).LetterSpacing(-0.3).TextColor(pal.Text)
-		ui.Text(c, st.Summary).Font(t.Typography.Sans).FontSize(14).LineHeight(1.65).TextColor(pal.TextMuted)
+		ui.Text(c, st.Name).Font(t.Typography.Sans).FontSize(t.Typography.DisplaySize).FontWeight(700).LetterSpacing(-0.3).TextColor(pal.Text)
+		ui.Text(c, st.Summary).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).LineHeight(1.65).TextColor(pal.TextMuted)
 	})
 }
 
-// controlRow renders a clean, divider-free Inspector row: plain label left, compact control right.
+func sectionTitle(c *ui.Context, t theme.Tokens, label string) {
+	el := ui.Text(c, label).Font(t.Typography.Sans).FontSize(t.Typography.TitleSize).FontWeight(600).LetterSpacing(-0.1).TextColor(t.Palette.Text)
+	if label == "Examples" {
+		// Extra breathing room above Examples gives the section a clear paragraph break.
+		el.Padding(t.Space(5), 0, 0, 0)
+	}
+}
+
+type choiceItem struct {
+	Label   string
+	Active  bool
+	OnClick func()
+}
+
+// choiceButtons renders a compact single-select button group for enum props.
+func choiceButtons(c *ui.Context, keyPrefix string, items []choiceItem) {
+	ui.Row(c).FillWidth().Wrap().Gap(4).Children(func() {
+		for i, it := range items {
+			item := it
+			if actions.Button(c.Key(fmt.Sprintf("%s-%d", keyPrefix, i)), item.Label, actions.ButtonProps{
+				Variant: actions.Ghost,
+				Compact: true,
+				Active:  item.Active,
+			}).Clicked() && item.OnClick != nil {
+				item.OnClick()
+			}
+		}
+	})
+}
+
+// controlRow renders a label-above-control inspector row: one control per render-affecting prop.
 func controlRow(c *ui.Context, t theme.Tokens, label string, ctrl func()) {
 	pal := t.Palette
-	ui.Row(c).FillWidth().Padding(t.Space(1), 0).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
-		ui.Text(c, label).Font(t.Typography.Sans).FontSize(12.5).FontWeight(500).TextColor(pal.Text)
+	ui.Column(c).FillWidth().Gap(t.Space(1)).Children(func() {
+		ui.Text(c, label).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).FontWeight(600).TextColor(pal.TextMuted)
 		ctrl()
 	})
 }
 
-// variantBlock delegates directly to data.Card so header height (38px), halftone band,
-// Border(), and dark-mode BorderSubtle rim stay unified with every other card.
-func (a *storybookApp) variantBlock(c *ui.Context, t theme.Tokens, key, title, code string, preview func(), controls func()) {
+// usageCard renders the single interactive Usage block: preview and Code Panel
+// stacked in the left column, always-visible Controls in a full-height right column.
+func (a *storybookApp) usageCard(c *ui.Context, t theme.Tokens, key string, code func() string, reset func(), controls func(), preview func()) {
 	pal := t.Palette
 	bw := t.Metrics.BorderDefault
 
-	if a.openControls == nil {
-		a.openControls = map[string]bool{}
-	}
 	if a.openCode == nil {
 		a.openCode = map[string]bool{}
 	}
-	codeOn := a.openCode[key]
-	ctlOn := a.openControls[key]
+	codeKey := "usage-" + key
+	codeOpen := a.openCode[codeKey]
 
-	data.Card(c.Key("blk-"+key), func() {
+	data.Card(c, func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Grow(1).Children(func() {
-				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(4)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
-				if a.openCode[key] {
-					a.code.render(c, t, key, code)
-				}
+			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				ui.Column(c).
+					Grow(1).
+					FillWidth().
+					MinHeight(230).
+					Padding(t.Space(5)).
+					AlignItems(ui.Center).
+					Justify(ui.Center).
+					Gap(t.Space(3)).
+					Children(preview)
+
+				a.code.panel(c, t, codeKey, code(), codeOpen, func() {
+					a.openCode[codeKey] = !codeOpen
+				})
 			})
 
-			if controls != nil && a.openControls[key] {
-				ui.Column(c).
-					Width(268).
-					Padding(t.Space(4)).
-					Gap(t.Space(2.5)).
-					Background(pal.Background).
-					BorderWidth(0, 0, 0, bw).
-					BorderColor(pal.Border).
-					Children(func() {
-						ui.Text(c, "CONTROLS").Font(t.Typography.Mono).FontSize(10).FontWeight(600).LetterSpacing(0.8).Padding(0, 0, t.Space(1), 0).TextColor(pal.TextMuted)
+			ui.Column(c).
+				Width(288).
+				Padding(t.Space(4)).
+				Gap(t.Space(3)).
+				Background(pal.Background).
+				BorderWidth(0, 0, 0, bw).
+				BorderColor(pal.Border).
+				Children(func() {
+					ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
+						ui.Text(c, "CONTROLS").
+							Font(t.Typography.Mono).
+							FontSize(t.Typography.CaptionSize).
+							FontWeight(600).
+							LetterSpacing(0.8).
+							TextColor(pal.TextMuted)
+						if actions.Button(c.Key("usage-reset-"+key), "重置", actions.ButtonProps{
+							Variant: actions.Ghost,
+							Compact: true,
+							Icon:    lucide.RefreshCcw(),
+						}).Clicked() && reset != nil {
+							reset()
+						}
+					})
+					if controls != nil {
 						controls()
+					}
+				})
+		})
+	}, data.CardProps{
+		Variant: data.CardFlat,
+		Padding: data.Float(0),
+		Gap:     data.Float(0),
+	})
+}
+
+// matrixCard renders the first Example Card as the all-variants Example Matrix.
+func (a *storybookApp) matrixCard(c *ui.Context, t theme.Tokens, key, code string, cols int, cells []matrixCell) {
+	a.exampleCard(c, t, key, "ALL VARIANTS", code, func() {
+		matrixGrid(c, t, cols, cells)
+	})
+}
+
+// exampleCard renders a read-only use-case card under Examples: preview + collapsible code.
+func (a *storybookApp) exampleCard(c *ui.Context, t theme.Tokens, key, title, code string, preview func()) {
+	pal := t.Palette
+
+	if a.openCode == nil {
+		a.openCode = map[string]bool{}
+	}
+	codeKey := "example-" + key
+	codeOpen := a.openCode[codeKey]
+
+	ui.Column(c).FillWidth().Gap(t.Space(2.5)).Children(func() {
+		ui.Text(c, title).Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
+		data.Card(c, func() {
+			ui.Column(c).FillWidth().Children(func() {
+				ui.Column(c).
+					FillWidth().
+					MinHeight(140).
+					Padding(t.Space(5)).
+					AlignItems(ui.Center).
+					Justify(ui.Center).
+					Gap(t.Space(3)).
+					Children(preview)
+
+				a.code.panel(c, t, codeKey, code, codeOpen, func() {
+					a.openCode[codeKey] = !codeOpen
+				})
+			})
+		}, data.CardProps{
+			Variant: data.CardFlat,
+			Padding: data.Float(0),
+			Gap:     data.Float(0),
+		})
+	})
+}
+
+type matrixCell struct {
+	Label   string
+	Preview func()
+}
+
+// matrixGrid lays out matrix cells in an equal-column CSS grid with a mono
+// caption under each, so cells stay aligned instead of spilling into neighbours.
+func matrixGrid(c *ui.Context, t theme.Tokens, cols int, cells []matrixCell) {
+	pal := t.Palette
+	if cols < 1 {
+		cols = 1
+	}
+	ui.Grid(c).
+		FillWidth().
+		Columns(cols).
+		Gap(t.Space(5)).
+		Children(func() {
+			for _, cell := range cells {
+				cc := cell
+				ui.Column(c).
+					FillWidth().
+					MinWidth(0).
+					Gap(t.Space(2)).
+					AlignItems(ui.Start).
+					Children(func() {
+						ui.Row(c).FillWidth().MinHeight(48).AlignItems(ui.Center).Children(cc.Preview)
+						ui.Text(c, cc.Label).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 					})
 			}
 		})
-	}, data.CardProps{
-		Variant:    data.CardFlat,
-		IndexLabel: title,
-		Padding:    data.Float(0),
-		Gap:        data.Float(0),
-		HeaderRight: func() {
-			ui.Row(c).Gap(t.Space(1)).AlignItems(ui.Center).Children(func() {
-				if actions.ToggleButton(c.Key("tg-code-"+key), lucide.Code(), "Toggle code", &codeOn).Clicked() {
-					a.openCode[key] = codeOn
-				}
-				if controls != nil {
-					if actions.ToggleButton(c.Key("tg-ctl-"+key), lucide.SlidersHorizontal(), "Toggle controls", &ctlOn).Clicked() {
-						a.openControls[key] = ctlOn
-					}
-				}
-			})
-		},
-	})
 }
 
 func main() {

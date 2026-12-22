@@ -99,57 +99,12 @@ func DrawPaperGrain(p *ui.Painter, r ui.Rect, dark bool, opacity float32) {
 	})
 }
 
-const halftoneSrc = `package main
-
-var Spacing float
-var Density float
-var Ink vec4
-var Mode float
-
-func Fragment(dst vec4, pos vec2) vec4 {
-	sp := Spacing
-	if sp < 1.8 {
-		sp = 2.8
-	}
-	sz := rectSize()
-	d := Density
-	if Mode == 1.0 && sz.y > 0.0 {
-		d = Density * (1.0 - clamp(pos.y/sz.y, 0.0, 1.0))
-	} else if Mode == 2.0 && sz.y > 0.0 {
-		d = Density * clamp(pos.y/sz.y, 0.0, 1.0)
-	} else if Mode == 3.0 && sz.x > 0.0 {
-		d = Density * (1.0 - clamp(pos.x/sz.x, 0.0, 1.0))
-	}
-	if d <= 0.006 {
-		return vec4(0.0)
-	}
-	cs := 0.70710678
-	rx := pos.x*cs - pos.y*cs
-	ry := pos.x*cs + pos.y*cs
-	aa := 0.55 / max(pixelScale(), 1.0)
-	cx := rx - sp*floor(rx/sp) - sp*0.5
-	cy := ry - sp*floor(ry/sp) - sp*0.5
-	dist := sqrt(cx*cx + cy*cy)
-	maxR := sp * 0.48
-	r := maxR * sqrt(clamp(d, 0.0, 1.0))
-	mask := 1.0 - smoothstep(r-aa, r+aa, dist)
-	a := Ink.a * mask
-	return vec4(Ink.rgb*a, a)
-}
-`
-
 const risographSrc = `package main
 
 var Ink vec4
 var GrainAmount float
 var FadeMode float
-
-func hash12(p vec2) float {
-	p3 := fract(vec3(p.x, p.y, p.x) * 0.1031)
-	p3 = p3 + dot(p3, vec3(p3.y, p3.z, p3.x) + 33.33)
-	return fract((p3.x + p3.y) * p3.z)
-}
-
+` + inkScreenPreamble + `
 func Fragment(dst vec4, pos vec2) vec4 {
 	sc := max(pixelScale(), 1.0)
 	gp := floor(pos * sc * 0.9)
@@ -168,105 +123,88 @@ func Fragment(dst vec4, pos vec2) vec4 {
 }
 `
 
-const fusedHalftoneSrc = `package main
+// textureSrc is the single procedural ink-screen shader backing Texture,
+// DrawHalftone, DrawFusedHalftone, DrawDotField and DrawRadialGlowAt.
+const textureSrc = `package main
 
-var Pitch float
+var Shape float
+var Spacing float
 var AngleRad float
 var Density float
 var Ink vec4
 var Mode float
 var EdgeWidth float
-
-func Fragment(dst vec4, pos vec2) vec4 {
-	sz := max(rectSize(), vec2(1.0))
-	pitch := max(Pitch, 1.8)
-	cov := 0.0
-
-	if Mode == 0.0 {
-		t := clamp(pos.x/sz.x, 0.0, 1.0)
-		cov = Density * pow(1.0-t, 1.35)
-	} else if Mode == 1.0 {
-		t := clamp(pos.y/sz.y, 0.0, 1.0)
-		cov = Density * pow(1.0-t, 1.35)
-	} else if Mode == 2.0 {
-		t := clamp(pos.y/sz.y, 0.0, 1.0)
-		cov = Density * pow(t, 1.35)
-	} else {
-		// Inner-edge fused plate: rock-solid interior (zero moiré), rotated dots along outer rim.
-		w := max(EdgeWidth, 6.0)
-		dx := min(pos.x, sz.x-pos.x)
-		dy := min(pos.y, sz.y-pos.y)
-		dEdge := min(dx, dy)
-		if dEdge >= w*0.72 {
-			a := Ink.a
-			return vec4(Ink.rgb*a, a)
-		}
-		t := clamp(dEdge/(w*0.72), 0.0, 1.0)
-		cov = Density * smoothstep(0.0, 1.0, t)
-	}
-
-	if cov <= 0.012 {
-		return vec4(0.0)
-	}
-	ca := cos(AngleRad)
-	sa := sin(AngleRad)
-	rx := pos.x*ca - pos.y*sa
-	ry := pos.x*sa + pos.y*ca
-	cx := rx - pitch*floor(rx/pitch) - pitch*0.5
-	cy := ry - pitch*floor(ry/pitch) - pitch*0.5
-	dist := sqrt(cx*cx + cy*cy)
-	maxR := pitch * 0.72
-	r := maxR * sqrt(clamp(cov, 0.0, 1.0))
-	aa := 0.52 / max(pixelScale(), 1.0)
-	mask := 1.0 - smoothstep(r-aa, r+aa, dist)
-	a := Ink.a * mask
-	return vec4(Ink.rgb*a, a)
-}
-`
-
-const dotFxSrc = `package main
-
 var CellSize float
-var Mode float
-var Ink vec4
-var TrackInk vec4
 var Seed float
+var Jitter float
+var TrackInk vec4
 var Center vec2
 var Radius float
 var Strength float
 var Hotspot float
-` + bayer4Preamble + `
-func hash21(p vec2) float {
-	p = fract(p * vec2(123.34, 456.21))
-	p = p + dot(p, p+45.32)
-	return fract(p.x * p.y)
-}
-
-func vnoise(p vec2) float {
-	i := floor(p)
-	f := fract(p)
-	u := f * f * (3.0 - 2.0*f)
-	return mix(
-		mix(hash21(i), hash21(i+vec2(1.0, 0.0)), u.x),
-		mix(hash21(i+vec2(0.0, 1.0)), hash21(i+vec2(1.0, 1.0)), u.x),
-		u.y,
-	)
-}
-
-func fbm(p vec2) float {
-	return 0.56*vnoise(p) + 0.44*vnoise(p*1.92+vec2(7.1, 3.3))
-}
-
+` + inkScreenPreamble + `
 func Fragment(dst vec4, pos vec2) vec4 {
-	cell := max(CellSize, 1.0)
-	gid := floor(pos / cell)
-	local := fract(pos / cell)
 	sz := max(rectSize(), vec2(1.0))
-	uv := clamp((gid*cell + vec2(cell*0.5))/sz, vec2(0.0), vec2(1.0))
-	th := bayer4(gid.x, gid.y)
+	aa := 0.55 / max(pixelScale(), 1.0)
 
-	if Mode == 0.0 {
-		// Gentle opt-in organic dot field (never default prose background).
+	if Shape < 0.5 {
+		sp := max(Spacing, 1.8)
+		d := Density
+		if Mode == 1.0 && sz.y > 0.0 {
+			d = Density * (1.0 - clamp(pos.y/sz.y, 0.0, 1.0))
+		} else if Mode == 2.0 && sz.y > 0.0 {
+			d = Density * clamp(pos.y/sz.y, 0.0, 1.0)
+		} else if Mode == 3.0 && sz.x > 0.0 {
+			d = Density * (1.0 - clamp(pos.x/sz.x, 0.0, 1.0))
+		}
+		if d <= 0.006 {
+			return vec4(0.0)
+		}
+		lat := halftoneLattice(pos, sp, AngleRad, Jitter, Seed)
+		mask := screenDotMask(lat, pos, sp, d, 0.0, Seed, aa)
+		a := Ink.a * mask
+		return vec4(Ink.rgb*a, a)
+	}
+
+	if Shape < 1.5 {
+		pitch := max(Spacing, 1.8)
+		cov := 0.0
+		if Mode == 0.0 {
+			t := clamp(pos.x/sz.x, 0.0, 1.0)
+			cov = Density * pow(1.0-t, 1.35)
+		} else if Mode == 1.0 {
+			t := clamp(pos.y/sz.y, 0.0, 1.0)
+			cov = Density * pow(1.0-t, 1.35)
+		} else if Mode == 2.0 {
+			t := clamp(pos.y/sz.y, 0.0, 1.0)
+			cov = Density * pow(t, 1.35)
+		} else {
+			w := max(EdgeWidth, 6.0)
+			dx := min(pos.x, sz.x-pos.x)
+			dy := min(pos.y, sz.y-pos.y)
+			dEdge := min(dx, dy)
+			if dEdge >= w*0.72 {
+				a := Ink.a
+				return vec4(Ink.rgb*a, a)
+			}
+			t := clamp(dEdge/(w*0.72), 0.0, 1.0)
+			cov = Density * smoothstep(0.0, 1.0, t)
+		}
+		if cov <= 0.012 {
+			return vec4(0.0)
+		}
+		lat := halftoneLattice(pos, pitch, AngleRad, Jitter*0.62, Seed)
+		mask := screenDotMask(lat, pos, pitch, cov, 1.0, Seed, aa)
+		a := Ink.a * mask
+		return vec4(Ink.rgb*a, a)
+	}
+
+	if Shape < 2.5 {
+		cell := max(CellSize, 1.0)
+		gid := floor(pos / cell)
+		local := fract(pos / cell)
+		uv := clamp((gid*cell + vec2(cell*0.5))/sz, vec2(0.0), vec2(1.0))
+		th := bayer4(gid.x, gid.y)
 		scale := 1.0 / max(cell*28.0, 44.0)
 		n := fbm((gid*cell)*scale + vec2(Seed, Seed*0.55))
 		bandFade := smoothstep(0.46, 0.98, uv.y)
@@ -290,7 +228,11 @@ func Fragment(dst vec4, pos vec2) vec4 {
 		return vec4(0.0)
 	}
 
-	// Mode 1: Discrete radial Bayer bloom (cursor spotlight / hover glow).
+	cell := max(CellSize, 1.0)
+	gid := floor(pos / cell)
+	local := fract(pos / cell)
+	uv := clamp((gid*cell + vec2(cell*0.5))/sz, vec2(0.0), vec2(1.0))
+	th := bayer4(gid.x, gid.y)
 	str := Strength
 	if str <= 0.0 {
 		return vec4(0.0)
@@ -336,35 +278,27 @@ func Fragment(dst vec4, pos vec2) vec4 {
 `
 
 var (
-	htShader = shader.MustCompile(halftoneSrc)
-	uHSp     = htShader.Uniform("Spacing")
-	uHDen    = htShader.Uniform("Density")
-	uHInk    = htShader.Uniform("Ink")
-	uHMode   = htShader.Uniform("Mode")
-
 	risoShader    = shader.MustCompile(risographSrc)
 	uRisoInk      = risoShader.Uniform("Ink")
 	uRisoGrainAmt = risoShader.Uniform("GrainAmount")
 	uRisoFadeMode = risoShader.Uniform("FadeMode")
 
-	fusedShader = shader.MustCompile(fusedHalftoneSrc)
-	uFPitch     = fusedShader.Uniform("Pitch")
-	uFAngle     = fusedShader.Uniform("AngleRad")
-	uFDensity   = fusedShader.Uniform("Density")
-	uFInk       = fusedShader.Uniform("Ink")
-	uFMode      = fusedShader.Uniform("Mode")
-	uFEdgeWidth = fusedShader.Uniform("EdgeWidth")
-
-	dotFxShader = shader.MustCompile(dotFxSrc)
-	uDFCell     = dotFxShader.Uniform("CellSize")
-	uDFMode     = dotFxShader.Uniform("Mode")
-	uDFInk      = dotFxShader.Uniform("Ink")
-	uDFTrack    = dotFxShader.Uniform("TrackInk")
-	uDFSeed     = dotFxShader.Uniform("Seed")
-	uDFCenter   = dotFxShader.Uniform("Center")
-	uDFRadius   = dotFxShader.Uniform("Radius")
-	uDFStrength = dotFxShader.Uniform("Strength")
-	uDFHotspot  = dotFxShader.Uniform("Hotspot")
+	screenShader = shader.MustCompile(textureSrc)
+	uScShape     = screenShader.Uniform("Shape")
+	uScSpacing   = screenShader.Uniform("Spacing")
+	uScAngle     = screenShader.Uniform("AngleRad")
+	uScDensity   = screenShader.Uniform("Density")
+	uScInk       = screenShader.Uniform("Ink")
+	uScMode      = screenShader.Uniform("Mode")
+	uScEdgeWidth = screenShader.Uniform("EdgeWidth")
+	uScCell      = screenShader.Uniform("CellSize")
+	uScSeed      = screenShader.Uniform("Seed")
+	uScJitter    = screenShader.Uniform("Jitter")
+	uScTrack     = screenShader.Uniform("TrackInk")
+	uScCenter    = screenShader.Uniform("Center")
+	uScRadius    = screenShader.Uniform("Radius")
+	uScStrength  = screenShader.Uniform("Strength")
+	uScHotspot   = screenShader.Uniform("Hotspot")
 )
 
 // HalftoneMode selects the dot pattern behavior for DrawHalftone.
@@ -377,16 +311,29 @@ const (
 	HalftoneFadeRight HalftoneMode = 3
 )
 
-// HalftoneOptions controls dot pitch, coverage, tint, and rounding.
+// HalftoneOptions controls dot pitch, coverage, tint, angle, jitter, and rounding.
 type HalftoneOptions struct {
-	Spacing float32
-	Density float32
-	Color   ui.Color
-	Radius  float32
-	Mode    HalftoneMode
+	Spacing  float32
+	Density  float32
+	Color    ui.Color
+	Radius   float32
+	Mode     HalftoneMode
+	AngleDeg float32 // Defaults to 45 degrees
+	Jitter   float32 // 0..0.85 organic offset
+	Seed     float32
 }
 
-// DrawHalftone renders an element-local 45° halftone dot screen inside r.
+func drawScreen(p *ui.Painter, r ui.Rect, shape float32, opts shader.Options, bind func(v *shader.Values)) {
+	if r.W <= 0 || r.H <= 0 {
+		return
+	}
+	v := screenShader.NewValues().Float(uScShape, shape)
+	bind(v)
+	opts.Values = v
+	screenShader.Draw(p, r, opts)
+}
+
+// DrawHalftone renders an element-local rotated halftone dot screen inside r.
 func DrawHalftone(p *ui.Painter, r ui.Rect, opts HalftoneOptions) {
 	if r.W <= 0 || r.H <= 0 || opts.Density <= 0 || opts.Color.A == 0 {
 		return
@@ -395,12 +342,20 @@ func DrawHalftone(p *ui.Painter, r ui.Rect, opts HalftoneOptions) {
 	if spacing <= 0 {
 		spacing = 2.8
 	}
-	v := htShader.NewValues().
-		Float(uHSp, spacing).
-		Float(uHDen, opts.Density).
-		Color(uHInk, opts.Color).
-		Float(uHMode, float32(opts.Mode))
-	htShader.Draw(p, r, shader.Options{Values: v, Radius: opts.Radius})
+	deg := opts.AngleDeg
+	if deg == 0 {
+		deg = 45
+	}
+	rad := float32(float64(deg) * math.Pi / 180.0)
+	drawScreen(p, r, 0, shader.Options{Radius: opts.Radius}, func(v *shader.Values) {
+		v.Float(uScSpacing, spacing).
+			Float(uScAngle, rad).
+			Float(uScDensity, opts.Density).
+			Color(uScInk, opts.Color).
+			Float(uScMode, float32(opts.Mode)).
+			Float(uScJitter, opts.Jitter).
+			Float(uScSeed, opts.Seed)
+	})
 }
 
 // DrawRisographWash fills r with saturated ink layered with velvety matte grain.
@@ -435,11 +390,13 @@ const (
 // FusedOptions configures the rotated fused-dot halftone primitive.
 type FusedOptions struct {
 	Pitch     float32
-	AngleDeg  float32 // Default 10°
+	AngleDeg  float32 // Default 10 degrees
 	Density   float32 // >0.65 causes adjacent dots to fuse into solid ink
 	Color     ui.Color
 	Mode      FusedMode
 	EdgeWidth float32 // Transition band width for FusedInnerEdge
+	Jitter    float32
+	Seed      float32
 }
 
 // DrawFusedHalftone renders a rotated fused-dot screen with a rock-solid core in FusedInnerEdge mode.
@@ -456,14 +413,16 @@ func DrawFusedHalftone(p *ui.Painter, r ui.Rect, opts FusedOptions) {
 		deg = 10
 	}
 	rad := float32(float64(deg) * math.Pi / 180.0)
-	v := fusedShader.NewValues().
-		Float(uFPitch, pitch).
-		Float(uFAngle, rad).
-		Float(uFDensity, opts.Density).
-		Color(uFInk, opts.Color).
-		Float(uFMode, float32(opts.Mode)).
-		Float(uFEdgeWidth, opts.EdgeWidth)
-	fusedShader.Draw(p, r, shader.Options{Values: v})
+	drawScreen(p, r, 1, shader.Options{}, func(v *shader.Values) {
+		v.Float(uScSpacing, pitch).
+			Float(uScAngle, rad).
+			Float(uScDensity, opts.Density).
+			Color(uScInk, opts.Color).
+			Float(uScMode, float32(opts.Mode)).
+			Float(uScEdgeWidth, opts.EdgeWidth).
+			Float(uScJitter, opts.Jitter).
+			Float(uScSeed, opts.Seed)
+	})
 }
 
 // DrawDotField paints an optional, airy noise-modulated square-pixel backdrop inside r.
@@ -474,12 +433,12 @@ func DrawDotField(p *ui.Painter, r ui.Rect, cellSize, seed float32, ink ui.Color
 	if cellSize <= 0 {
 		cellSize = DefaultCellSize
 	}
-	v := dotFxShader.NewValues().
-		Float(uDFCell, cellSize).
-		Float(uDFMode, 0).
-		Color(uDFInk, ink).
-		Float(uDFSeed, seed)
-	dotFxShader.Draw(p, r, shader.Options{Values: v})
+	drawScreen(p, r, 2, shader.Options{}, func(v *shader.Values) {
+		v.Float(uScCell, cellSize).
+			Float(uScMode, 0).
+			Color(uScInk, ink).
+			Float(uScSeed, seed)
+	})
 }
 
 // DrawRadialGlowAt paints a discrete Bayer radial bloom centered at element-local (cx, cy).
@@ -497,14 +456,14 @@ func DrawRadialGlowAt(p *ui.Painter, r ui.Rect, cellSize, cx, cy, radiusNorm, st
 	if hotspot {
 		hs = 1
 	}
-	v := dotFxShader.NewValues().
-		Float(uDFCell, cellSize).
-		Float(uDFMode, 1).
-		Color(uDFInk, ink).
-		Color(uDFTrack, microInk).
-		Vec2(uDFCenter, cx/r.W, cy/r.H).
-		Float(uDFRadius, radiusNorm).
-		Float(uDFStrength, strength).
-		Float(uDFHotspot, hs)
-	dotFxShader.Draw(p, r, shader.Options{Values: v})
+	drawScreen(p, r, 3, shader.Options{}, func(v *shader.Values) {
+		v.Float(uScCell, cellSize).
+			Float(uScMode, 1).
+			Color(uScInk, ink).
+			Color(uScTrack, microInk).
+			Vec2(uScCenter, cx/r.W, cy/r.H).
+			Float(uScRadius, radiusNorm).
+			Float(uScStrength, strength).
+			Float(uScHotspot, hs)
+	})
 }

@@ -27,7 +27,7 @@ func TestVFXComponentsRender(t *testing.T) {
 			Shadow(c, func() {
 				ui.Text(c, "Shadow")
 			}, ShadowProps{
-				Variant:     ShadowBloom,
+				Variant:     ShadowHalftone,
 				OffsetY:     4,
 				Spread:      10,
 				Color:       ui.RGBA(0, 0, 0, 0.3),
@@ -94,5 +94,71 @@ func TestImageZeroStrengthDefaultsToFullStylize(t *testing.T) {
 	}
 	if diff > 10 {
 		t.Fatalf("expected Strength omitted to default to 1.0 and stylize image, got %+v", px)
+	}
+}
+
+func TestShadowOpacityScalesShadow(t *testing.T) {
+	ink := ui.RGBA(0, 0, 0, 0.8)
+	sample := func(opacity float32) int {
+		tt := ui.NewTester(func(c *ui.Context) {
+			ui.Column(c).Fill().Padding(20).Background(ui.RGB(255, 255, 255)).Children(func() {
+				Shadow(c, nil, ShadowProps{
+					Variant:  ShadowHalftone,
+					OffsetY:  8,
+					Spread:   10,
+					Density:  0.9,
+					CellSize: 1.5,
+					Color:    ink,
+					Opacity:  opacity,
+				}).Size(80, 40)
+			})
+		}, 120, 120)
+		tt.Frame()
+		img := tt.Image()
+		sum := 0
+		for y := 0; y < 120; y++ {
+			for x := 0; x < 120; x++ {
+				r, _, _, _ := img.RGBAAt(x, y).RGBA()
+				sum += int(r >> 8)
+			}
+		}
+		return sum
+	}
+	full := sample(1)
+	half := sample(0.5)
+	if full >= half {
+		t.Fatalf("expected opacity 0.5 to lighten shadow: full=%d half=%d", full, half)
+	}
+	if half >= 120*120*255 {
+		t.Fatalf("expected half-opacity shadow to still darken pixels, got sum=%d", half)
+	}
+}
+
+func TestSharedCoreVariantsRender(t *testing.T) {
+	ink := ui.RGB(20, 20, 20)
+	paper := ui.RGB(245, 245, 242)
+	for _, style := range []HalftoneStyle{HalftoneLattice, HalftoneFused, HalftoneStipple} {
+		st := style
+		for _, mode := range []GradientMode{GradientLinearRight, GradientLinearDown, GradientLinearDiagonal, GradientRadial} {
+			md := mode
+			tt := ui.NewTester(func(c *ui.Context) {
+				ui.Column(c).Gap(8).Padding(8).Children(func() {
+					Gradient(c, nil, GradientProps{
+						Mode: md, Effect: StylizeHalftone, ColorA: paper, ColorB: ink,
+						CellSize: 1.5, Levels: 6, HalftoneStyle: st, AngleDeg: 10, Jitter: 0.2, Seed: 7,
+					}).Size(80, 36)
+					Texture(c, nil, TextureProps{Variant: TextureSurface, Color: ink, GrainAmount: 0.06, Background: paper}).Size(80, 24)
+					Texture(c, nil, TextureProps{Variant: TextureRisograph, Color: ink, GrainAmount: 0.06, Background: paper}).Size(80, 24)
+					Filter(c, func() {
+						ui.Text(c, "可读中文")
+					}, FilterProps{
+						Mode: StylizeHalftone, HalftoneStyle: st, Jitter: 0.5, Seed: 7,
+						CellSize: 1.5, Strength: 0.72, Levels: 4, Contrast: 1.1,
+						DarkColor: ink, LightColor: paper,
+					})
+				})
+			}, 200, 260)
+			tt.Frame()
+		}
 	}
 }

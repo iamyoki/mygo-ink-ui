@@ -70,7 +70,7 @@ func Accordion(c *ui.Context, items []AccordionItem, props ...AccordionProps) ui
 			trig.Children(func() {
 				ui.Text(c, it.Title).
 					Font(t.Typography.Sans).
-					FontSize(t.Typography.ControlSize).
+					FontSize(t.Typography.BodySize).
 					FontWeight(600).
 					TextColor(pal.Text).
 					SingleLine()

@@ -18,14 +18,6 @@ const (
 	ElevationLG                    // Modal, Drawer (y+10, spread 24)
 )
 
-// ShadowDirection controls whether overlay shadows fall straight down (v2.0 default) or diagonally.
-type ShadowDirection uint8
-
-const (
-	ShadowDown     ShadowDirection = iota // (0, +offset) — v2.0 locked default
-	ShadowDiagonal                        // (+offset, +offset)
-)
-
 // Palette defines the restrained, mature dual-polarity printmaking color system.
 // Light: Neutral Paper + Slate-Navy Ink + single Cobalt spot accent.
 // Dark: Pure Neutral Charcoal + darker-than-ground borders and shadows.
@@ -91,9 +83,7 @@ type Typography struct {
 	TitleSize   float32
 	SectionSize float32
 	BodySize    float32
-	ControlSize float32
 	CaptionSize float32
-	MicroSize   float32
 
 	BodyLineHeight float32
 }
@@ -131,12 +121,11 @@ type Motion struct {
 
 // Tokens aggregates the complete visual design contract for mygo-ink.
 type Tokens struct {
-	Palette         Palette
-	Typography      Typography
-	Metrics         Metrics
-	Motion          Motion
-	GrainOpacity    float32
-	ShadowDirection ShadowDirection
+	Palette      Palette
+	Typography   Typography
+	Metrics      Metrics
+	Motion       Motion
+	GrainOpacity float32
 }
 
 // Space returns n units of the base 4px spacing grid.
@@ -148,7 +137,7 @@ func (t Tokens) Space(n float32) float32 {
 	return n * u
 }
 
-// ShadowOffset returns (dx, dy) for the given overlay elevation respecting ShadowDirection.
+// ShadowOffset returns the locked vertical (dx = 0, dy > 0) overlay shadow offset.
 func (t Tokens) ShadowOffset(elev Elevation) (dx, dy float32) {
 	var d float32
 	switch elev {
@@ -160,9 +149,6 @@ func (t Tokens) ShadowOffset(elev Elevation) (dx, dy float32) {
 		d = t.Metrics.ShadowLG
 	default:
 		return 0, 0
-	}
-	if t.ShadowDirection == ShadowDiagonal {
-		return d, d
 	}
 	return 0, d
 }
@@ -190,9 +176,7 @@ func DefaultTypography() Typography {
 		TitleSize:      20,
 		SectionSize:    16,
 		BodySize:       14,
-		ControlSize:    13,
 		CaptionSize:    12,
-		MicroSize:      11,
 		BodyLineHeight: 1.55,
 	}
 }
@@ -275,11 +259,10 @@ func LightPaper() Tokens {
 			HalftoneInk:   ui.RGBA(26, 28, 32, 0.30),
 			Scrim:         ui.RGBA(23, 24, 27, 0.36),
 		},
-		Typography:      DefaultTypography(),
-		Metrics:         DefaultMetrics(),
-		Motion:          DefaultMotion(),
-		GrainOpacity:    0.068,
-		ShadowDirection: ShadowDown,
+		Typography:   DefaultTypography(),
+		Metrics:      DefaultMetrics(),
+		Motion:       DefaultMotion(),
+		GrainOpacity: 0.068,
 	}
 }
 
@@ -331,18 +314,11 @@ func DarkCarbon() Tokens {
 			HalftoneInk:   ui.RGBA(0, 0, 0, 0.55),
 			Scrim:         ui.RGBA(0, 0, 0, 0.58),
 		},
-		Typography:      DefaultTypography(),
-		Metrics:         DefaultMetrics(),
-		Motion:          DefaultMotion(),
-		GrainOpacity:    0.042,
-		ShadowDirection: ShadowDown,
+		Typography:   DefaultTypography(),
+		Metrics:      DefaultMetrics(),
+		Motion:       DefaultMotion(),
+		GrainOpacity: 0.042,
 	}
-}
-
-// WithShadowDirection returns a copy using diagonal or straight-down shadow direction.
-func (t Tokens) WithShadowDirection(dir ShadowDirection) Tokens {
-	t.ShadowDirection = dir
-	return t
 }
 
 // WithGrainOpacity returns a copy of tokens with paper grain opacity clamped to [0, 0.12].

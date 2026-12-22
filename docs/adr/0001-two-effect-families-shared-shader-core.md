@@ -1,0 +1,3 @@
+# Two VFX effect families sharing one ink-screen shader core
+
+We collapse the user-facing VFX effect set to **Halftone** (variable dot size/density, with Lattice/Fused/Stipple styles) and **Bayer Dither** (ordered 4×4 threshold), with `Original` kept only as a bypass. Former `DotMatrix`, `Fused`, and noise-glint looks are presets/parameters of Halftone instead of separate modes, and Image, Filter, Gradient, Shadow, and Texture all reuse one shared ink-screen shader core. This avoids five diverging implementations of the same dot math and keeps the visual language consistent; the trade-off is that a few legacy mode constants and `ShadowSolid` / `OffsetX` are removed.

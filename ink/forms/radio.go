@@ -68,7 +68,7 @@ func RadioGroup(c *ui.Context, selected *string, options []RadioOption, props ..
 				})
 				ui.Text(c, o.Label).
 					Font(t.Typography.Sans).
-					FontSize(t.Typography.ControlSize).
+					FontSize(t.Typography.BodySize).
 					TextColor(fc.Text).
 					SingleLine()
 			})

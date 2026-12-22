@@ -1,6 +1,8 @@
 package vfx
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
 )
@@ -14,27 +16,47 @@ var ColorB vec4
 var Center vec2
 var Radius float
 var Levels float
-` + bayer4Preamble + `
-func Fragment(dst vec4, pos vec2) vec4 {
-	sz := max(rectSize(), vec2(1.0))
-	cell := max(CellSize, 1.0)
-	gid := floor(pos / cell)
-	uv := clamp((gid*cell + vec2(cell*0.5))/sz, vec2(0.0), vec2(1.0))
-
+var Effect float
+var HalftoneStyle float
+var AngleRad float
+var Jitter float
+var Seed float
+` + inkScreenPreamble + `
+func gradientAt(px vec2, sz vec2) float {
+	uv := clamp(px/sz, vec2(0.0), vec2(1.0))
 	t := uv.x
 	if Mode == 1.0 {
 		t = uv.y
 	} else if Mode == 2.0 {
-		t = clamp(uv.x*0.65+uv.y*0.35, 0.0, 1.0)
+		t = clamp(uv.x*0.65 + uv.y*0.35, 0.0, 1.0)
 	} else if Mode == 3.0 {
 		c := uv - Center
 		c.x = c.x * (sz.x / max(sz.y, 1.0))
 		rad := max(Radius, 0.1)
 		t = clamp(length(c)/rad, 0.0, 1.0)
 	}
+	return clamp(t, 0.0, 1.0)
+}
 
-	th := bayer4(gid.x, gid.y)
+func Fragment(dst vec4, pos vec2) vec4 {
+	sz := max(rectSize(), vec2(1.0))
+	cell := max(CellSize, 1.0)
 	steps := max(Levels-1.0, 1.0)
+
+	if Effect > 1.5 {
+		pitch := max(cell*2.0, 2.2)
+		aa := 0.55 / max(pixelScale(), 1.0)
+		lat := halftoneLattice(pos, pitch, AngleRad, Jitter, Seed)
+		t := gradientAt(vec2(lat.y, lat.z), sz)
+		mask := screenDotMask(lat, pos, pitch, t, HalftoneStyle, Seed, aa)
+		mask = max(mask, smoothstep(0.88, 1.0, t))
+		col := mix(ColorA, ColorB, mask)
+		return vec4(col.rgb*col.a, col.a)
+	}
+
+	gid := floor(pos / cell)
+	t := gradientAt((gid + vec2(0.5))*cell, sz)
+	th := bayer4(gid.x, gid.y)
 	qt := clamp(floor(t*steps+th)/steps, 0.0, 1.0)
 	col := mix(ColorA, ColorB, qt)
 	return vec4(col.rgb*col.a, col.a)
@@ -51,7 +73,7 @@ var CellSize float
 var FillColor vec4
 var GlowColor vec4
 var TrackColor vec4
-` + bayer4Preamble + `
+` + inkScreenPreamble + `
 func Fragment(dst vec4, pos vec2) vec4 {
 	sz := max(rectSize(), vec2(1.0))
 	u := clamp(pos.x/sz.x, 0.0, 1.0)
@@ -93,6 +115,11 @@ var (
 	uGCenter   = gradShader.Uniform("Center")
 	uGRadius   = gradShader.Uniform("Radius")
 	uGLevels   = gradShader.Uniform("Levels")
+	uGEffect   = gradShader.Uniform("Effect")
+	uGStyle    = gradShader.Uniform("HalftoneStyle")
+	uGAngle    = gradShader.Uniform("AngleRad")
+	uGJitter   = gradShader.Uniform("Jitter")
+	uGSeed     = gradShader.Uniform("Seed")
 
 	scanProgShader = shader.MustCompile(scanProgressSrc)
 	uSPProg        = scanProgShader.Uniform("Progress")
@@ -113,33 +140,59 @@ const (
 	GradientRadial         GradientMode = 3
 )
 
-// DrawGradient paints a Bayer 4×4 ordered-dither gradient between colorA and colorB.
+// DrawGradient paints a Bayer 4x4 ordered-dither gradient between colorA and colorB.
 func DrawGradient(p *ui.Painter, r ui.Rect, mode GradientMode, colorA, colorB ui.Color, cellSize, levels float32) {
 	DrawGradientAt(p, r, mode, colorA, colorB, r.W*0.5, r.H*0.5, 0.72, cellSize, levels)
 }
 
 // DrawGradientAt paints a Bayer dither gradient with custom radial center (element-local) & radiusNorm.
 func DrawGradientAt(p *ui.Painter, r ui.Rect, mode GradientMode, colorA, colorB ui.Color, cx, cy, radiusNorm, cellSize, levels float32) {
+	drawGradient(p, r, GradientProps{
+		Mode:       mode,
+		Effect:     StylizeBayer,
+		ColorA:     colorA,
+		ColorB:     colorB,
+		CellSize:   cellSize,
+		Levels:     levels,
+		RadiusNorm: radiusNorm,
+	}, cx, cy)
+}
+
+func drawGradient(p *ui.Painter, r ui.Rect, props GradientProps, cx, cy float32) {
 	if r.W <= 0 || r.H <= 0 {
 		return
 	}
-	if cellSize <= 0 {
-		cellSize = DefaultCellSize
+	if props.CellSize <= 0 {
+		props.CellSize = DefaultCellSize
 	}
-	if levels < 2 {
-		levels = 2
+	if props.Levels < 2 {
+		props.Levels = 6
 	}
-	if radiusNorm <= 0 {
-		radiusNorm = 0.72
+	if props.RadiusNorm <= 0 {
+		props.RadiusNorm = 0.72
 	}
+	effect := props.Effect
+	if effect <= 0 {
+		effect = StylizeBayer
+	}
+	deg := props.AngleDeg
+	if deg == 0 {
+		deg = 10
+	}
+	rad := float32(float64(deg) * math.Pi / 180.0)
 	v := gradShader.NewValues().
-		Float(uGCell, cellSize).
-		Float(uGMode, float32(mode)).
-		Color(uGColorA, colorA).
-		Color(uGColorB, colorB).
+		Float(uGCell, props.CellSize).
+		Float(uGMode, float32(props.Mode)).
+		Color(uGColorA, props.ColorA).
+		Color(uGColorB, props.ColorB).
 		Vec2(uGCenter, cx/r.W, cy/r.H).
-		Float(uGRadius, radiusNorm).
-		Float(uGLevels, levels)
+		Float(uGRadius, props.RadiusNorm).
+		Float(uGLevels, props.Levels).
+		Float(uGEffect, float32(effect)).
+		Float(uGStyle, float32(props.HalftoneStyle)).
+		Float(uGAngle, rad).
+		Float(uGJitter, props.Jitter).
+		Float(uGSeed, props.Seed)
 	gradShader.Draw(p, r, shader.Options{Values: v})
 }
 

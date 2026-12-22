@@ -83,7 +83,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 		}
 		ui.Text(c, display).
 			Font(t.Typography.Sans).
-			FontSize(t.Typography.ControlSize).
+			FontSize(t.Typography.BodySize).
 			TextColor(fg).
 			SingleLine().
 			Grow(1)
@@ -130,7 +130,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 					}
 					ui.Text(c, o.Label).
 						Font(t.Typography.Sans).
-						FontSize(t.Typography.ControlSize).
+						FontSize(t.Typography.BodySize).
 						FontWeight(fw).
 						TextColor(fg).
 						SingleLine()

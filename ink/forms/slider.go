@@ -44,7 +44,7 @@ func Slider(c *ui.Context, key string, value *float32, props ...SliderProps) ui.
 
 	return ui.Row(c).FillWidth().Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
 		if p.Label != "" {
-			ui.Text(c, p.Label).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).TextColor(fc.Muted)
+			ui.Text(c, p.Label).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(fc.Muted)
 		}
 
 		a11y := resolveA11yLabel(p.Label, "", "Slider")
@@ -105,6 +105,6 @@ func Slider(c *ui.Context, key string, value *float32, props ...SliderProps) ui.
 		if vt == "" {
 			vt = fmt.Sprintf("%.0f%%", norm*100)
 		}
-		ui.Text(c, vt).Width(48).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontFeatures("tnum").TextColor(pal.Text).TextAlign(ui.End)
+		ui.Text(c, vt).Width(48).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(pal.Text).TextAlign(ui.End)
 	})
 }

@@ -60,7 +60,7 @@ func Segmented(c *ui.Context, selected *int, labels []string, props ...Segmented
 			item.Children(func() {
 				ui.Text(c, lbl).
 					Font(t.Typography.Sans).
-					FontSize(t.Typography.ControlSize).
+					FontSize(t.Typography.BodySize).
 					FontWeight(fw).
 					TextColor(fg).
 					SingleLine()

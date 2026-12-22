@@ -12,24 +12,22 @@ const DefaultShadowCellSize float32 = 0.85
 type ShadowVariant uint8
 
 const (
-	// ShadowBloom uses IGN-smoothed Radial Bloom quadratic fade + micro-dot breathing halo (v2.0 default).
-	ShadowBloom ShadowVariant = iota
-	// ShadowCrispBayer fills the exact offset rectangle uniformly with ordered Bayer dots.
-	ShadowCrispBayer
-	// ShadowSolid fills the exact offset rectangle with solid translucent ink.
-	ShadowSolid
+	// ShadowHalftone uses IGN-smoothed Radial Bloom quadratic fade + micro-dot breathing halo (v2.0 default).
+	ShadowHalftone ShadowVariant = iota
+	// ShadowBayer fills the exact offset rectangle uniformly with ordered Bayer dots.
+	ShadowBayer
 )
 
 // ShadowOptions configures the unified vfx.Shadow primitive.
 type ShadowOptions struct {
 	Variant    ShadowVariant
-	OffsetX    float32
 	OffsetY    float32
 	Spread     float32
 	CellSize   float32 // Default 0.85 (sub-DIP crispness on HiDPI)
 	Density    float32 // Core threshold coverage (0..1)
 	Color      ui.Color
-	MicroColor ui.Color // Outer delicate micro-dot halo color (ShadowBloom)
+	MicroColor ui.Color // Outer delicate micro-dot halo color (ShadowHalftone)
+	Opacity    float32  // 0..1 override for Color / MicroColor alpha (default 1)
 }
 
 const shadowSrc = `package main
@@ -42,14 +40,10 @@ var Fade float
 var Spread float
 var ShadowInset vec2
 var ShadowCardSize vec2
-` + bayer4Preamble + `
+` + inkScreenPreamble + `
 func sdBox(p vec2, b vec2) float {
 	d := abs(p) - b
 	return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0)
-}
-
-func ign(gid vec2) float {
-	return fract(52.9829189 * fract(dot(gid, vec2(0.06711056, 0.00583715))))
 }
 
 func Fragment(dst vec4, pos vec2) vec4 {
@@ -116,30 +110,24 @@ var (
 	uSCardSize   = shadowShader.Uniform("ShadowCardSize")
 )
 
-// DrawShadow renders a cast shadow behind cardRect using the configured variant.
+// DrawShadow renders a vertical cast shadow behind cardRect using the configured variant.
 func DrawShadow(p *ui.Painter, cardRect ui.Rect, opts ShadowOptions) {
-	if opts.Color.A == 0 {
-		return
+	if opts.Opacity > 0 && opts.Opacity < 1 {
+		opts.Color.A = uint8(float32(opts.Color.A) * opts.Opacity)
+		if opts.MicroColor.A > 0 {
+			opts.MicroColor.A = uint8(float32(opts.MicroColor.A) * opts.Opacity)
+		}
 	}
-	if opts.Variant == ShadowSolid {
-		p.Fill(ui.Rect{
-			X: cardRect.X + opts.OffsetX,
-			Y: cardRect.Y + opts.OffsetY,
-			W: cardRect.W,
-			H: cardRect.H,
-		}, opts.Color, 0)
-		return
-	}
-	if opts.Density <= 0 {
+	if opts.Color.A == 0 || opts.Density <= 0 {
 		return
 	}
 	cell := opts.CellSize
 	if cell <= 0 {
 		cell = DefaultShadowCellSize
 	}
-	if opts.Variant == ShadowCrispBayer {
+	if opts.Variant == ShadowBayer {
 		sh := ui.Rect{
-			X: cardRect.X + opts.OffsetX,
+			X: cardRect.X,
 			Y: cardRect.Y + opts.OffsetY,
 			W: cardRect.W,
 			H: cardRect.H,
@@ -159,7 +147,7 @@ func DrawShadow(p *ui.Painter, cardRect ui.Rect, opts ShadowOptions) {
 	}
 	pad := spread + cell*2 + 6
 	env := ui.Rect{
-		X: cardRect.X + opts.OffsetX - pad,
+		X: cardRect.X - pad,
 		Y: cardRect.Y + opts.OffsetY - pad,
 		W: cardRect.W + pad*2,
 		H: cardRect.H + pad*2,

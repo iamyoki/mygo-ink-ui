@@ -29,6 +29,6 @@ func TooltipCard(c *ui.Context, text string, props ...TooltipCardProps) ui.Eleme
 		BorderWidth: 1,
 		SkipDarkRim: true,
 	}).Children(func() {
-		ui.Text(c, text).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).SingleLine().TextColor(pal.InverseText)
+		ui.Text(c, text).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).SingleLine().TextColor(pal.InverseText)
 	})
 }

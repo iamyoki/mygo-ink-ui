@@ -86,7 +86,7 @@ func Tabs(c *ui.Context, items []TabItem, selected *int, props ...TabsProps) ui.
 						if active {
 							codeColor = pal.Accent
 						}
-						ui.Text(c, item.Code).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").SingleLine().TextColor(codeColor)
+						ui.Text(c, item.Code).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).FontFeatures("tnum").SingleLine().TextColor(codeColor)
 					}
 					labelColor := pal.TextMuted
 					weight := 500
@@ -96,7 +96,7 @@ func Tabs(c *ui.Context, items []TabItem, selected *int, props ...TabsProps) ui.
 					} else if hovered {
 						labelColor = pal.Text
 					}
-					ui.Text(c, item.Label).Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).FontWeight(weight).SingleLine().TextColor(labelColor)
+					ui.Text(c, item.Label).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(weight).SingleLine().TextColor(labelColor)
 				})
 			})
 		}

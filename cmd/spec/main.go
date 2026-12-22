@@ -9,10 +9,10 @@ import (
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
-	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -58,7 +58,7 @@ func (a *specApp) view(c *ui.Context) {
 			}).
 			Children(func() {
 				ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "mygo-ink Design System Spec").Font(t.Typography.Serif).FontSize(17).Bold().TextColor(pal.Text)
+					ui.Text(c, "mygo-ink Design System Spec").Font(t.Typography.Serif).FontSize(t.Typography.TitleSize).Bold().TextColor(pal.Text)
 					data.Badge(c, "DESIGN.MD v2.0", data.BadgeProps{Variant: data.BadgeInverse})
 				})
 				ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
@@ -77,17 +77,17 @@ func (a *specApp) view(c *ui.Context) {
 					// Hero statement.
 					ui.Column(c).Gap(t.Space(2.5)).Children(func() {
 						ui.Text(c, "Sharp Print Brutalism × Restrained E-Ink").
-							Font(t.Typography.Serif).FontSize(34).Bold().LineHeight(1.2).TextColor(pal.Text)
+							Font(t.Typography.Serif).FontSize(t.Typography.DisplaySize).Bold().LineHeight(1.2).TextColor(pal.Text)
 						ui.Text(c, "本长页与仓库 DESIGN.md v2.0 同步，记录所有已锁定的双模式色彩 Token、扁平 + 三档垂直浮层投影、排印规范、1.5px 视效原语与组件红线。").
-							Font(t.Typography.Sans).FontSize(15).LineHeight(1.55).TextColor(pal.TextMuted)
+							Font(t.Typography.Sans).FontSize(t.Typography.BodySize).LineHeight(1.55).TextColor(pal.TextMuted)
 					})
 
 					data.Divider(c)
 
 					// Section 1: Palette & WCAG contrast matrix.
 					ui.Column(c).FillWidth().Gap(t.Space(3)).Children(func() {
-						ui.Text(c, "色彩 Token 矩阵").Font(t.Typography.Serif).FontSize(22).Bold().TextColor(pal.Text)
-						ui.Text(c, "所有组件必须仅读取 theme.Palette，严禁硬编码 ui.Hex / ui.RGB / ui.RGBA。").FontSize(13).TextColor(pal.TextMuted)
+						ui.Text(c, "色彩 Token 矩阵").Font(t.Typography.Serif).FontSize(t.Typography.TitleSize).Bold().TextColor(pal.Text)
+						ui.Text(c, "所有组件必须仅读取 theme.Palette，严禁硬编码 ui.Hex / ui.RGB / ui.RGBA。").FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
 						swatches := []struct {
 							name string
 							bg   ui.Color
@@ -124,12 +124,12 @@ func (a *specApp) view(c *ui.Context) {
 												p.Line(r.X, r.Y+r.H-0.5, r.X+r.W, r.Y+r.H-0.5, 1, pal.Divider)
 											}).Children(func() {
 											ui.Text(c, fmt.Sprintf("#%02X%02X%02X", sw.bg.R, sw.bg.G, sw.bg.B)).
-												Font(t.Typography.Mono).FontSize(12).FontWeight(600).TextColor(sw.fg)
+												Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).TextColor(sw.fg)
 											ui.Text(c, fmt.Sprintf("%.1f:1", ratio)).
-												Font(t.Typography.Mono).FontSize(11).FontFeatures("tnum").TextColor(sw.fg)
+												Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(sw.fg)
 										})
 										ui.Row(c).FillWidth().Padding(6, 10).Children(func() {
-											ui.Text(c, sw.name).Font(t.Typography.Sans).FontSize(12).TextColor(pal.Text)
+											ui.Text(c, sw.name).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.Text)
 										})
 									})
 								}
@@ -139,8 +139,8 @@ func (a *specApp) view(c *ui.Context) {
 
 					// Section 2: 3-tier overlay-only shadow ladder.
 					ui.Column(c).FillWidth().Gap(t.Space(3)).Children(func() {
-						ui.Text(c, "扁平 + 三档浮层投影阶梯").Font(t.Typography.Serif).FontSize(22).Bold().TextColor(pal.Text)
-						ui.Text(c, "v2.0 扁平纸张堆叠原则：卡片/按钮/输入框均无投影；仅浮层使用垂直向下 (dx=0) 3 档 0.85px IGN 渐隐投影。").FontSize(13).TextColor(pal.TextMuted)
+						ui.Text(c, "扁平 + 三档浮层投影阶梯").Font(t.Typography.Serif).FontSize(t.Typography.TitleSize).Bold().TextColor(pal.Text)
+						ui.Text(c, "v2.0 扁平纸张堆叠原则：卡片/按钮/输入框均无投影；仅浮层使用垂直向下 (dx=0) 3 档 0.85px IGN 渐隐投影。").FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
 						ui.Row(c).FillWidth().Gap(t.Space(5)).Children(func() {
 							levels := []struct {
 								ev    theme.Elevation
@@ -160,9 +160,9 @@ func (a *specApp) view(c *ui.Context) {
 										Elevation: l.ev,
 									})
 								}).Children(func() {
-									ui.Text(c, l.title).Font(t.Typography.Sans).FontWeight(600).FontSize(14).TextColor(pal.Text)
-									ui.Text(c, l.spec).Font(t.Typography.Mono).FontSize(10).FontFeatures("tnum").TextColor(pal.TextMuted)
-									ui.Text(c, l.use).Font(t.Typography.Sans).FontSize(11).TextColor(pal.TextMuted)
+									ui.Text(c, l.title).Font(t.Typography.Sans).FontWeight(600).FontSize(t.Typography.BodySize).TextColor(pal.Text)
+									ui.Text(c, l.spec).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(pal.TextMuted)
+									ui.Text(c, l.use).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 								})
 							}
 						})
@@ -171,15 +171,15 @@ func (a *specApp) view(c *ui.Context) {
 					// Section 3: Typography & Halftone screen.
 					ui.Row(c).FillWidth().Gap(t.Space(5)).AlignItems(ui.Stretch).Children(func() {
 						data.Card(c, func() {
-							ui.Text(c, "Display 28 · 现代编辑衬线标题").Font(t.Typography.Serif).FontSize(28).Bold().TextColor(pal.Text)
-							ui.Text(c, "Title 20 · 页面级章节标题").Font(t.Typography.Serif).FontSize(20).Bold().TextColor(pal.Text)
-							ui.Text(c, "Section 16 · 区块与弹窗标题").Font(t.Typography.Sans).FontSize(16).FontWeight(600).TextColor(pal.Text)
-							ui.Text(c, "Body 14 · 适合长时阅读的中英文混排正文（LineHeight 1.55）。").Font(t.Typography.Sans).FontSize(14).LineHeight(1.55).TextColor(pal.Text)
-							ui.Text(c, "MONO 12 · 2026-12-21 · 128.50 KB · 04/12").Font(t.Typography.Mono).FontSize(12).FontFeatures("tnum").TextColor(pal.TextMuted)
+							ui.Text(c, "Display 28 · 现代编辑衬线标题").Font(t.Typography.Serif).FontSize(t.Typography.DisplaySize).Bold().TextColor(pal.Text)
+							ui.Text(c, "Title 20 · 页面级章节标题").Font(t.Typography.Serif).FontSize(t.Typography.TitleSize).Bold().TextColor(pal.Text)
+							ui.Text(c, "Section 16 · 区块与弹窗标题").Font(t.Typography.Sans).FontSize(t.Typography.SectionSize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, "Body 14 · 适合长时阅读的中英文混排正文（LineHeight 1.55）。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).LineHeight(1.55).TextColor(pal.Text)
+							ui.Text(c, "MONO 12 · 2026-12-21 · 128.50 KB · 04/12").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(pal.TextMuted)
 						}, data.CardProps{Variant: data.CardFlat, IndexLabel: "TYPOGRAPHY SCALE"}).Grow(1)
 
 						data.Card(c, func() {
-							ui.Text(c, fmt.Sprintf("当前全局纸纹：%.1f%%（亮色默认 6.8%% / 暗色默认 4.2%%）", t.GrainOpacity*100)).FontSize(12).TextColor(pal.TextMuted)
+							ui.Text(c, fmt.Sprintf("当前全局纸纹：%.1f%%（亮色默认 6.8%% / 暗色默认 4.2%%）", t.GrainOpacity*100)).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 							ui.Row(c).FillWidth().Gap(t.Space(2)).Children(func() {
 								for _, d := range []float32{0.12, 0.25, 0.44, 0.56, 0.78} {
 									dd := d
@@ -189,11 +189,11 @@ func (a *specApp) view(c *ui.Context) {
 											vfx.DrawHalftone(p, r, vfx.HalftoneOptions{Spacing: 2.8, Density: dd, Color: pal.Border, Mode: vfx.HalftoneUniform})
 											p.Stroke(r, pal.Divider, 0, 1)
 										})
-										ui.Text(c, fmt.Sprintf("%d%%", int(dd*100))).Font(t.Typography.Mono).FontSize(11).FontFeatures("tnum").TextColor(pal.TextMuted)
+										ui.Text(c, fmt.Sprintf("%d%%", int(dd*100))).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(pal.TextMuted)
 									})
 								}
 							})
-							ui.Text(c, "禁用态（安静去饱和灰化，无斜纹）：").FontSize(12).TextColor(pal.TextMuted)
+							ui.Text(c, "禁用态（安静去饱和灰化，无斜纹）：").FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 							ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
 								actions.Button(c.Key("sp-dis-pri"), "主要按钮", actions.ButtonProps{Variant: actions.Primary, Disabled: true})
 								actions.Button(c.Key("sp-dis-sec"), "次要按钮", actions.ButtonProps{Variant: actions.Secondary, Disabled: true})
@@ -212,7 +212,7 @@ func (a *specApp) view(c *ui.Context) {
 							"• 禁止 100ms 全屏闪屏过渡或果冻弹性动画。",
 						}
 						for _, line := range rules {
-							ui.Text(c, line).Font(t.Typography.Sans).FontSize(13).TextColor(pal.Text)
+							ui.Text(c, line).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.Text)
 						}
 					}, data.CardProps{Variant: data.CardSunken, IndexLabel: "ANTI-PATTERNS (REFUSED)"})
 

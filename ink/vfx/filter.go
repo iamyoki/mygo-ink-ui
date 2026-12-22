@@ -14,9 +14,12 @@ var Levels float
 var Saturation float
 var Contrast float
 var AngleRad float
+var HalftoneStyle float
+var Jitter float
+var Seed float
 var InkColor vec4
 var PaperColor vec4
-` + bayer4Preamble + `
+` + inkScreenPreamble + `
 func sampleAt(p vec2, fallback vec3) vec3 {
 	s := layerSample(p)
 	if s.a <= 0.002 {
@@ -31,7 +34,16 @@ func LayerEffect(pos vec2) vec4 {
 		return raw
 	}
 	base := adjustColor(raw.rgb / max(raw.a, 0.002))
-	return vec4(stylizeCore(pos, base)*raw.a, raw.a)
+	stylized := stylizeCore(pos, base)
+	if Mode > 1.5 {
+		// Preserve solid ink strokes and paper fields so 12-14px Chinese text stays
+		// legible under the Halftone family while midtones still render as dots.
+		lum := dot(base, vec3(0.299, 0.587, 0.114))
+		cov := inkCoverage(lum)
+		solid := max(smoothstep(0.55, 0.9, cov), 1.0 - smoothstep(0.10, 0.45, cov))
+		stylized = mix(stylized, base, clamp(solid, 0.0, 1.0) * 0.88)
+	}
+	return vec4(stylized*raw.a, raw.a)
 }
 `
 
@@ -44,6 +56,9 @@ var (
 	uFlSat       = filterShader.Uniform("Saturation")
 	uFlContrast  = filterShader.Uniform("Contrast")
 	uFlAngle     = filterShader.Uniform("AngleRad")
+	uFlStyle     = filterShader.Uniform("HalftoneStyle")
+	uFlJitter    = filterShader.Uniform("Jitter")
+	uFlSeed      = filterShader.Uniform("Seed")
 	uFlDark      = filterShader.Uniform("InkColor")
 	uFlLight     = filterShader.Uniform("PaperColor")
 )
@@ -53,16 +68,19 @@ var (
 // media frames, or root-level monochrome filters — avoid wrapping large lists.
 // The zero value is a safe no-op (no offscreen FBO pass).
 type FilterOptions struct {
-	Mode       StylizeMode
-	CellSize   float32
-	Strength   float32
-	Levels     float32
-	Saturation float32 // 0 defaults to 1.0; use Desaturate for monochrome
-	Desaturate bool    // Explicit monochrome B&W conversion
-	Contrast   float32 // 0 defaults to 1.0
-	AngleDeg   float32
-	DarkColor  ui.Color
-	LightColor ui.Color
+	Mode          StylizeMode
+	CellSize      float32
+	Strength      float32
+	Levels        float32
+	Saturation    float32 // 0 defaults to 1.0; use Desaturate for monochrome
+	Desaturate    bool    // Explicit monochrome B&W conversion
+	Contrast      float32 // 0 defaults to 1.0
+	AngleDeg      float32
+	HalftoneStyle HalftoneStyle
+	Jitter        float32 // Halftone lattice randomness (0..0.85)
+	Seed          float32 // Deterministic seed for halftone jitter / stipple
+	DarkColor     ui.Color
+	LightColor    ui.Color
 }
 
 // NewFilterEffect builds a reusable MyGo ui.Effect for Element.Effect(...).
@@ -82,6 +100,9 @@ func NewFilterEffect(opts FilterOptions) ui.Effect {
 		Float(uFlSat, sat).
 		Float(uFlContrast, contrast).
 		Float(uFlAngle, rad).
+		Float(uFlStyle, float32(opts.HalftoneStyle)).
+		Float(uFlJitter, opts.Jitter).
+		Float(uFlSeed, opts.Seed).
 		Color(uFlDark, opts.DarkColor).
 		Color(uFlLight, opts.LightColor)
 	return filterShader.Effect(shader.Options{

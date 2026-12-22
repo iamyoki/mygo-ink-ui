@@ -10,7 +10,7 @@ const (
 	TextureFused
 	TextureRisograph
 	TextureDotField
-	TexturePaperGrain
+	TextureSurface
 )
 
 // TextureProps configures the composable Texture component.
@@ -20,12 +20,13 @@ type TextureProps struct {
 	Spacing      float32 // Halftone / Fused pitch
 	CellSize     float32 // DotField cell size (default 1.5)
 	Density      float32 // 0..1 screen density (default 0.24)
-	AngleDeg     float32 // Screen angle for TextureFused (default 10)
+	AngleDeg     float32 // Screen angle (Halftone defaults 45, Fused defaults 10)
+	Jitter       float32 // Organic lattice offset (0..0.85)
 	HalftoneMode HalftoneMode
 	FusedMode    FusedMode
 	EdgeWidth    float32
 	GrainAmount  float32 // Risograph / PaperGrain opacity
-	Seed         float32 // DotField seed
+	Seed         float32 // DotField / halftone seed
 	Dark         bool    // PaperGrain polarity
 	Background   ui.Color
 }
@@ -53,10 +54,13 @@ func Texture(c *ui.Context, fn func(), props ...TextureProps) ui.Element {
 		switch p.Variant {
 		case TextureHalftone:
 			DrawHalftone(painter, r, HalftoneOptions{
-				Spacing: p.Spacing,
-				Density: p.Density,
-				Color:   p.Color,
-				Mode:    p.HalftoneMode,
+				Spacing:  p.Spacing,
+				Density:  p.Density,
+				Color:    p.Color,
+				Mode:     p.HalftoneMode,
+				AngleDeg: p.AngleDeg,
+				Jitter:   p.Jitter,
+				Seed:     p.Seed,
 			})
 		case TextureFused:
 			DrawFusedHalftone(painter, r, FusedOptions{
@@ -66,12 +70,14 @@ func Texture(c *ui.Context, fn func(), props ...TextureProps) ui.Element {
 				Color:     p.Color,
 				Mode:      p.FusedMode,
 				EdgeWidth: p.EdgeWidth,
+				Jitter:    p.Jitter,
+				Seed:      p.Seed,
 			})
 		case TextureRisograph:
 			DrawRisographWash(painter, r, 0, p.Color, p.GrainAmount, false)
 		case TextureDotField:
 			DrawDotField(painter, r, p.CellSize, p.Seed, p.Color)
-		case TexturePaperGrain:
+		case TextureSurface:
 			op := p.GrainAmount
 			if op <= 0 {
 				op = 0.06
@@ -89,19 +95,19 @@ func Texture(c *ui.Context, fn func(), props ...TextureProps) ui.Element {
 // Shadow draws Shadow -> Fill -> Border in a single pass so shadow dots never bleed onto the fill.
 type ShadowProps struct {
 	Variant     ShadowVariant
-	OffsetX     float32
 	OffsetY     float32
 	Spread      float32
 	CellSize    float32
 	Density     float32
 	Color       ui.Color
 	MicroColor  ui.Color
+	Opacity     float32 // 0..1 override for Color / MicroColor alpha (default 1)
 	Fill        ui.Color
 	BorderColor ui.Color
 	BorderWidth float32
 }
 
-// Shadow wraps child content with a cast shadow (ShadowBloom / ShadowCrispBayer / ShadowSolid).
+// Shadow wraps child content with a vertical cast shadow (ShadowHalftone / ShadowBayer).
 func Shadow(c *ui.Context, fn func(), props ...ShadowProps) ui.Element {
 	var p ShadowProps
 	if len(props) > 0 {
@@ -116,13 +122,13 @@ func Shadow(c *ui.Context, fn func(), props ...ShadowProps) ui.Element {
 	el := ui.Column(c).Draw(func(painter *ui.Painter, r ui.Rect) {
 		DrawShadow(painter, r, ShadowOptions{
 			Variant:    p.Variant,
-			OffsetX:    p.OffsetX,
 			OffsetY:    p.OffsetY,
 			Spread:     p.Spread,
 			CellSize:   p.CellSize,
 			Density:    p.Density,
 			Color:      p.Color,
 			MicroColor: p.MicroColor,
+			Opacity:    p.Opacity,
 		})
 		if p.Fill.A > 0 {
 			painter.Fill(r, p.Fill, 0)
@@ -137,14 +143,20 @@ func Shadow(c *ui.Context, fn func(), props ...ShadowProps) ui.Element {
 	return el
 }
 
-// GradientProps configures the composable Bayer 4x4 ordered-dither Gradient component.
+// GradientProps configures the composable Gradient component.
+// Effect defaults to Bayer; StylizeHalftone switches to variable-size halftone dots.
 type GradientProps struct {
-	Mode       GradientMode
-	ColorA     ui.Color
-	ColorB     ui.Color
-	CellSize   float32 // Default 1.5
-	Levels     float32 // Default 6
-	RadiusNorm float32 // Radial mode radius (default 0.72)
+	Mode          GradientMode
+	Effect        StylizeMode // StylizeBayer (default/zero) or StylizeHalftone
+	ColorA        ui.Color
+	ColorB        ui.Color
+	CellSize      float32 // Default 1.5
+	Levels        float32 // Default 6
+	RadiusNorm    float32 // Radial mode radius (default 0.72)
+	HalftoneStyle HalftoneStyle
+	AngleDeg      float32 // Default 10
+	Jitter        float32
+	Seed          float32
 }
 
 // Gradient paints an element-local Bayer ordered-dither gradient behind optional child content.
@@ -153,17 +165,8 @@ func Gradient(c *ui.Context, fn func(), props ...GradientProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	if p.CellSize <= 0 {
-		p.CellSize = DefaultCellSize
-	}
-	if p.Levels < 2 {
-		p.Levels = 6
-	}
-	if p.RadiusNorm <= 0 {
-		p.RadiusNorm = 0.72
-	}
 	el := ui.Box(c).Draw(func(painter *ui.Painter, r ui.Rect) {
-		DrawGradientAt(painter, r, p.Mode, p.ColorA, p.ColorB, r.W*0.5, r.H*0.5, p.RadiusNorm, p.CellSize, p.Levels)
+		drawGradient(painter, r, p, r.W*0.5, r.H*0.5)
 	})
 	if fn != nil {
 		el.Children(fn)
@@ -180,6 +183,9 @@ type ImageProps struct {
 	Saturation     float32 // 0..1.6
 	Contrast       float32 // 0.6..1.8 (default 1.0)
 	AngleDeg       float32 // Screen angle for StylizeHalftone
+	HalftoneStyle  HalftoneStyle
+	Jitter         float32 // Halftone lattice randomness (0..0.85)
+	Seed           float32 // Deterministic seed for halftone jitter / stipple
 	PaperColor     ui.Color
 	InkColor       ui.Color
 	UseReveal      bool
@@ -213,15 +219,18 @@ func Image(c *ui.Context, img *ui.Bitmap, props ...ImageProps) ui.Element {
 			return
 		}
 		DrawStylizedImage(painter, r, img, StylizeOptions{
-			Mode:       p.Mode,
-			CellSize:   p.CellSize,
-			Strength:   strength,
-			Levels:     p.Levels,
-			Saturation: p.Saturation,
-			Contrast:   p.Contrast,
-			AngleDeg:   p.AngleDeg,
-			PaperColor: p.PaperColor,
-			InkColor:   p.InkColor,
+			Mode:          p.Mode,
+			CellSize:      p.CellSize,
+			Strength:      strength,
+			Levels:        p.Levels,
+			Saturation:    p.Saturation,
+			Contrast:      p.Contrast,
+			AngleDeg:      p.AngleDeg,
+			HalftoneStyle: p.HalftoneStyle,
+			Jitter:        p.Jitter,
+			Seed:          p.Seed,
+			PaperColor:    p.PaperColor,
+			InkColor:      p.InkColor,
 		})
 	})
 }

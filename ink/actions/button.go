@@ -258,7 +258,7 @@ func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.E
 				})
 			}
 			if label != "" {
-				fs := t.Typography.ControlSize
+				fs := t.Typography.BodySize
 				if p.Compact {
 					fs = t.Typography.CaptionSize
 				}
@@ -268,6 +268,10 @@ func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.E
 					FontWeight(500).
 					SingleLine().
 					TextColor(fg)
+				if !p.Compact {
+					// Body-size line box sits 1px below the button's optical center.
+					txt.Translate(0, -1)
+				}
 				if p.Variant == Link && hovered {
 					txt.BorderWidth(0, 0, 1, 0).BorderColor(fg)
 				}

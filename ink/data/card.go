@@ -117,14 +117,14 @@ func Card(c *ui.Context, body func(), props ...CardProps) ui.Element {
 				}).
 				Children(func() {
 					if p.IndexLabel != "" {
-						ui.Text(c, p.IndexLabel).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(headerText)
+						ui.Text(c, p.IndexLabel).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).FontFeatures("tnum").LetterSpacing(0.6).TextColor(headerText)
 					} else {
 						ui.Box(c)
 					}
 					if p.HeaderRight != nil {
 						p.HeaderRight()
 					} else if p.HeaderNote != "" {
-						ui.Text(c, p.HeaderNote).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontFeatures("tnum").TextColor(headerMuted)
+						ui.Text(c, p.HeaderNote).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontFeatures("tnum").TextColor(headerMuted)
 					}
 				})
 		}

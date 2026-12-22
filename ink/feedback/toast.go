@@ -51,7 +51,7 @@ func Toast(c *ui.Context, message string, props ...ToastProps) ui.Element {
 			ui.Box(c).Size(7, 7).Background(accent)
 			ui.Row(c).Grow(1).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				if p.Code != "" {
-					ui.Text(c, p.Code).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).SingleLine().TextColor(accent)
+					ui.Text(c, p.Code).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).FontWeight(600).SingleLine().TextColor(accent)
 				}
 				ui.Text(c, message).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.Text)
 			})

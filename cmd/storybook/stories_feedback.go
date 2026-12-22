@@ -2,15 +2,81 @@ package main
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
+	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/feedback"
+	"github.com/iamyoki/mygo-ink-ui/ink/forms"
+	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
 	"github.com/egoist/mygo/ui"
 )
 
+func feedbackToneName(t feedback.Tone) string {
+	switch t {
+	case feedback.ToneSuccess:
+		return "feedback.ToneSuccess"
+	case feedback.ToneWarning:
+		return "feedback.ToneWarning"
+	case feedback.ToneDanger:
+		return "feedback.ToneDanger"
+	default:
+		return "feedback.ToneInfo"
+	}
+}
+
+func feedbackToneLabel(t feedback.Tone) string {
+	switch t {
+	case feedback.ToneSuccess:
+		return "Success"
+	case feedback.ToneWarning:
+		return "Warning"
+	case feedback.ToneDanger:
+		return "Danger"
+	default:
+		return "Info"
+	}
+}
+
 func feedbackStories() []storyModule {
 	alertVisible := true
+	alertMessage := "设计规范已同步至 v2.0"
+	alertTitle := "已更新"
+	alertTone := feedback.ToneSuccess
+	alertDismissible := true
+
 	toastVisible := true
+	toastMessage := "设计规范变更已写入本地工作区"
+	toastCode := "SAVED"
+	toastTone := feedback.ToneSuccess
+	toastClosable := true
+
+	alertSnippet := func() string {
+		fields := []string{}
+		if alertTitle != "" {
+			fields = append(fields, snippetField("Title", snippetQuote(alertTitle)))
+		}
+		if alertTone != feedback.ToneInfo {
+			fields = append(fields, snippetField("Tone", feedbackToneName(alertTone)))
+		}
+		if alertDismissible {
+			fields = append(fields, "Dismissible: true")
+		}
+		return snippetCall("feedback.Alert(c, \""+alertMessage+"\"", "feedback.AlertProps", fields...)
+	}
+
+	toastSnippet := func() string {
+		fields := []string{}
+		if toastCode != "" {
+			fields = append(fields, snippetField("Code", snippetQuote(toastCode)))
+		}
+		if toastTone != feedback.ToneInfo {
+			fields = append(fields, snippetField("Tone", feedbackToneName(toastTone)))
+		}
+		if toastClosable {
+			fields = append(fields, "Closable: true")
+		}
+		return snippetCall("feedback.Toast(c, \""+toastMessage+"\"", "feedback.ToastProps", fields...)
+	}
 
 	return []storyModule{
 		{
@@ -20,20 +86,78 @@ func feedbackStories() []storyModule {
 			Pkg:      "ink/feedback",
 			Summary:  "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
-				host.variantBlock(c, t, "alt-main", "ALERT · 全包围语义提醒", `feedback.Alert(c, "设计规范已更新", feedback.AlertProps{Title: "Notice", Tone: feedback.ToneSuccess, Dismissible: true})`, func() {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "alert-usage", alertSnippet, func() {
+					alertVisible = true
+					alertMessage = "设计规范已同步至 v2.0"
+					alertTitle = "已更新"
+					alertTone = feedback.ToneSuccess
+					alertDismissible = true
+				}, func() {
+					controlRow(c, t, "提示内容", func() {
+						forms.Input(c, &alertMessage, forms.InputProps{Placeholder: "提示内容"})
+					})
+					controlRow(c, t, "标题 Title", func() {
+						forms.Input(c, &alertTitle, forms.InputProps{Placeholder: "可选标题"})
+					})
+					controlRow(c, t, "语义 Tone", func() {
+						items := []choiceItem{}
+						for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+							tt := tone
+							items = append(items, choiceItem{feedbackToneLabel(tt), alertTone == tt, func() { alertTone = tt }})
+						}
+						choiceButtons(c, "alt-tone", items)
+					})
+					controlRow(c, t, "可关闭 Dismissible", func() { forms.Switch(c.Key("alt-dismiss"), "", &alertDismissible) })
+				}, func() {
 					if alertVisible {
-						feedback.Alert(c.Key("a-s"), "设计规范已同步至 v2.0", feedback.AlertProps{
-							Title:       "已更新",
-							Tone:        feedback.ToneSuccess,
-							Dismissible: true,
+						feedback.Alert(c, alertMessage, feedback.AlertProps{
+							Title:       alertTitle,
+							Tone:        alertTone,
+							Dismissible: alertDismissible,
 							OnDismiss:   func() { alertVisible = false },
 						})
-					} else if actions.Button(c.Key("a-re"), "恢复 Alert").Clicked() {
+					} else if actions.Button(c.Key("alt-restore"), "恢复 Alert", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.RefreshCcw()}).Clicked() {
 						alertVisible = true
 					}
-					feedback.Alert(c.Key("a-w"), "请勿在暗色模式下使用纯白外边框", feedback.AlertProps{Tone: feedback.ToneWarning})
-					feedback.Alert(c.Key("a-d"), "连接远程索引服务失败", feedback.AlertProps{Tone: feedback.ToneDanger})
-				}, nil)
+				})
+
+				sectionTitle(c, t, "Examples")
+				mat := []matrixCell{}
+				for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+					tt := tone
+					label := feedbackToneLabel(tt)
+					mat = append(mat, matrixCell{
+						Label: label,
+						Preview: func() {
+							feedback.Alert(c, label+" 语义提醒条", feedback.AlertProps{Title: label, Tone: tt, Dismissible: true})
+						},
+					})
+				}
+				host.matrixCard(c, t, "alert-matrix", `for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+	feedback.Alert(c, "语义提醒条", feedback.AlertProps{Title: "Notice", Tone: tone, Dismissible: true})
+}`, 2, mat)
+
+				host.exampleCard(c, t, "alert-success", "ALERT · Success 可关闭提醒", `feedback.Alert(c, "设计规范已同步至 v2.0", feedback.AlertProps{
+	Title:       "已更新",
+	Tone:        feedback.ToneSuccess,
+	Dismissible: true,
+	OnDismiss:   func() { visible = false },
+})`, func() {
+					feedback.Alert(c, "设计规范已同步至 v2.0", feedback.AlertProps{
+						Title:       "已更新",
+						Tone:        feedback.ToneSuccess,
+						Dismissible: true,
+						OnDismiss:   func() {},
+					}).Width(460)
+				})
+
+				host.exampleCard(c, t, "alert-danger", "ALERT · Danger 错误提醒", `feedback.Alert(c, "连接远程索引服务失败", feedback.AlertProps{
+	Tone: feedback.ToneDanger,
+})`, func() {
+					feedback.Alert(c, "连接远程索引服务失败", feedback.AlertProps{Tone: feedback.ToneDanger}).Width(460)
+				})
+				_ = data.CardFlat
 			},
 		},
 		{
@@ -43,19 +167,78 @@ func feedbackStories() []storyModule {
 			Pkg:      "ink/feedback",
 			Summary:  "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
-				host.variantBlock(c, t, "tst-main", "TOAST · ElevationMD 浮层通知", `feedback.Toast(c, "已写入工作区", feedback.ToastProps{Code: "SAVED", Tone: feedback.ToneSuccess, Closable: true})`, func() {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "toast-usage", toastSnippet, func() {
+					toastVisible = true
+					toastMessage = "设计规范变更已写入本地工作区"
+					toastCode = "SAVED"
+					toastTone = feedback.ToneSuccess
+					toastClosable = true
+				}, func() {
+					controlRow(c, t, "通知内容", func() {
+						forms.Input(c, &toastMessage, forms.InputProps{Placeholder: "通知内容"})
+					})
+					controlRow(c, t, "编号 Code", func() {
+						forms.Input(c, &toastCode, forms.InputProps{Placeholder: "SAVED"})
+					})
+					controlRow(c, t, "语义 Tone", func() {
+						items := []choiceItem{}
+						for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+							tt := tone
+							items = append(items, choiceItem{feedbackToneLabel(tt), toastTone == tt, func() { toastTone = tt }})
+						}
+						choiceButtons(c, "tst-tone", items)
+					})
+					controlRow(c, t, "可关闭 Closable", func() { forms.Switch(c.Key("tst-close"), "", &toastClosable) })
+				}, func() {
 					if toastVisible {
-						feedback.Toast(c.Key("t-ok"), "设计规范变更已写入本地工作区", feedback.ToastProps{
-							Code:     "SAVED",
-							Tone:     feedback.ToneSuccess,
-							Closable: true,
+						feedback.Toast(c, toastMessage, feedback.ToastProps{
+							Code:     toastCode,
+							Tone:     toastTone,
+							Closable: toastClosable,
 							OnClose:  func() { toastVisible = false },
 						})
-					} else if actions.Button(c.Key("t-re"), "显示 Toast", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
+					} else if actions.Button(c.Key("tst-restore"), "显示 Toast", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
 						toastVisible = true
 					}
-					feedback.Toast(c.Key("t-er"), "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
-				}, nil)
+				})
+
+				sectionTitle(c, t, "Examples")
+				mat := []matrixCell{}
+				for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+					tt := tone
+					label := feedbackToneLabel(tt)
+					mat = append(mat, matrixCell{
+						Label: label,
+						Preview: func() {
+							feedback.Toast(c, label+" 浮动通知", feedback.ToastProps{Code: label, Tone: tt, Closable: true})
+						},
+					})
+				}
+				host.matrixCard(c, t, "toast-matrix", `for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
+	feedback.Toast(c, "浮动通知", feedback.ToastProps{Code: "NOTICE", Tone: tone, Closable: true})
+}`, 2, mat)
+
+				host.exampleCard(c, t, "toast-saved", "TOAST · 保存成功通知", `feedback.Toast(c, "设计规范变更已写入本地工作区", feedback.ToastProps{
+	Code:     "SAVED",
+	Tone:     feedback.ToneSuccess,
+	Closable: true,
+	OnClose:  func() { visible = false },
+})`, func() {
+					feedback.Toast(c, "设计规范变更已写入本地工作区", feedback.ToastProps{
+						Code:     "SAVED",
+						Tone:     feedback.ToneSuccess,
+						Closable: true,
+						OnClose:  func() {},
+					})
+				})
+
+				host.exampleCard(c, t, "toast-error", "TOAST · 错误通知", `feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{
+	Code: "ERROR",
+	Tone: feedback.ToneDanger,
+})`, func() {
+					feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
+				})
 			},
 		},
 	}

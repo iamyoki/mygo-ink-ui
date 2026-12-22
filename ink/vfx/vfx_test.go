@@ -7,10 +7,8 @@ func TestShadersCompiled(t *testing.T) {
 		name string
 		ok   bool
 	}{
-		{"halftone", htShader != nil},
 		{"risograph", risoShader != nil},
-		{"fused", fusedShader != nil},
-		{"dotFx", dotFxShader != nil},
+		{"screen", screenShader != nil},
 		{"shadow", shadowShader != nil},
 		{"gradient", gradShader != nil},
 		{"scanProgress", scanProgShader != nil},

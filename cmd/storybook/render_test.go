@@ -62,8 +62,8 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 
 func TestAllStoriesRender(t *testing.T) {
 	app := newStorybookApp()
-	if len(app.stories) != 29 {
-		t.Fatalf("expected 29 registered stories, got %d", len(app.stories))
+	if len(app.stories) != 28 {
+		t.Fatalf("expected 28 registered stories, got %d", len(app.stories))
 	}
 	tt := ui.NewTester(app.view, 1260, 1180)
 	for i, st := range app.stories {
@@ -72,6 +72,14 @@ func TestAllStoriesRender(t *testing.T) {
 		tt.Frame()
 		if !tt.HasText(st.Name) {
 			t.Errorf("story %q (%s): expected header %q rendered", st.ID, st.Pkg, st.Name)
+		}
+		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "查看代码"} {
+			if !tt.HasText(want) {
+				t.Errorf("story %q: expected %q rendered", st.ID, want)
+			}
+		}
+		if tt.HasText("LIVE CODE") {
+			t.Errorf("story %q: explanatory LIVE CODE label should not render", st.ID)
 		}
 	}
 }
@@ -85,28 +93,19 @@ func TestStorybookRenders(t *testing.T) {
 	if shouldCapture(filter, "button") {
 		app.dark = false
 		app.active = storyIndex(t, app, "button")
-		// Default collapsed state (both Controls and Code hidden).
 		tt.Frame()
-		saveShot(t, dir, "button-collapsed.png", tt)
+		saveShot(t, dir, "button-light.png", tt)
 
-		// Expanded Primary block (both Controls and Code visible, full-height Controls column).
-		app.openControls["btn-pri"] = true
-		app.openCode["btn-pri"] = true
-		tt.Frame()
-		saveShot(t, dir, "button-expanded-light.png", tt)
-
-		// Verify IconButton copy-code action copies snippet to clipboard.
-		if err := tt.Click("复制代码"); err != nil {
-			t.Fatalf("click copy code: %v", err)
-		}
-		if got := tt.Clipboard(); got == "" {
-			t.Fatal("expected code snippet copied to clipboard")
+		// Usage card is interactive with always-open controls and live code.
+		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "查看代码"} {
+			if !tt.HasText(want) {
+				t.Errorf("expected %q on button story", want)
+			}
 		}
 
-		// Dark mode with expanded Primary block.
 		app.dark = true
 		tt.Frame()
-		saveShot(t, dir, "button-expanded-dark.png", tt)
+		saveShot(t, dir, "button-dark.png", tt)
 	}
 
 	if shouldCapture(filter, "input") {
@@ -153,16 +152,6 @@ func TestStorybookRenders(t *testing.T) {
 		saveShot(t, dir, "menu-open-light.png", tt)
 	}
 
-	if shouldCapture(filter, "surface") {
-		app.dark = false
-		app.active = storyIndex(t, app, "surface")
-		tt.Frame()
-		saveShot(t, dir, "surface-light.png", tt)
-		app.dark = true
-		tt.Frame()
-		saveShot(t, dir, "surface-dark.png", tt)
-	}
-
 	for _, id := range []string{"vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
 		if shouldCapture(filter, id) {
 			app.dark = false
@@ -170,5 +159,52 @@ func TestStorybookRenders(t *testing.T) {
 			tt.Frame()
 			saveShot(t, dir, id+".png", tt)
 		}
+	}
+}
+
+func TestCodeToggleStaysCentered(t *testing.T) {
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	app.active = storyIndex(t, app, "button")
+	tt.Frame()
+
+	before, ok := tt.Find("查看代码")
+	if !ok {
+		t.Fatal("collapsed code toggle not found")
+	}
+	if err := tt.Click("查看代码"); err != nil {
+		t.Fatalf("expand usage code: %v", err)
+	}
+	tt.Frame()
+	after, ok := tt.Find("收起代码")
+	if !ok {
+		t.Fatal("expanded code toggle not found")
+	}
+
+	centerX := func(r ui.Rect) float32 { return r.X + r.W/2 }
+	if dx := centerX(after) - centerX(before); dx < -1 || dx > 1 {
+		t.Fatalf("code toggle moved horizontally by %.1fpx (collapsed %.1f, expanded %.1f)", dx, centerX(before), centerX(after))
+	}
+	if after.X > 700 {
+		t.Fatalf("expanded code toggle jumped to the right edge: x=%.1f", after.X)
+	}
+
+	if err := tt.Click("收起代码"); err != nil {
+		t.Fatalf("collapse usage code: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("查看代码") {
+		t.Fatal("collapsed code toggle did not return")
+	}
+}
+
+func TestSnippetCallClosesInvocation(t *testing.T) {
+	if got, want := snippetCall(`actions.Button(c, "OK"`, "actions.ButtonProps"), `actions.Button(c, "OK")`; got != want {
+		t.Fatalf("snippetCall without fields = %q, want %q", got, want)
+	}
+	got := snippetCall("vfx.Image(c, bmp", "vfx.ImageProps", "Mode: vfx.StylizeBayer")
+	want := "vfx.Image(c, bmp, vfx.ImageProps{\n\tMode: vfx.StylizeBayer,\n})"
+	if got != want {
+		t.Fatalf("snippetCall with fields = %q, want %q", got, want)
 	}
 }

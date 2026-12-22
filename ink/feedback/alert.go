@@ -67,7 +67,7 @@ func Alert(c *ui.Context, message string, props ...AlertProps) ui.Element {
 			ui.Icon(c, ic).Size(16, 16).Margin(2, 0, 0, 0).TextColor(accent)
 			ui.Column(c).Grow(1).Gap(3).Children(func() {
 				if p.Title != "" {
-					ui.Text(c, p.Title).Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).FontWeight(600).TextColor(pal.Text)
+					ui.Text(c, p.Title).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
 				}
 				if message != "" {
 					ui.Text(c, message).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).LineHeight(1.45).TextColor(pal.TextMuted)
