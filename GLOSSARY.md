@@ -57,7 +57,7 @@ The always-visible, full-height right-hand column of a **Usage Card** holding Re
 _Avoid_: Inspector, controls sidebar
 
 **Code Panel**:
-The snippet area below the preview in a **Usage Card**'s left column and beneath each **Example Card** preview. It collapses by default to a two-line gradient-masked preview; the centered footer toggle keeps `查看代码` / `收起代码` in the same place in both states. It stays live from the same state as the preview in a **Usage Card** and read-only in an **Example Card**.
+The snippet area below the preview in a **Usage Card**'s left column and beneath each **Example Card** preview. It collapses by default to a two-line gradient-faded preview; the centered footer toggle keeps `查看代码` / `收起代码` in the same place in both states. It stays live from the same state as the preview in a **Usage Card** and read-only in an **Example Card**.
 _Avoid_: Code block, source view
 
 **Halftone**:

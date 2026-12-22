@@ -106,8 +106,12 @@ func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) 
 }
 
 // panel renders a collapsible code panel. Collapsed panels show a two-line
-// masked preview; both states keep the toggle centered in a footer row so the
-// "查看代码" / "收起代码" action never jumps to a different corner.
+// preview that fades into the panel background; both states keep the toggle
+// centered in a footer row so "查看代码" / "收起代码" never jumps corners.
+//
+// The fade is painted as an overlay gradient rather than MaskLinearGradient:
+// MyGo's gradient mask re-renders a mask layer on the GPU every scroll frame,
+// which dropped the storybook to ~30fps when several panels were visible.
 func (cb *codeBlockCache) panel(c *ui.Context, t theme.Tokens, key, code string, open bool, toggle func()) {
 	if strings.TrimSpace(code) == "" {
 		return
@@ -121,20 +125,36 @@ func (cb *codeBlockCache) panel(c *ui.Context, t theme.Tokens, key, code string,
 		BorderColor(pal.Border)
 	panel.Children(func() {
 		if open {
-			cb.body(c, t, key, code)
+			// Keep short expanded snippets at least as tall as the collapsed
+			// preview so expanding never shrinks the panel.
+			ui.Box(c).
+				FillWidth().
+				MinHeight(collapsedCodeHeight).
+				Children(func() {
+					cb.body(c, t, key, code)
+				})
 		} else {
 			ui.Box(c).
 				FillWidth().
 				Height(collapsedCodeHeight).
 				Clip().
-				MaskLinearGradient(ui.LinearGradient{
-					Angle: 180,
-					Stops: []ui.GradientStop{
-						{Color: ui.RGB(0, 0, 0), At: 0},
-						{Color: ui.RGB(0, 0, 0), At: 0.36},
-						{Color: ui.RGBA(0, 0, 0, 0.5), At: 0.68},
-						{Color: ui.Transparent, At: 1},
-					},
+				DrawOver(func(p *ui.Painter, r ui.Rect) {
+					fadeH := t.Space(12)
+					if fadeH > r.H {
+						fadeH = r.H
+					}
+					p.FillGradient(ui.Rect{
+						X: r.X,
+						Y: r.Y + r.H - fadeH,
+						W: r.W,
+						H: fadeH,
+					}, ui.LinearGradient{
+						Angle: 180,
+						Stops: []ui.GradientStop{
+							{Color: ui.Transparent, At: 0},
+							{Color: pal.Background, At: 1},
+						},
+					}, 0)
 				}).
 				Children(func() {
 					cb.body(c, t, key, code)
@@ -153,7 +173,7 @@ func (cb *codeBlockCache) panel(c *ui.Context, t theme.Tokens, key, code string,
 			Padding(t.Space(1.5), t.Space(2), t.Space(2), t.Space(2)).
 			Children(func() {
 				if actions.Button(c.Key("code-toggle-"+key), lbl, actions.ButtonProps{
-					Variant: actions.Secondary,
+					Variant: actions.Ghost,
 					Compact: true,
 					Icon:    ic,
 				}).Clicked() && toggle != nil {

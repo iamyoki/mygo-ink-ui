@@ -199,6 +199,9 @@ func TestCodeToggleStaysCentered(t *testing.T) {
 	if dx := centerX(after) - centerX(before); dx < -1 || dx > 1 {
 		t.Fatalf("code toggle moved horizontally by %.1fpx (collapsed %.1f, expanded %.1f)", dx, centerX(before), centerX(after))
 	}
+	if after.Y < before.Y-1 {
+		t.Fatalf("expanded code panel is shorter than collapsed: toggle y %.1f -> %.1f", before.Y, after.Y)
+	}
 	if after.X > 700 {
 		t.Fatalf("expanded code toggle jumped to the right edge: x=%.1f", after.X)
 	}
