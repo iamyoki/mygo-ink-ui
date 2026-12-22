@@ -50,6 +50,11 @@ func feedbackStories() []storyModule {
 	toastTone := feedback.ToneSuccess
 	toastClosable := true
 
+	spinnerLabel := "加载中"
+	spinnerSize := feedback.SpinnerRegular
+	spinnerPhase := float32(0.375)
+	spinnerAnimate := false
+
 	skWidth := float32(260)
 	skHeight := float32(14)
 	skLines := float32(3)
@@ -88,6 +93,24 @@ func feedbackStories() []storyModule {
 			fields = append(fields, "Closable: true")
 		}
 		return snippetCall("feedback.Toast(c, \""+toastMessage+"\"", "feedback.ToastProps", fields...)
+	}
+
+	spinnerSnippet := func() string {
+		fields := []string{}
+		if spinnerLabel != "" {
+			fields = append(fields, snippetField("Label", snippetQuote(spinnerLabel)))
+		}
+		if spinnerSize == feedback.SpinnerCompact {
+			fields = append(fields, "Size: feedback.SpinnerCompact")
+		}
+		if spinnerAnimate {
+			fields = append(fields, "Tokens: &tok")
+			return "tok := theme.LightPaper().WithInstantMotion(false)\n" +
+				snippetCall("feedback.Spinner(c", "feedback.SpinnerProps", fields...)
+		}
+		fields = append(fields, "Phase: &phase")
+		return "phase := float32(" + snippetFloat(spinnerPhase) + ")\n" +
+			snippetCall("feedback.Spinner(c", "feedback.SpinnerProps", fields...)
 	}
 
 	skeletonSnippet := func() string {
@@ -262,6 +285,86 @@ func feedbackStories() []storyModule {
 	Tone: feedback.ToneDanger,
 })`, func() {
 					feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
+				})
+			},
+		},
+		{
+			ID:       "spinner",
+			Category: "FEEDBACK",
+			Name:     "Spinner",
+			Pkg:      "ink/feedback",
+			Summary:  "锐利扁平加载指示器，支持常规/紧凑尺寸与可选标签，并在零动效模式下保持静止。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "spinner-usage", spinnerSnippet, func() {
+					spinnerLabel = "加载中"
+					spinnerSize = feedback.SpinnerRegular
+					spinnerPhase = 0.375
+					spinnerAnimate = false
+				}, func() {
+					controlRow(c, t, "标签 Label", func() {
+						forms.Input(c, &spinnerLabel, forms.InputProps{Placeholder: "加载中"})
+					})
+					controlRow(c, t, "尺寸 Size", func() {
+						items := []choiceItem{
+							{"常规 Regular", spinnerSize == feedback.SpinnerRegular, func() { spinnerSize = feedback.SpinnerRegular }},
+							{"紧凑 Compact", spinnerSize == feedback.SpinnerCompact, func() { spinnerSize = feedback.SpinnerCompact }},
+						}
+						choiceButtons(c, "spn-size", items)
+					})
+					controlRow(c, t, "旋转 Animate", func() { forms.Switch(c.Key("spn-anim"), "", &spinnerAnimate) })
+					if !spinnerAnimate {
+						controlRow(c, t, "手动相位 Phase", func() {
+							forms.Slider(c, "spn-phase", &spinnerPhase, forms.SliderProps{Min: 0, Max: 1, ValueText: snippetFloat(spinnerPhase)})
+						})
+					}
+				}, func() {
+					tok := t
+					if spinnerAnimate {
+						tok = t.WithInstantMotion(false)
+					}
+					props := feedback.SpinnerProps{Label: spinnerLabel, Size: spinnerSize, Tokens: &tok}
+					if !spinnerAnimate {
+						phase := spinnerPhase
+						props.Phase = &phase
+					}
+					feedback.Spinner(c, props)
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "spinner-matrix", `feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+phase := float32(0.625)
+feedback.Spinner(c, feedback.SpinnerProps{Label: "轮转", Phase: &phase})
+feedback.Spinner(c)`, 2, []matrixCell{
+					{"Regular", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中"})
+					}},
+					{"Compact", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+					}},
+					{"Manual Phase", func() {
+						phase := float32(0.625)
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "轮转", Phase: &phase})
+					}},
+					{"No Label", func() {
+						feedback.Spinner(c)
+					}},
+				})
+
+				host.exampleCard(c, t, "spinner-sizes", "SPINNER · 常规与紧凑", `feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})`, func() {
+					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+					})
+				})
+
+				host.exampleCard(c, t, "spinner-reduced", "SPINNER · 零动效静态帧", `feedback.Spinner(c, feedback.SpinnerProps{
+	Label:  "加载中",
+	Tokens: &instantTokens, // theme.LightPaper() 默认 Motion.Instant = true
+})`, func() {
+					feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Tokens: &t})
 				})
 			},
 		},
