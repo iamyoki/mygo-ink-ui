@@ -58,6 +58,10 @@ var stories = []story{
 	{"toast", "FEEDBACK", "Toast", "ink/feedback", "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。"},
 	{"poster", "VFX", "DotMatrix Poster", "ink/vfx", "动态着色器海报效果（StylizeDotMatrix），传入任意 *ui.Bitmap 即可实时生成圆点矩阵/半调/抖动。"},
 	{"surface", "VFX", "Surface", "ink/data", "全局纸纹底纹容器（默认开启纸纹），集中控制整站背景的纸质感开关与透明度。"},
+	{"vfx-texture", "VFX", "Texture", "ink/vfx", "程序化纹理原语容器（Halftone / Fused / Risograph / DotField / PaperGrain）。"},
+	{"vfx-gradient", "VFX", "Gradient", "ink/vfx", "Bayer 4×4 有序抖动渐变原语（LinearRight / LinearDown / Diagonal / Radial）。"},
+	{"vfx-shadow", "VFX", "Shadow", "ink/vfx", "单遍 Shadow → Fill → Stroke 阴影容器（ShadowBloom / CrispBayer / Solid）。"},
+	{"vfx-filter", "VFX", "Filter", "ink/vfx", "基于 MyGo 原生 shader.LayerEffect 的子树后处理滤镜容器。"},
 }
 
 type storybookApp struct {
@@ -119,6 +123,14 @@ type storybookApp struct {
 	posterSat    float32
 	posterCon    float32
 	posterStr    float32
+	vfxTexDens   float32
+	vfxTexSpace  float32
+	vfxGradLvl   float32
+	vfxShSpread  float32
+	vfxShDens    float32
+	vfxFilMode   vfx.StylizeMode
+	vfxFilSat    float32
+	vfxFilCell   float32
 }
 
 func newStorybookApp() *storybookApp {
@@ -149,6 +161,14 @@ func newStorybookApp() *storybookApp {
 		posterSat:    0.0,
 		posterCon:    1.45,
 		posterStr:    1.0,
+		vfxTexDens:   0.32,
+		vfxTexSpace:  3.2,
+		vfxGradLvl:   6,
+		vfxShSpread:  14,
+		vfxShDens:    0.85,
+		vfxFilMode:   vfx.StylizeBayer,
+		vfxFilSat:    0.0,
+		vfxFilCell:   1.0,
 	}
 }
 
@@ -1008,6 +1028,121 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			})
 		}, func() {
 			controlRow(c, t, "全局纸纹", func() { forms.Switch(c.Key("surf-ctl-grain"), "", &a.grainOn) })
+		})
+
+	case "vfx-texture":
+		a.variantBlockBind(c, t, "vfx-tex", "TEXTURE · 程序化网点与底纹", `vfx.Texture(c, fn, vfx.TextureProps{Variant: vfx.TextureHalftone, Color: pal.Text, Density: 0.32, Spacing: 3.2})`, func() {
+			ui.Row(c).FillWidth().Gap(t.Space(3)).Children(func() {
+				texCard := func(label string, p vfx.TextureProps) {
+					ui.Column(c).Grow(1).Gap(t.Space(1.5)).Children(func() {
+						vfx.Texture(c, nil, p).FillWidth().Height(88).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+						ui.Text(c, label).Font(t.Typography.Mono).FontSize(11).TextColor(pal.TextMuted)
+					})
+				}
+				texCard("Halftone", vfx.TextureProps{Variant: vfx.TextureHalftone, Color: pal.Text, Density: a.vfxTexDens, Spacing: a.vfxTexSpace, Background: pal.Surface})
+				texCard("Fused", vfx.TextureProps{Variant: vfx.TextureFused, Color: pal.Text, Density: a.vfxTexDens + 0.18, Spacing: a.vfxTexSpace, Background: pal.Surface})
+				texCard("Risograph", vfx.TextureProps{Variant: vfx.TextureRisograph, Color: pal.Accent, GrainAmount: 0.045})
+				texCard("DotField", vfx.TextureProps{Variant: vfx.TextureDotField, Color: pal.Text, CellSize: 1.5, Seed: 7, Background: pal.Surface})
+			})
+		}, func() {
+			controlRow(c, t, "密度", func() {
+				forms.Slider(c.Key("vfx-tex-d"), "", &a.vfxTexDens, forms.SliderProps{Min: 0.08, Max: 0.72}).Width(140)
+			})
+			controlRow(c, t, "间距", func() {
+				forms.Slider(c.Key("vfx-tex-s"), "", &a.vfxTexSpace, forms.SliderProps{Min: 2.0, Max: 6.0}).Width(140)
+			})
+		})
+
+	case "vfx-gradient":
+		a.variantBlockBind(c, t, "vfx-grad", "GRADIENT · BAYER 4×4 有序抖动渐变", `vfx.Gradient(c, fn, vfx.GradientProps{Mode: vfx.GradientLinearRight, ColorA: pal.Surface, ColorB: pal.Accent, Levels: 6})`, func() {
+			ui.Row(c).FillWidth().Gap(t.Space(3)).Children(func() {
+				gradCard := func(label string, mode vfx.GradientMode, colA, colB ui.Color) {
+					ui.Column(c).Grow(1).Gap(t.Space(1.5)).Children(func() {
+						vfx.Gradient(c, nil, vfx.GradientProps{Mode: mode, ColorA: colA, ColorB: colB, CellSize: 1.5, Levels: a.vfxGradLvl}).FillWidth().Height(88).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+						ui.Text(c, label).Font(t.Typography.Mono).FontSize(11).TextColor(pal.TextMuted)
+					})
+				}
+				gradCard("LinearRight", vfx.GradientLinearRight, pal.Surface, pal.Accent)
+				gradCard("LinearDown", vfx.GradientLinearDown, pal.Surface, pal.Text)
+				gradCard("Diagonal", vfx.GradientLinearDiagonal, pal.Accent, pal.Background)
+				gradCard("Radial", vfx.GradientRadial, pal.Accent, pal.Surface)
+			})
+		}, func() {
+			controlRow(c, t, "色阶", func() {
+				forms.Slider(c.Key("vfx-gr-l"), "", &a.vfxGradLvl, forms.SliderProps{Min: 2, Max: 12}).Width(140)
+			})
+		})
+
+	case "vfx-shadow":
+		a.variantBlockBind(c, t, "vfx-sh", "SHADOW · 单遍阴影容器", `vfx.Shadow(c, fn, vfx.ShadowProps{Variant: vfx.ShadowBloom, OffsetY: 6, Spread: 14, Color: pal.ShadowSM, Fill: pal.Surface, BorderColor: pal.Border, BorderWidth: 1.5})`, func() {
+			ui.Row(c).FillWidth().Gap(t.Space(5)).Padding(t.Space(2), t.Space(2), t.Space(5), t.Space(2)).Children(func() {
+				shCard := func(title, sub string, variant vfx.ShadowVariant, ox, oy float32) {
+					vfx.Shadow(c, func() {
+						ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).Children(func() {
+							ui.Text(c, title).Font(t.Typography.Mono).FontSize(12).Bold().TextColor(pal.Text)
+							ui.Text(c, sub).FontSize(11).TextColor(pal.TextMuted)
+						})
+					}, vfx.ShadowProps{
+						Variant:     variant,
+						OffsetX:     ox,
+						OffsetY:     oy,
+						Spread:      a.vfxShSpread,
+						Density:     a.vfxShDens,
+						Color:       pal.ShadowSM,
+						Fill:        pal.Surface,
+						BorderColor: pal.Border,
+						BorderWidth: t.Metrics.BorderDefault,
+					}).Grow(1)
+				}
+				shCard("ShadowBloom", "IGN 渐隐柔边（默认）", vfx.ShadowBloom, 0, 6)
+				shCard("CrispBayer", "均匀有序点阵硬影", vfx.ShadowCrispBayer, 5, 5)
+				shCard("ShadowSolid", "经典平涂实心硬影", vfx.ShadowSolid, 5, 5)
+			})
+		}, func() {
+			controlRow(c, t, "扩散", func() {
+				forms.Slider(c.Key("vfx-sh-sp"), "", &a.vfxShSpread, forms.SliderProps{Min: 4, Max: 28}).Width(140)
+			})
+			controlRow(c, t, "密度", func() {
+				forms.Slider(c.Key("vfx-sh-d"), "", &a.vfxShDens, forms.SliderProps{Min: 0.2, Max: 1.0}).Width(140)
+			})
+		})
+
+	case "vfx-filter":
+		modeIdx := int(a.vfxFilMode)
+		a.variantBlockBind(c, t, "vfx-fil", "FILTER · 子树后处理滤镜", `vfx.Filter(c, fn, vfx.FilterProps{Mode: vfx.StylizeBayer, CellSize: 1.5, Strength: 1, Levels: 4, Saturation: 0, Contrast: 1.2, DarkColor: pal.Text, LightColor: pal.Surface})`, func() {
+			vfx.Filter(c, func() {
+				data.Card(c, func() {
+					ui.Row(c).FillWidth().Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						vfx.Gradient(c, nil, vfx.GradientProps{Mode: vfx.GradientLinearRight, ColorA: pal.Accent, ColorB: pal.Surface, Levels: 16}).Size(120, 44).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+						ui.Column(c).Grow(1).Gap(t.Space(1)).Children(func() {
+							ui.Text(c, "实时后处理子树").FontSize(14).Bold().TextColor(pal.Text)
+							ui.Text(c, "包裹任意卡片、按钮、渐变与文字，统一转换为墨水屏/网点质感。").FontSize(12).TextColor(pal.TextMuted)
+						})
+						actions.Button(c.Key("vfx-fil-btn"), "操作", actions.ButtonProps{Variant: actions.Primary})
+					})
+				}, data.CardProps{IndexLabel: "FILTERED SUBTREE"})
+			}, vfx.FilterProps{
+				Mode:       a.vfxFilMode,
+				CellSize:   a.vfxFilCell,
+				Strength:   0.78,
+				Levels:     4,
+				Saturation: a.vfxFilSat,
+				Contrast:   1.18,
+				DarkColor:  pal.Text,
+				LightColor: pal.Surface,
+			}).FillWidth()
+		}, func() {
+			controlRow(c, t, "模式", func() {
+				if navigation.Segmented(c.Key("vfx-fil-mode"), &modeIdx, []string{"原图", "Bayer", "半调", "圆点"}).Changed() {
+					a.vfxFilMode = vfx.StylizeMode(modeIdx)
+				}
+			})
+			controlRow(c, t, "饱和度", func() {
+				forms.Slider(c.Key("vfx-fil-sat"), "", &a.vfxFilSat, forms.SliderProps{Min: 0, Max: 1.5}).Width(140)
+			})
+			controlRow(c, t, "像素", func() {
+				forms.Slider(c.Key("vfx-fil-cell"), "", &a.vfxFilCell, forms.SliderProps{Min: 1.0, Max: 3.5}).Width(140)
+			})
 		})
 
 	case "toast":

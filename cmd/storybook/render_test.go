@@ -90,10 +90,26 @@ func TestStorybookRenders(t *testing.T) {
 	saveShot(t, dir, "sb-v18-menu-open-light.png", tt)
 
 	// Surface page (light & dark, verifying global grain switch inside Surface component).
-	app.active = len(stories) - 1 // surface
+	app.dark = false
+	app.active = len(stories) - 5 // surface
 	tt.Frame()
 	saveShot(t, dir, "sb-v19-surface-light.png", tt)
 	app.dark = true
 	tt.Frame()
 	saveShot(t, dir, "sb-v19-surface-dark.png", tt)
+
+	// VFX pages (light mode visual verification).
+	app.dark = false
+	app.active = len(stories) - 4 // vfx-texture
+	tt.Frame()
+	saveShot(t, dir, "sb-v20-vfx-texture.png", tt)
+	app.active = len(stories) - 3 // vfx-gradient
+	tt.Frame()
+	saveShot(t, dir, "sb-v20-vfx-gradient.png", tt)
+	app.active = len(stories) - 2 // vfx-shadow
+	tt.Frame()
+	saveShot(t, dir, "sb-v20-vfx-shadow.png", tt)
+	app.active = len(stories) - 1 // vfx-filter
+	tt.Frame()
+	saveShot(t, dir, "sb-v20-vfx-filter.png", tt)
 }
