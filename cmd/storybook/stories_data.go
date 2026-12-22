@@ -642,6 +642,7 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 				})
 			},
 		},
+		tagGroupStory(),
 	}, emptyStateStories()...)
 }
 
