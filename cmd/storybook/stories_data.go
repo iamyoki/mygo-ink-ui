@@ -121,6 +121,11 @@ func dataStories() []storyModule {
 	accOpenB := false
 	accBorderless := false
 
+	avatarName := "Ada Lovelace"
+	avatarSeed := "ada-lovelace"
+	avatarStyle := data.DefaultDiceBearStyle
+	avatarSize := float32(40)
+
 	cardCode := func() string {
 		fields := []string{}
 		if cardVariant != data.CardFlat {
@@ -192,6 +197,20 @@ func dataStories() []storyModule {
 		}
 		fields = append(fields, "OnAction: func() { clicks++ }")
 		return snippetCall("data.DisplayBanner(c, \""+bannerTitle+"\"", "data.DisplayBannerProps", fields...)
+	}
+
+	avatarCode := func() string {
+		fields := []string{}
+		if avatarSeed != "" {
+			fields = append(fields, snippetField("Seed", snippetQuote(avatarSeed)))
+		}
+		if avatarStyle != data.DefaultDiceBearStyle {
+			fields = append(fields, snippetField("DiceBearStyle", snippetQuote(avatarStyle)))
+		}
+		if int(avatarSize+0.5) != data.DefaultAvatarSize {
+			fields = append(fields, snippetField("Size", fmt.Sprintf("%d", int(avatarSize+0.5))))
+		}
+		return snippetCall("data.Avatar(c, "+snippetQuote(avatarName), "data.AvatarProps", fields...)
 	}
 
 	return append([]storyModule{
@@ -642,7 +661,78 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 				})
 			},
 		},
+		{
+			ID:       "avatar",
+			Category: "DATA",
+			Name:     "Avatar",
+			Pkg:      "ink/data",
+			Summary:  "0px 方形头像：Image > DiceBear seed 生成 > 首字母回退，异步加载并按 URL 缓存（预览使用本地离线 mock endpoint）。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				base := avatarStoryBaseURL()
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "avatar-usage", avatarCode, func() {
+					avatarName = "Ada Lovelace"
+					avatarSeed = "ada-lovelace"
+					avatarStyle = data.DefaultDiceBearStyle
+					avatarSize = 40
+				}, func() {
+					controlRow(c, t, "姓名 Name", func() {
+						forms.Input(c, &avatarName, forms.InputProps{Placeholder: "Ada Lovelace"})
+					})
+					controlRow(c, t, "种子 Seed（留空回退首字母）", func() {
+						forms.Input(c, &avatarSeed, forms.InputProps{Placeholder: "留空使用首字母"})
+					})
+					controlRow(c, t, "风格 DiceBearStyle", func() {
+						choiceButtons(c, "av-style", []choiceItem{
+							{"Lorelei", avatarStyle == "lorelei", func() { avatarStyle = "lorelei" }},
+							{"Bottts", avatarStyle == "bottts", func() { avatarStyle = "bottts" }},
+							{"Thumbs", avatarStyle == "thumbs", func() { avatarStyle = "thumbs" }},
+						})
+					})
+					controlRow(c, t, "尺寸 Size", func() {
+						forms.Slider(c, "av-size", &avatarSize, forms.SliderProps{Min: 24, Max: 72, ValueText: fmt.Sprintf("%dpx", int(avatarSize+0.5))})
+					})
+				}, func() {
+					data.Avatar(c, avatarName, data.AvatarProps{
+						Seed:            avatarSeed,
+						DiceBearStyle:   avatarStyle,
+						DiceBearBaseURL: base,
+						Size:            int(avatarSize + 0.5),
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				seedAvatar := func(name, seed string, size int) {
+					data.Avatar(c, name, data.AvatarProps{
+						Seed:            seed,
+						DiceBearBaseURL: base,
+						Size:            size,
+					})
+				}
+				host.matrixCard(c, t, "avatar-matrix", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Size: 40})
+data.Avatar(c, "Ada", data.AvatarProps{Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 40})
+data.Avatar(c, "Grace Hopper", data.AvatarProps{Seed: "grace", Size: 40})`, 4, []matrixCell{
+					{"Initials · 首字母", func() { data.Avatar(c, "Ada Lovelace", data.AvatarProps{Size: 40}) }},
+					{"Single · 单词", func() { data.Avatar(c, "Ada", data.AvatarProps{Size: 40}) }},
+					{"Seed · ada", func() { seedAvatar("Ada Lovelace", "ada", 40) }},
+					{"Seed · grace", func() { seedAvatar("Grace Hopper", "grace", 40) }},
+				})
+
+				host.exampleCard(c, t, "avatar-sizes", "AVATAR · 多尺寸", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 24})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 32})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 56})`, func() {
+					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						for _, size := range []int{24, 32, 40, 56} {
+							seedAvatar("Ada Lovelace", "ada", size)
+						}
+					})
+				})
+			},
+		},
 		tagGroupStory(),
+		listboxStory(),
 	}, append(emptyStateStories(), tableStory())...)
 }
 

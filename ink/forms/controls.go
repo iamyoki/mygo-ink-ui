@@ -21,15 +21,22 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 		p = props[0]
 	}
 	t := theme.Resolve(c, p.Tokens)
+	return checkboxControl(c, t, label, checked, p.Disabled, StateDefault)
+}
+
+// checkboxControl builds the shared Checkbox visual and keyboard behavior. The
+// validation state flows from Form Frame so grouped checkboxes can render
+// Warning/Error borders without changing the standalone Checkbox API.
+func checkboxControl(c *ui.Context, t theme.Tokens, label string, checked *bool, disabled bool, state ValidationState) ui.Element {
 	pal := t.Palette
 	m := t.Metrics
 
-	fc := resolveFieldChrome(t, p.Disabled, StateDefault, false)
+	fc := resolveFieldChrome(t, disabled, state, false)
 	el := ui.ButtonBase(c).
 		Role(ui.RoleCheckBox).
 		Label(label).
 		Checked(*checked).
-		Disabled(p.Disabled).
+		Disabled(disabled).
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
 		AlignSelf(ui.Start).
@@ -37,17 +44,17 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 		FocusRingColor(pal.Accent).
 		FocusRingOffset(3)
 
-	if !p.Disabled && el.Clicked() {
+	if !disabled && el.Clicked() {
 		*checked = !*checked
 		el.Checked(*checked)
 	}
 
 	el.Children(func() {
 		ui.Box(c).Size(18, 18).Draw(func(painter *ui.Painter, r ui.Rect) {
-			hov := el.Hovered() && !p.Disabled
+			hov := el.Hovered() && !disabled
 			isOn := *checked
 			switch {
-			case p.Disabled:
+			case disabled:
 				painter.Fill(r, pal.SurfaceSunken, 0)
 				painter.Stroke(r, pal.Divider, 0, m.BorderDefault)
 			case isOn:
@@ -56,7 +63,11 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 					bg = pal.AccentHover
 				}
 				painter.Fill(r, bg, 0)
-				painter.Stroke(r, pal.Border, 0, m.BorderDefault)
+				sc := pal.Border
+				if state != StateDefault {
+					sc = fc.Border
+				}
+				painter.Stroke(r, sc, 0, m.BorderDefault)
 				painter.Icon(lucide.Check(), ui.Rect{X: r.X + 2.5, Y: r.Y + 2.5, W: r.W - 5, H: r.H - 5}, pal.AccentText)
 			default:
 				bg := pal.Surface
@@ -64,11 +75,7 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 					bg = pal.SurfaceHover
 				}
 				painter.Fill(r, bg, 0)
-				sc := pal.Border
-				if pal.Dark {
-					sc = pal.BorderSubtle
-				}
-				painter.Stroke(r, sc, 0, m.BorderDefault)
+				painter.Stroke(r, fc.Border, 0, m.BorderDefault)
 			}
 		})
 		if label != "" {
