@@ -72,6 +72,53 @@ func TestFilterZeroValueIsNoOpAndDesaturateWorks(t *testing.T) {
 	}
 }
 
+func TestImageThresholdSuppressesLowToneBackground(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			v := uint8(70)
+			if x >= 32 {
+				v = 255
+			}
+			img.SetNRGBA(x, y, color.NRGBA{R: v, G: v, B: v, A: 255})
+		}
+	}
+	bmp := ui.NewBitmap(img)
+	ink := ui.RGB(240, 240, 240)
+	paper := ui.RGB(10, 10, 10)
+	tt := ui.NewTester(func(c *ui.Context) {
+		Image(c, bmp, ImageProps{
+			Mode: StylizeHalftone, HalftoneStyle: HalftoneLattice, CellSize: 2,
+			Strength: 1, Levels: 4, Saturation: 0, Contrast: 1, Threshold: 0.5,
+			PaperColor: paper, InkColor: ink,
+		}).Size(64, 64)
+	}, 64, 64)
+	tt.Frame()
+	out := tt.Image()
+	var leftBright, rightBright int
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			if x >= 28 && x <= 36 {
+				continue
+			}
+			r, _, _, _ := out.RGBAAt(x, y).RGBA()
+			if r>>8 > 60 {
+				if x < 28 {
+					leftBright++
+				} else {
+					rightBright++
+				}
+			}
+		}
+	}
+	if leftBright != 0 {
+		t.Fatalf("Threshold 0.5 should suppress low-tone background dots, got %d bright pixels", leftBright)
+	}
+	if rightBright == 0 {
+		t.Fatal("Threshold should keep bright subject dots")
+	}
+}
+
 func TestImageZeroStrengthDefaultsToFullStylize(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 16))
 	for y := 0; y < 16; y++ {
@@ -94,6 +141,83 @@ func TestImageZeroStrengthDefaultsToFullStylize(t *testing.T) {
 	}
 	if diff > 10 {
 		t.Fatalf("expected Strength omitted to default to 1.0 and stylize image, got %+v", px)
+	}
+}
+
+func TestAngleZeroIsOrthogonal(t *testing.T) {
+	_, _, _, rad := normalizeStylizeParams(1.5, 4, 1, 0)
+	if rad != 0 {
+		t.Fatalf("AngleDeg 0 should stay orthogonal, got rad=%v", rad)
+	}
+}
+
+func TestTextureDotFieldCoversFullArea(t *testing.T) {
+	ink := ui.RGB(10, 10, 10)
+	paper := ui.RGB(255, 255, 255)
+	countDark := func(density, seed float32) (top, bottom int) {
+		tt := ui.NewTester(func(c *ui.Context) {
+			Texture(c, nil, TextureProps{
+				Variant: TextureDotField, Color: ink, Density: density, CellSize: 2, Seed: seed, Background: paper,
+			}).Size(80, 80)
+		}, 80, 80)
+		tt.Frame()
+		img := tt.Image()
+		for y := 0; y < 80; y++ {
+			for x := 0; x < 80; x++ {
+				r, _, _, _ := img.RGBAAt(x, y).RGBA()
+				if r>>8 < 160 {
+					if y < 26 {
+						top++
+					} else if y >= 54 {
+						bottom++
+					}
+				}
+			}
+		}
+		return top, bottom
+	}
+	top, bottom := countDark(0.35, 7)
+	if top == 0 || bottom == 0 {
+		t.Fatalf("DotField must scatter dots across the whole area, got top=%d bottom=%d", top, bottom)
+	}
+	sparseTop, _ := countDark(0.08, 7)
+	if sparseTop >= top {
+		t.Fatalf("lower Density should scatter fewer dots: dense=%d sparse=%d", top, sparseTop)
+	}
+}
+
+func TestShadowBayerCastsAroundSidesAndBlurExtends(t *testing.T) {
+	ink := ui.RGBA(0, 0, 0, 0.9)
+	darkAt := func(props ShadowProps) int {
+		tt := ui.NewTester(func(c *ui.Context) {
+			ui.Column(c).Fill().Padding(40).Background(ui.RGB(255, 255, 255)).Children(func() {
+				Shadow(c, nil, props).Size(80, 40)
+			})
+		}, 180, 160)
+		tt.Frame()
+		img := tt.Image()
+		sum := 0
+		for y := 50; y < 70; y++ {
+			for x := 26; x < 38; x++ {
+				r, _, _, _ := img.RGBAAt(x, y).RGBA()
+				sum += 255 - int(r>>8)
+			}
+		}
+		return sum
+	}
+	base := ShadowProps{
+		Variant: ShadowBayer, OffsetY: 8, Density: 0.9, CellSize: 1.2,
+		Color: ink, Fill: ui.RGB(255, 255, 255),
+	}
+	base.Blur = 12
+	side := darkAt(base)
+	if side == 0 {
+		t.Fatal("ShadowBayer should cast visible shadow left/right of the card")
+	}
+	base.Blur = 3
+	tight := darkAt(base)
+	if side <= tight {
+		t.Fatalf("larger Blur should extend the shadow further: blur12=%d blur3=%d", side, tight)
 	}
 }
 

@@ -36,7 +36,7 @@ func DrawElevationShadow(p *ui.Painter, cardRect ui.Rect, elev theme.Elevation, 
 	vfx.DrawShadow(p, cardRect, vfx.ShadowOptions{
 		Variant:    vfx.ShadowHalftone,
 		OffsetY:    dy,
-		Spread:     spread,
+		Blur:       spread,
 		CellSize:   t.Metrics.ShadowCellSize,
 		Density:    density,
 		Color:      col,

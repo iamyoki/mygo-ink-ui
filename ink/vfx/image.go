@@ -22,7 +22,8 @@ type StylizeOptions struct {
 	Levels        float32 // 2..16 color levels
 	Saturation    float32 // 0..1.6 (0 = monochrome B&W)
 	Contrast      float32 // 0.6..1.8
-	AngleDeg      float32 // Screen angle for StylizeHalftone (default 10°)
+	Threshold     float32 // 0..0.9 coverage cutoff; suppresses low-tone background noise
+	AngleDeg      float32 // Screen angle for StylizeHalftone (0 = orthogonal grid)
 	HalftoneStyle HalftoneStyle
 	Jitter        float32 // Halftone lattice randomness (0..0.85)
 	Seed          float32 // Deterministic seed for halftone jitter / stipple
@@ -38,6 +39,7 @@ var Strength float
 var Levels float
 var Saturation float
 var Contrast float
+var Threshold float
 var AngleRad float
 var HalftoneStyle float
 var Jitter float
@@ -156,6 +158,7 @@ var (
 	uStLevels     = stylizeShader.Uniform("Levels")
 	uStSat        = stylizeShader.Uniform("Saturation")
 	uStContrast   = stylizeShader.Uniform("Contrast")
+	uStThreshold  = stylizeShader.Uniform("Threshold")
 	uStAngle      = stylizeShader.Uniform("AngleRad")
 	uStStyle      = stylizeShader.Uniform("HalftoneStyle")
 	uStJitter     = stylizeShader.Uniform("Jitter")
@@ -178,6 +181,13 @@ func DrawStylizedImage(p *ui.Painter, r ui.Rect, img *ui.Bitmap, opts StylizeOpt
 		return
 	}
 	cell, levels, contrast, rad := normalizeStylizeParams(opts.CellSize, opts.Levels, opts.Contrast, opts.AngleDeg)
+	threshold := opts.Threshold
+	if threshold < 0 {
+		threshold = 0
+	}
+	if threshold > 0.92 {
+		threshold = 0.92
+	}
 	v := stylizeShader.NewValues().
 		Float(uStCell, cell).
 		Float(uStMode, float32(opts.Mode)).
@@ -185,6 +195,7 @@ func DrawStylizedImage(p *ui.Painter, r ui.Rect, img *ui.Bitmap, opts StylizeOpt
 		Float(uStLevels, levels).
 		Float(uStSat, opts.Saturation).
 		Float(uStContrast, contrast).
+		Float(uStThreshold, threshold).
 		Float(uStAngle, rad).
 		Float(uStStyle, float32(opts.HalftoneStyle)).
 		Float(uStJitter, opts.Jitter).

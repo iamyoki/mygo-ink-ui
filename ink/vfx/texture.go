@@ -201,31 +201,22 @@ func Fragment(dst vec4, pos vec2) vec4 {
 
 	if Shape < 2.5 {
 		cell := max(CellSize, 1.0)
+		d := clamp(Density, 0.0, 1.0)
+		if d <= 0.004 {
+			return vec4(0.0)
+		}
 		gid := floor(pos / cell)
-		local := fract(pos / cell)
-		uv := clamp((gid*cell + vec2(cell*0.5))/sz, vec2(0.0), vec2(1.0))
-		th := bayer4(gid.x, gid.y)
-		scale := 1.0 / max(cell*28.0, 44.0)
-		n := fbm((gid*cell)*scale + vec2(Seed, Seed*0.55))
-		bandFade := smoothstep(0.46, 0.98, uv.y)
-		sideFade := 1.0 - smoothstep(0.32, 0.50, abs(uv.x-0.5))*0.35
-		cov := clamp((n*bandFade*sideFade-0.28)*1.05, 0.0, 0.56)
-		if cov <= 0.025 {
+		r1 := hash21(gid + vec2(Seed*1.31 + 3.7, Seed*0.73 + 9.2))
+		if r1 > d {
 			return vec4(0.0)
 		}
-		if cov < th*0.95 {
-			if cov > 0.06 && abs(local.x-0.5) < 0.13 && abs(local.y-0.5) < 0.13 {
-				a := Ink.a * 0.30
-				return vec4(Ink.rgb*a, a)
-			}
-			return vec4(0.0)
-		}
-		half := mix(0.16, 0.30, clamp(cov*1.4, 0.0, 1.0))
-		if abs(local.x-0.5) <= half && abs(local.y-0.5) <= half {
-			a := Ink.a * mix(0.28, 0.62, cov*1.4)
-			return vec4(Ink.rgb*a, a)
-		}
-		return vec4(0.0)
+		r2 := hash21(gid + vec2(Seed*0.57 + 17.3, Seed*1.91 + 5.1))
+		r3 := hash21(gid + vec2(Seed*1.73 + 41.9, Seed*0.39 + 23.4))
+		center := (gid + vec2(0.5) + (vec2(r2, r3) - vec2(0.5)) * 0.55) * cell
+		rad := cell * mix(0.10, 0.32, r1 / max(d, 0.001))
+		mask := dotMask(length(pos - center), rad, aa)
+		a := Ink.a * mask
+		return vec4(Ink.rgb*a, a)
 	}
 
 	cell := max(CellSize, 1.0)
@@ -425,9 +416,10 @@ func DrawFusedHalftone(p *ui.Painter, r ui.Rect, opts FusedOptions) {
 	})
 }
 
-// DrawDotField paints an optional, airy noise-modulated square-pixel backdrop inside r.
-func DrawDotField(p *ui.Painter, r ui.Rect, cellSize, seed float32, ink ui.Color) {
-	if r.W <= 0 || r.H <= 0 || ink.A == 0 {
+// DrawDotField paints a deterministic whole-area field of sparse random round dots.
+// density (0..1) controls how many grid cells carry a dot; seed varies the scatter.
+func DrawDotField(p *ui.Painter, r ui.Rect, cellSize, density, seed float32, ink ui.Color) {
+	if r.W <= 0 || r.H <= 0 || density <= 0 || ink.A == 0 {
 		return
 	}
 	if cellSize <= 0 {
@@ -435,6 +427,7 @@ func DrawDotField(p *ui.Painter, r ui.Rect, cellSize, seed float32, ink ui.Color
 	}
 	drawScreen(p, r, 2, shader.Options{}, func(v *shader.Values) {
 		v.Float(uScCell, cellSize).
+			Float(uScDensity, density).
 			Float(uScMode, 0).
 			Color(uScInk, ink).
 			Float(uScSeed, seed)

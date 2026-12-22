@@ -13,6 +13,7 @@ var Strength float
 var Levels float
 var Saturation float
 var Contrast float
+var Threshold float
 var AngleRad float
 var HalftoneStyle float
 var Jitter float
@@ -55,6 +56,7 @@ var (
 	uFlLevels    = filterShader.Uniform("Levels")
 	uFlSat       = filterShader.Uniform("Saturation")
 	uFlContrast  = filterShader.Uniform("Contrast")
+	uFlThreshold = filterShader.Uniform("Threshold")
 	uFlAngle     = filterShader.Uniform("AngleRad")
 	uFlStyle     = filterShader.Uniform("HalftoneStyle")
 	uFlJitter    = filterShader.Uniform("Jitter")
@@ -75,7 +77,8 @@ type FilterOptions struct {
 	Saturation    float32 // 0 defaults to 1.0; use Desaturate for monochrome
 	Desaturate    bool    // Explicit monochrome B&W conversion
 	Contrast      float32 // 0 defaults to 1.0
-	AngleDeg      float32
+	Threshold     float32 // 0..0.9 coverage cutoff; suppresses low-tone background noise
+	AngleDeg      float32 // Screen angle (0 = orthogonal grid)
 	HalftoneStyle HalftoneStyle
 	Jitter        float32 // Halftone lattice randomness (0..0.85)
 	Seed          float32 // Deterministic seed for halftone jitter / stipple
@@ -86,6 +89,13 @@ type FilterOptions struct {
 // NewFilterEffect builds a reusable MyGo ui.Effect for Element.Effect(...).
 func NewFilterEffect(opts FilterOptions) ui.Effect {
 	cell, levels, contrast, rad := normalizeStylizeParams(opts.CellSize, opts.Levels, opts.Contrast, opts.AngleDeg)
+	threshold := opts.Threshold
+	if threshold < 0 {
+		threshold = 0
+	}
+	if threshold > 0.92 {
+		threshold = 0.92
+	}
 	sat := opts.Saturation
 	if opts.Desaturate {
 		sat = 0
@@ -99,6 +109,7 @@ func NewFilterEffect(opts FilterOptions) ui.Effect {
 		Float(uFlLevels, levels).
 		Float(uFlSat, sat).
 		Float(uFlContrast, contrast).
+		Float(uFlThreshold, threshold).
 		Float(uFlAngle, rad).
 		Float(uFlStyle, float32(opts.HalftoneStyle)).
 		Float(uFlJitter, opts.Jitter).

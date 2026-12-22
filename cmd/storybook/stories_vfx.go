@@ -184,6 +184,7 @@ func vfxStories() []storyModule {
 	posterStr := float32(1.0)
 	posterSat := float32(0.0)
 	posterCon := float32(1.35)
+	posterThreshold := float32(0)
 	posterAngle := float32(10)
 	posterJitter := float32(0.12)
 	posterSeed := float32(7)
@@ -220,7 +221,8 @@ func vfxStories() []storyModule {
 	shVariant := vfx.ShadowHalftone
 	shColor := "ShadowSM"
 	shOffsetY := float32(6)
-	shSpread := float32(14)
+	shSpread := float32(0)
+	shBlur := float32(12)
 	shDensity := float32(0.85)
 	shCell := float32(0.85)
 	shOpacity := float32(1)
@@ -240,7 +242,16 @@ func vfxStories() []storyModule {
 	filSeed := float32(7)
 
 	posterColors := func(pal theme.Palette) (ui.Color, ui.Color) {
+		if pal.Dark {
+			return pal.SurfaceSunken, pal.Text
+		}
 		return pal.Inverse, pal.InverseText
+	}
+	posterColorExprs := func(pal theme.Palette) (string, string) {
+		if pal.Dark {
+			return "pal.SurfaceSunken", "pal.Text"
+		}
+		return "pal.Inverse", "pal.InverseText"
 	}
 
 	posterProps := func(pal theme.Palette) vfx.ImageProps {
@@ -252,6 +263,7 @@ func vfxStories() []storyModule {
 			Levels:     posterLevels,
 			Saturation: posterSat,
 			Contrast:   posterCon,
+			Threshold:  posterThreshold,
 			AngleDeg:   posterAngle,
 			Jitter:     posterJitter,
 			Seed:       posterSeed,
@@ -263,7 +275,8 @@ func vfxStories() []storyModule {
 		}
 		return p
 	}
-	posterCode := func() string {
+	posterCode := func(pal theme.Palette) string {
+		paperExpr, inkExpr := posterColorExprs(pal)
 		fields := []string{
 			snippetField("Mode", stylizeModeName(posterMode)),
 		}
@@ -282,6 +295,9 @@ func vfxStories() []storyModule {
 		if posterCon != 1 {
 			fields = append(fields, snippetField("Contrast", snippetFloat(posterCon)))
 		}
+		if posterThreshold != 0 {
+			fields = append(fields, snippetField("Threshold", snippetFloat(posterThreshold)))
+		}
 		if posterMode == vfx.StylizeHalftone {
 			if posterStyle != vfx.HalftoneLattice {
 				fields = append(fields, snippetField("HalftoneStyle", halftoneStyleName(posterStyle)))
@@ -296,7 +312,7 @@ func vfxStories() []storyModule {
 				fields = append(fields, snippetField("Seed", snippetFloat(posterSeed)))
 			}
 		}
-		fields = append(fields, "PaperColor: pal.Inverse", "InkColor: pal.InverseText")
+		fields = append(fields, snippetField("PaperColor", paperExpr), snippetField("InkColor", inkExpr))
 		return snippetCall("vfx.Image(c, bmp", "vfx.ImageProps", fields...)
 	}
 
@@ -379,6 +395,9 @@ func vfxStories() []storyModule {
 				fields = append(fields, snippetField("GrainAmount", snippetFloat(texGrain)))
 			}
 		case vfx.TextureDotField:
+			if texDensity != 0.24 {
+				fields = append(fields, snippetField("Density", snippetFloat(texDensity)))
+			}
 			if !isDefaultCell(texCell) {
 				fields = append(fields, snippetField("CellSize", snippetFloat(texCell)))
 			}
@@ -466,6 +485,7 @@ func vfxStories() []storyModule {
 			Variant:     shVariant,
 			OffsetY:     shOffsetY,
 			Spread:      shSpread,
+			Blur:        shBlur,
 			CellSize:    shCell,
 			Density:     shDensity,
 			Color:       col,
@@ -482,10 +502,17 @@ func vfxStories() []storyModule {
 		fields := []string{
 			snippetField("Variant", shadowVariantName(shVariant)),
 			snippetField("OffsetY", snippetFloat(shOffsetY)),
-			snippetField("Spread", snippetFloat(shSpread)),
+		}
+		if shBlur != 12 {
+			fields = append(fields, snippetField("Blur", snippetFloat(shBlur)))
+		}
+		if shSpread != 0 {
+			fields = append(fields, snippetField("Spread", snippetFloat(shSpread)))
+		}
+		fields = append(fields,
 			snippetField("Density", snippetFloat(shDensity)),
 			snippetField("Color", colExpr),
-		}
+		)
 		if shCell != 0.85 {
 			fields = append(fields, snippetField("CellSize", snippetFloat(shCell)))
 		}
@@ -557,16 +584,18 @@ func vfxStories() []storyModule {
 
 	return []storyModule{
 		{
-			ID:       "poster",
+			ID:       "vfx-image",
 			Category: "VFX",
-			Name:     "Poster",
+			Name:     "Image",
 			Pkg:      "ink/vfx",
 			Summary:  "通过 vfx.Image 对任意 *ui.Bitmap 做实时印刷风格化：原图 / Bayer 抖动 / 半调（网点 / 融合 / 星点）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				bmp := getSamplePortraitBitmap()
+				imagePaper, imageInk := posterColors(pal)
+				paperExpr, inkExpr := posterColorExprs(pal)
 				sectionTitle(c, t, "Usage")
-				host.usageCard(c, t, "poster-usage", posterCode, func() {
+				host.usageCard(c, t, "poster-usage", func() string { return posterCode(pal) }, func() {
 					posterMode = vfx.StylizeHalftone
 					posterStyle = vfx.HalftoneLattice
 					posterCell = 1.5
@@ -574,6 +603,7 @@ func vfxStories() []storyModule {
 					posterStr = 1.0
 					posterSat = 0.0
 					posterCon = 1.35
+					posterThreshold = 0
 					posterAngle = 10
 					posterJitter = 0.12
 					posterSeed = 7
@@ -609,6 +639,9 @@ func vfxStories() []storyModule {
 					controlRow(c, t, "对比度", func() {
 						forms.Slider(c, "poster-con", &posterCon, forms.SliderProps{Min: 0.6, Max: 1.8, ValueText: snippetFloat(posterCon)})
 					})
+					controlRow(c, t, "阈值 Threshold", func() {
+						forms.Slider(c, "poster-th", &posterThreshold, forms.SliderProps{Min: 0, Max: 0.6, ValueText: snippetFloat(posterThreshold)})
+					})
 					if posterMode == vfx.StylizeHalftone {
 						controlRow(c, t, "网角", func() {
 							forms.Slider(c, "poster-ang", &posterAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(posterAngle) + "°"})
@@ -621,7 +654,7 @@ func vfxStories() []storyModule {
 						})
 					}
 				}, func() {
-					vfx.Image(c, bmp, posterProps(pal)).Size(240, 280).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+					vfx.Image(c, bmp, posterProps(pal)).Size(280, 480).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
 				sectionTitle(c, t, "Examples")
@@ -630,64 +663,153 @@ func vfxStories() []storyModule {
 					label string
 					props vfx.ImageProps
 				}{
-					{"原图", vfx.ImageProps{Mode: vfx.StylizeOriginal, Levels: 6, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
-					{"Bayer", vfx.ImageProps{Mode: vfx.StylizeBayer, CellSize: 1.5, Levels: 6, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
-					{"Halftone · Lattice", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneLattice, AngleDeg: 45, Levels: 6, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
-					{"Halftone · Fused", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneFused, AngleDeg: 10, Levels: 6, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
-					{"Halftone · Stipple", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneStipple, Jitter: 0.82, Seed: 7, Levels: 6, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
-					{"Halftone · Jitter", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneLattice, Jitter: 0.55, Seed: 3, Levels: 5, Contrast: 1.35, PaperColor: pal.Inverse, InkColor: pal.InverseText}},
+					{"原图", vfx.ImageProps{Mode: vfx.StylizeOriginal, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
+					{"Bayer", vfx.ImageProps{Mode: vfx.StylizeBayer, CellSize: 1.5, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
+					{"Halftone · Lattice", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneLattice, AngleDeg: 45, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
+					{"Halftone · Fused", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneFused, AngleDeg: 10, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
+					{"Halftone · Stipple", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneStipple, CellSize: 1.8, AngleDeg: 10, Jitter: 0.82, Seed: 7, Levels: 5, Contrast: 1.6, PaperColor: imagePaper, InkColor: imageInk}},
+					{"Halftone · Jitter", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneLattice, AngleDeg: 10, Jitter: 0.55, Seed: 3, Levels: 5, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
 				} {
 					pr := preset
 					matrixCells = append(matrixCells, matrixCell{
 						Label: pr.label,
 						Preview: func() {
-							vfx.Image(c, bmp, pr.props).Size(120, 140).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+							vfx.Image(c, bmp, pr.props).Size(140, 240).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 						},
 					})
 				}
 				host.matrixCard(c, t, "poster-matrix", `// 同一 vfx.Image 引擎切换效果与半调样式
 // Mode: Original / Bayer / Halftone(HalftoneLattice / HalftoneFused / HalftoneStipple)`, 4, matrixCells)
 
-				host.exampleCard(c, t, "poster-stipple", "POSTER · 半调星点（噪点辉光）", `vfx.Image(c, bmp, vfx.ImageProps{
+				host.exampleCard(c, t, "poster-stipple", "POSTER · 半调星点（噪点辉光）", fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
 	Mode:          vfx.StylizeHalftone,
 	HalftoneStyle: vfx.HalftoneStipple,
+	CellSize:      1.8,
+	AngleDeg:      10,
 	Jitter:        0.82,
 	Seed:          7,
-	Levels:        6,
-	Contrast:      1.35,
-	PaperColor:    pal.Inverse,
-	InkColor:      pal.InverseText,
-})`, func() {
+	Levels:        5,
+	Contrast:      1.6,
+	PaperColor:    %s,
+	InkColor:      %s,
+})`, paperExpr, inkExpr), func() {
 					vfx.Image(c, bmp, vfx.ImageProps{
 						Mode:          vfx.StylizeHalftone,
 						HalftoneStyle: vfx.HalftoneStipple,
+						CellSize:      1.8,
+						AngleDeg:      10,
 						Jitter:        0.82,
 						Seed:          7,
-						Levels:        6,
-						Contrast:      1.35,
-						PaperColor:    pal.Inverse,
-						InkColor:      pal.InverseText,
-					}).Size(168, 196).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+						Levels:        5,
+						Contrast:      1.6,
+						PaperColor:    imagePaper,
+						InkColor:      imageInk,
+					}).Size(280, 480).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "poster-bayer", "POSTER · Bayer 三阶双色", `vfx.Image(c, bmp, vfx.ImageProps{
+				host.exampleCard(c, t, "poster-bayer", "POSTER · Bayer 三阶双色", fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
 	Mode:       vfx.StylizeBayer,
 	CellSize:   2.0,
 	Levels:     3,
 	Strength:   1.0,
 	Contrast:   1.5,
-	PaperColor: pal.Inverse,
-	InkColor:   pal.InverseText,
-})`, func() {
+	PaperColor: %s,
+	InkColor:   %s,
+})`, paperExpr, inkExpr), func() {
 					vfx.Image(c, bmp, vfx.ImageProps{
 						Mode:       vfx.StylizeBayer,
 						CellSize:   2.0,
 						Levels:     3,
 						Strength:   1.0,
 						Contrast:   1.5,
-						PaperColor: pal.Inverse,
-						InkColor:   pal.InverseText,
-					}).Size(168, 196).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+						PaperColor: imagePaper,
+						InkColor:   imageInk,
+					}).Size(280, 480).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+				})
+
+				host.exampleCard(c, t, "poster-dotmatrix", "POSTER · BOSS 半调点阵海报", `// 深色试样色仅用于 cmd/storybook 海报示例
+bondGround, bondSilver := ui.Hex("#111212"), ui.Hex("#E4E6E4")
+vfx.Texture(c, fn, vfx.TextureProps{
+	Variant:  vfx.TextureDotField,
+	Color:    bondSilver,
+	Density:  0.008,
+	CellSize: 4.2,
+	Seed:     7,
+})
+vfx.Image(c, bmp, vfx.ImageProps{
+	Mode:          vfx.StylizeHalftone,
+	HalftoneStyle: vfx.HalftoneLattice,
+	CellSize:      3.4,
+	Strength:      1.0,
+	Levels:        6,
+	Saturation:    0.0,
+	Contrast:      1.40,
+	Threshold:     0.20, // 压掉低亮度背景杂物，只保留主体高光轮廓
+	AngleDeg:      0, // 正交圆点网格
+	PaperColor:    bondGround,
+	InkColor:      bondSilver,
+}).Size(520, 520)`, func() {
+					bondGround := ui.Hex("#111212")            // guardrail:allow-color
+					bondSilver := ui.Hex("#E4E6E4")            // guardrail:allow-color
+					bondMuted := ui.Hex("#848886")             // guardrail:allow-color
+					bondSparse := ui.RGBA(228, 230, 228, 0.72) // guardrail:allow-color
+					bondBorder := ui.RGBA(132, 136, 134, 0.28) // guardrail:allow-color
+					small := func(s string, size float32, weight int, spacing float32, col ui.Color) {
+						ui.Text(c, s).Font(t.Typography.Mono).FontSize(size).FontWeight(weight).LetterSpacing(spacing).TextColor(col).SingleLine()
+					}
+					ui.Box(c).
+						Width(640).
+						Height(640).
+						Background(bondGround).
+						BorderWidth(1).
+						BorderColor(bondBorder).
+						Children(func() {
+							vfx.Image(c, bmp, vfx.ImageProps{
+								Mode:          vfx.StylizeHalftone,
+								HalftoneStyle: vfx.HalftoneLattice,
+								CellSize:      3.4,
+								Strength:      1.0,
+								Levels:        6,
+								Saturation:    0.0,
+								Contrast:      1.40,
+								Threshold:     0.20,
+								AngleDeg:      0,
+								PaperColor:    bondGround,
+								InkColor:      bondSilver,
+							}).Absolute().Left(60).Top(92).Width(520).Height(520)
+
+							// 全画面随机稀疏圆点，叠在肖像与底色之上。
+							vfx.Texture(c, nil, vfx.TextureProps{
+								Variant:  vfx.TextureDotField,
+								Color:    bondSparse,
+								Density:  0.008,
+								CellSize: 4.2,
+								Seed:     7,
+							}).Absolute().Left(0).Top(0).Right(0).Bottom(0)
+
+							ui.Column(c).Absolute().Left(26).Top(22).Gap(3).Children(func() {
+								small("BOSS", 40, 700, 4, bondSilver)
+								small("VARIANT · LOKI", 9.5, 500, 1.6, bondMuted)
+							})
+							ui.Column(c).Absolute().Right(24).Top(22).AlignItems(ui.End).Gap(2).Children(func() {
+								small("Nº 01", 12, 600, 0.8, bondSilver)
+								small("EYES ONLY", 8.5, 500, 0.6, bondMuted)
+								small("IDENTITY MATCH", 8.5, 500, 0.6, bondMuted)
+								small("DOT MATRIX 3.4px", 8.5, 500, 0.6, bondMuted)
+							})
+							ui.Column(c).Absolute().Left(26).Bottom(22).Gap(1).Children(func() {
+								small("OBSERVE", 8.5, 500, 0.6, bondMuted)
+								small("TRACK", 8.5, 500, 0.6, bondMuted)
+								small("PRUNE", 8.5, 500, 0.6, bondMuted)
+								ui.Box(c).Height(4)
+								small("TVA 26", 22, 600, 2.5, bondSilver)
+							})
+							ui.Column(c).Absolute().Right(24).Bottom(22).AlignItems(ui.End).Gap(2).Children(func() {
+								small("20", 14, 600, 0.6, bondSilver)
+								small("26", 14, 600, 0.6, bondSilver)
+								small("TIME VARIANCE AUTHORITY", 8.5, 500, 0.6, bondMuted)
+							})
+						})
 				})
 			},
 		},
@@ -795,6 +917,9 @@ func vfxStories() []storyModule {
 							forms.Slider(c, "tex-seed", &texSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(texSeed)})
 						})
 					case vfx.TextureDotField:
+						controlRow(c, t, "稀疏密度 Density", func() {
+							forms.Slider(c, "tex-dens", &texDensity, forms.SliderProps{Min: 0.005, Max: 0.6, ValueText: snippetFloat(texDensity)})
+						})
 						controlRow(c, t, "像素尺寸", func() {
 							forms.Slider(c, "tex-cell", &texCell, forms.SliderProps{Min: 1, Max: 5, ValueText: snippetFloat(texCell) + "px"})
 						})
@@ -823,7 +948,7 @@ func vfxStories() []storyModule {
 					{"Halftone", vfx.TextureProps{Variant: vfx.TextureHalftone, Color: pal.Text, Density: 0.30, Spacing: 3.2, AngleDeg: 45, Jitter: 0.05, Seed: 7, Background: pal.Surface}},
 					{"Fused", vfx.TextureProps{Variant: vfx.TextureFused, Color: pal.Text, Density: 0.46, Spacing: 3.2, AngleDeg: 10, Background: pal.Surface}},
 					{"Risograph", vfx.TextureProps{Variant: vfx.TextureRisograph, Color: pal.Accent, GrainAmount: 0.06, Background: pal.Surface}},
-					{"DotField", vfx.TextureProps{Variant: vfx.TextureDotField, Color: pal.Text, CellSize: 1.5, Seed: 7, Background: pal.Surface}},
+					{"DotField", vfx.TextureProps{Variant: vfx.TextureDotField, Color: pal.Text, Density: 0.24, CellSize: 1.5, Seed: 7, Background: pal.Surface}},
 					{"Surface", vfx.TextureProps{Variant: vfx.TextureSurface, Color: pal.Text, GrainAmount: 0.06, Background: pal.Surface}},
 				} {
 					pr := preset
@@ -851,9 +976,10 @@ func vfxStories() []storyModule {
 					}).FillWidth().Height(100).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "tex-dotfield", "DOTFIELD · 方块点阵底纹", `vfx.Texture(c, fn, vfx.TextureProps{
+				host.exampleCard(c, t, "tex-dotfield", "DOTFIELD · 随机稀疏点阵", `vfx.Texture(c, fn, vfx.TextureProps{
 	Variant:    vfx.TextureDotField,
 	Color:      pal.Text,
+	Density:    0.24,
 	CellSize:   1.5,
 	Seed:       7,
 	Background: pal.Surface,
@@ -861,6 +987,7 @@ func vfxStories() []storyModule {
 					vfx.Texture(c, nil, vfx.TextureProps{
 						Variant:    vfx.TextureDotField,
 						Color:      pal.Text,
+						Density:    0.24,
 						CellSize:   1.5,
 						Seed:       7,
 						Background: pal.Surface,
@@ -1047,7 +1174,8 @@ func vfxStories() []storyModule {
 					shVariant = vfx.ShadowHalftone
 					shColor = "ShadowSM"
 					shOffsetY = 6
-					shSpread = 14
+					shSpread = 0
+					shBlur = 12
 					shDensity = 0.85
 					shCell = 0.85
 					shOpacity = 1
@@ -1069,8 +1197,11 @@ func vfxStories() []storyModule {
 					controlRow(c, t, "垂直偏移 OffsetY", func() {
 						forms.Slider(c, "sh-oy", &shOffsetY, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(shOffsetY) + "px"})
 					})
+					controlRow(c, t, "模糊 Blur", func() {
+						forms.Slider(c, "sh-blur", &shBlur, forms.SliderProps{Min: 2, Max: 28, ValueText: snippetFloat(shBlur) + "px"})
+					})
 					controlRow(c, t, "扩散 Spread", func() {
-						forms.Slider(c, "sh-spr", &shSpread, forms.SliderProps{Min: 4, Max: 28, ValueText: snippetFloat(shSpread) + "px"})
+						forms.Slider(c, "sh-spr", &shSpread, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(shSpread) + "px"})
 					})
 					controlRow(c, t, "密度 Density", func() {
 						forms.Slider(c, "sh-dens", &shDensity, forms.SliderProps{Min: 0.2, Max: 1.0, ValueText: snippetFloat(shDensity)})
@@ -1112,7 +1243,8 @@ func vfxStories() []storyModule {
 					return vfx.ShadowProps{
 						Variant:     v,
 						OffsetY:     6,
-						Spread:      14,
+						Blur:        14,
+						Spread:      0,
 						CellSize:    0.85,
 						Density:     0.85,
 						Color:       pal.ShadowSM,
@@ -1130,7 +1262,7 @@ func vfxStories() []storyModule {
 				host.exampleCard(c, t, "sh-halftone", "SHADOW · Halftone 浮层柔影", `vfx.Shadow(c, fn, vfx.ShadowProps{
 	Variant:     vfx.ShadowHalftone,
 	OffsetY:     6,
-	Spread:      14,
+	Blur:        14,
 	Density:     0.85,
 	CellSize:    0.85,
 	Color:       pal.ShadowSM,
@@ -1146,7 +1278,7 @@ func vfxStories() []storyModule {
 					}, vfx.ShadowProps{
 						Variant:     vfx.ShadowHalftone,
 						OffsetY:     6,
-						Spread:      14,
+						Blur:        14,
 						Density:     0.85,
 						CellSize:    0.85,
 						Color:       pal.ShadowSM,
@@ -1159,7 +1291,7 @@ func vfxStories() []storyModule {
 				host.exampleCard(c, t, "sh-bayer", "SHADOW · Bayer 均匀点阵影", `vfx.Shadow(c, fn, vfx.ShadowProps{
 	Variant:     vfx.ShadowBayer,
 	OffsetY:     8,
-	Spread:      14,
+	Blur:        14,
 	Density:     0.72,
 	CellSize:    1.2,
 	Color:       pal.ShadowLG,
@@ -1170,13 +1302,13 @@ func vfxStories() []storyModule {
 })`, func() {
 					vfx.Shadow(c, func() {
 						ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).AlignItems(ui.Start).Children(func() {
-							ui.Text(c, "均匀点阵硬影").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-							ui.Text(c, "Bayer · 仅垂直位移").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+							ui.Text(c, "均匀点阵柔影").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, "Bayer · 四周 Blur 衰减").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 						})
 					}, vfx.ShadowProps{
 						Variant:     vfx.ShadowBayer,
 						OffsetY:     8,
-						Spread:      14,
+						Blur:        14,
 						Density:     0.72,
 						CellSize:    1.2,
 						Color:       pal.ShadowLG,

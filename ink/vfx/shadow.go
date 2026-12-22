@@ -22,7 +22,8 @@ const (
 type ShadowOptions struct {
 	Variant    ShadowVariant
 	OffsetY    float32
-	Spread     float32
+	Spread     float32 // Expands the cast silhouette outward on every side (CSS box-shadow spread)
+	Blur       float32 // Soft falloff width outside the silhouette (CSS box-shadow blur; default 12)
 	CellSize   float32 // Default 0.85 (sub-DIP crispness on HiDPI)
 	Density    float32 // Core threshold coverage (0..1)
 	Color      ui.Color
@@ -37,9 +38,9 @@ var Density float
 var Ink vec4
 var MicroInk vec4
 var Fade float
-var Spread float
-var ShadowInset vec2
-var ShadowCardSize vec2
+var Blur float
+var ShadowCenter vec2
+var ShadowHalf vec2
 ` + inkScreenPreamble + `
 func sdBox(p vec2, b vec2) float {
 	d := abs(p) - b
@@ -50,24 +51,22 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	cell := max(CellSize, 0.5)
 	gid := floor(pos / cell)
 	local := fract(pos / cell)
+	if Density <= 0.015 {
+		return vec4(0.0)
+	}
+	cellCenter := (gid + vec2(0.5)) * cell
+	dist := sdBox(cellCenter - ShadowCenter, ShadowHalf)
+	blur := max(Blur, 0.001)
+	t := clamp(dist / blur, 0.0, 1.0)
+	f := 1.0 - smoothstep(0.0, 1.0, t)
+	dens := Density * f * f
+	if dens <= 0.015 {
+		return vec4(0.0)
+	}
 	thBayer := bayer4(gid.x, gid.y)
-	thIGN := ign(gid)
-
 	if Fade > 0.5 {
-		center := ShadowInset + ShadowCardSize*0.5
-		cellCenter := (gid + vec2(0.5)) * cell
-		dist := sdBox(cellCenter-center, ShadowCardSize*0.5)
-		falloff := max(Spread, 2.0)
-		t := clamp(dist/falloff, 0.0, 1.0)
-		if t >= 0.995 {
-			return vec4(0.0)
-		}
-		f := 1.0 - smoothstep(0.0, 1.0, t)
-		dens := Density * f * f
-		if dens <= 0.015 {
-			return vec4(0.0)
-		}
-		ignMix := 1.0 - smoothstep(6.0, 22.0, falloff)
+		thIGN := ign(gid)
+		ignMix := 1.0 - smoothstep(6.0, 22.0, blur)
 		th := mix(thBayer, thIGN, ignMix*0.88)
 		if dens < th*0.90 {
 			if dens > 0.030 && MicroInk.a > 0.001 && abs(local.x-0.5) < 0.14 && abs(local.y-0.5) < 0.14 {
@@ -83,14 +82,10 @@ func Fragment(dst vec4, pos vec2) vec4 {
 		}
 		return vec4(0.0)
 	}
-
-	if Density <= 0.015 {
-		return vec4(0.0)
-	}
-	if Density > thBayer {
-		half := mix(0.18, 0.43, clamp(Density*1.05, 0.0, 1.0))
+	if dens > thBayer {
+		half := mix(0.18, 0.43, clamp(dens*1.05, 0.0, 1.0))
 		if abs(local.x-0.5) <= half && abs(local.y-0.5) <= half {
-			a := Ink.a
+			a := Ink.a * mix(0.58, 1.0, clamp(dens*1.22, 0.0, 1.0))
 			return vec4(Ink.rgb*a, a)
 		}
 	}
@@ -105,9 +100,9 @@ var (
 	uSInk        = shadowShader.Uniform("Ink")
 	uSMicroInk   = shadowShader.Uniform("MicroInk")
 	uSFade       = shadowShader.Uniform("Fade")
-	uSSpread     = shadowShader.Uniform("Spread")
-	uSInset      = shadowShader.Uniform("ShadowInset")
-	uSCardSize   = shadowShader.Uniform("ShadowCardSize")
+	uSBlur       = shadowShader.Uniform("Blur")
+	uSCenter     = shadowShader.Uniform("ShadowCenter")
+	uSHalf       = shadowShader.Uniform("ShadowHalf")
 )
 
 // DrawShadow renders a vertical cast shadow behind cardRect using the configured variant.
@@ -125,46 +120,43 @@ func DrawShadow(p *ui.Painter, cardRect ui.Rect, opts ShadowOptions) {
 	if cell <= 0 {
 		cell = DefaultShadowCellSize
 	}
-	if opts.Variant == ShadowBayer {
-		sh := ui.Rect{
-			X: cardRect.X,
-			Y: cardRect.Y + opts.OffsetY,
-			W: cardRect.W,
-			H: cardRect.H,
-		}
-		v := shadowShader.NewValues().
-			Float(uSCell, cell).
-			Float(uSDensity, opts.Density).
-			Color(uSInk, opts.Color).
-			Float(uSFade, 0)
-		shadowShader.Draw(p, sh, shader.Options{Values: v})
-		return
-	}
-
 	spread := opts.Spread
-	if spread <= 0 {
-		spread = 12
+	if spread < 0 {
+		spread = 0
 	}
-	pad := spread + cell*2 + 6
+	blur := opts.Blur
+	if blur <= 0 {
+		blur = 12
+	}
+	margin := cell*2 + 4
+	pad := spread + blur + margin
 	env := ui.Rect{
 		X: cardRect.X - pad,
 		Y: cardRect.Y + opts.OffsetY - pad,
 		W: cardRect.W + pad*2,
 		H: cardRect.H + pad*2,
 	}
-	micro := opts.MicroColor
-	if micro.A == 0 {
-		micro = opts.Color
-		micro.A = uint8(float32(micro.A) * 0.45)
+	cx := cardRect.X + cardRect.W*0.5
+	cy := cardRect.Y + cardRect.H*0.5 + opts.OffsetY
+	fade := float32(0)
+	if opts.Variant != ShadowBayer {
+		fade = 1
 	}
 	v := shadowShader.NewValues().
 		Float(uSCell, cell).
 		Float(uSDensity, opts.Density).
 		Color(uSInk, opts.Color).
-		Color(uSMicroInk, micro).
-		Float(uSFade, 1).
-		Float(uSSpread, spread).
-		Vec2(uSInset, pad, pad).
-		Vec2(uSCardSize, cardRect.W, cardRect.H)
+		Float(uSFade, fade).
+		Float(uSBlur, blur).
+		Vec2(uSCenter, cx-env.X, cy-env.Y).
+		Vec2(uSHalf, cardRect.W*0.5+spread, cardRect.H*0.5+spread)
+	if fade > 0.5 {
+		micro := opts.MicroColor
+		if micro.A == 0 {
+			micro = opts.Color
+			micro.A = uint8(float32(micro.A) * 0.45)
+		}
+		v.Color(uSMicroInk, micro)
+	}
 	shadowShader.Draw(p, env, shader.Options{Values: v})
 }

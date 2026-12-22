@@ -112,14 +112,16 @@ func screenDotMask(lat vec4, pos vec2, pitch float, coverage float, style float,
 	}
 	center := vec2(lat.y, lat.z)
 	if style < 0.5 {
-		return dotMask(lat.x, pitch*0.68*sqrt(cov), aa)
+		// Cap the lattice dot radius below half the pitch so even full-coverage
+		// highlights keep a clean dark gap between neighbouring circles.
+		return dotMask(lat.x, pitch*0.42*sqrt(cov), aa)
 	}
 	if style < 1.5 {
 		return dotMask(lat.x, pitch*0.70*sqrt(cov), aa)
 	}
 	n := vnoise(center / max(pitch, 1.0) * 1.6 + vec2(seed*2.3, seed*1.1))
-	presence := clamp((cov*1.35 + n*0.38 - lat.w*0.82) * 2.0, 0.0, 1.0)
-	r := pitch * (0.14 + 0.38*n) * sqrt(presence)
+	presence := clamp((cov*1.55 + n*0.34 - lat.w*0.42) * 2.0, 0.0, 1.0)
+	r := pitch * (0.16 + 0.36*n) * sqrt(presence)
 	return dotMask(length(pos - center), r, aa*1.25)
 }
 `
@@ -138,10 +140,12 @@ func inkCoverage(lum float) float {
 	paperLum := dot(PaperColor.rgb, vec3(0.299, 0.587, 0.114))
 	inkLum := dot(InkColor.rgb, vec3(0.299, 0.587, 0.114))
 	den := inkLum - paperLum
-	if abs(den) < 0.04 {
-		return clamp(1.0-lum, 0.0, 1.0)
+	cov := clamp(1.0-lum, 0.0, 1.0)
+	if abs(den) >= 0.04 {
+		cov = clamp((lum-paperLum)/den, 0.0, 1.0)
 	}
-	return clamp((lum-paperLum)/den, 0.0, 1.0)
+	th := clamp(Threshold, 0.0, 0.92)
+	return clamp((cov-th)/max(1.0-th, 0.001), 0.0, 1.0)
 }
 
 func stylizeCore(pos vec2, base vec3) vec3 {
@@ -207,8 +211,8 @@ func normalizeStylizeParams(cell, levels, contrast, angleDeg float32) (cellOut, 
 		contrastOut = 1.0
 	}
 	deg := angleDeg
-	if deg == 0 {
-		deg = 10
+	if deg < 0 {
+		deg = 0
 	}
 	rad = float32(float64(deg) * math.Pi / 180.0)
 	return cellOut, levelsOut, contrastOut, rad

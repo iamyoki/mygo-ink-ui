@@ -152,7 +152,7 @@ func TestStorybookRenders(t *testing.T) {
 		saveShot(t, dir, "menu-open-light.png", tt)
 	}
 
-	for _, id := range []string{"vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
+	for _, id := range []string{"vfx-image", "vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
 		if shouldCapture(filter, id) {
 			app.dark = false
 			app.active = storyIndex(t, app, id)

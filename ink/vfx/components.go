@@ -18,7 +18,7 @@ type TextureProps struct {
 	Variant      TextureVariant
 	Color        ui.Color
 	Spacing      float32 // Halftone / Fused pitch
-	CellSize     float32 // DotField cell size (default 1.5)
+	CellSize     float32 // DotField grid cell size (default 1.5)
 	Density      float32 // 0..1 screen density (default 0.24)
 	AngleDeg     float32 // Screen angle (Halftone defaults 45, Fused defaults 10)
 	Jitter       float32 // Organic lattice offset (0..0.85)
@@ -76,7 +76,7 @@ func Texture(c *ui.Context, fn func(), props ...TextureProps) ui.Element {
 		case TextureRisograph:
 			DrawRisographWash(painter, r, 0, p.Color, p.GrainAmount, false)
 		case TextureDotField:
-			DrawDotField(painter, r, p.CellSize, p.Seed, p.Color)
+			DrawDotField(painter, r, p.CellSize, p.Density, p.Seed, p.Color)
 		case TextureSurface:
 			op := p.GrainAmount
 			if op <= 0 {
@@ -96,7 +96,8 @@ func Texture(c *ui.Context, fn func(), props ...TextureProps) ui.Element {
 type ShadowProps struct {
 	Variant     ShadowVariant
 	OffsetY     float32
-	Spread      float32
+	Spread      float32 // Expands the cast silhouette outward on every side
+	Blur        float32 // Soft falloff width (default 12)
 	CellSize    float32
 	Density     float32
 	Color       ui.Color
@@ -113,8 +114,8 @@ func Shadow(c *ui.Context, fn func(), props ...ShadowProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	if p.Spread <= 0 {
-		p.Spread = 12
+	if p.Blur <= 0 {
+		p.Blur = 12
 	}
 	if p.Density <= 0 {
 		p.Density = 0.85
@@ -124,6 +125,7 @@ func Shadow(c *ui.Context, fn func(), props ...ShadowProps) ui.Element {
 			Variant:    p.Variant,
 			OffsetY:    p.OffsetY,
 			Spread:     p.Spread,
+			Blur:       p.Blur,
 			CellSize:   p.CellSize,
 			Density:    p.Density,
 			Color:      p.Color,
@@ -154,7 +156,7 @@ type GradientProps struct {
 	Levels        float32 // Default 6
 	RadiusNorm    float32 // Radial mode radius (default 0.72)
 	HalftoneStyle HalftoneStyle
-	AngleDeg      float32 // Default 10
+	AngleDeg      float32 // Screen angle (0 = orthogonal grid)
 	Jitter        float32
 	Seed          float32
 }
@@ -182,6 +184,7 @@ type ImageProps struct {
 	Levels         float32 // 2..16 (default 4)
 	Saturation     float32 // 0..1.6
 	Contrast       float32 // 0.6..1.8 (default 1.0)
+	Threshold      float32 // 0..0.9 coverage cutoff; suppresses low-tone background noise
 	AngleDeg       float32 // Screen angle for StylizeHalftone
 	HalftoneStyle  HalftoneStyle
 	Jitter         float32 // Halftone lattice randomness (0..0.85)
@@ -225,6 +228,7 @@ func Image(c *ui.Context, img *ui.Bitmap, props ...ImageProps) ui.Element {
 			Levels:        p.Levels,
 			Saturation:    p.Saturation,
 			Contrast:      p.Contrast,
+			Threshold:     p.Threshold,
 			AngleDeg:      p.AngleDeg,
 			HalftoneStyle: p.HalftoneStyle,
 			Jitter:        p.Jitter,

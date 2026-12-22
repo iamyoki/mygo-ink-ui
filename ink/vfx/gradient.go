@@ -176,8 +176,8 @@ func drawGradient(p *ui.Painter, r ui.Rect, props GradientProps, cx, cy float32)
 		effect = StylizeBayer
 	}
 	deg := props.AngleDeg
-	if deg == 0 {
-		deg = 10
+	if deg < 0 {
+		deg = 0
 	}
 	rad := float32(float64(deg) * math.Pi / 180.0)
 	v := gradShader.NewValues().
