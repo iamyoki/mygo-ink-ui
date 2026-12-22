@@ -78,6 +78,16 @@ func formsStories() []storyModule {
 	taMinH := float32(96)
 	taWidth := float32(0)
 
+	nfVal := 42.0
+	nfMin := 0.0
+	nfMax := 100.0
+	nfStep := 1.0
+	nfPrecision := 0
+	nfSuffix := "kg"
+	nfDisabled := false
+	nfState := forms.StateDefault
+	nfWidth := float32(0)
+
 	inputCode := func() string {
 		fields := []string{
 			snippetField("Placeholder", snippetQuote(inpPlaceholder)),
@@ -156,6 +166,30 @@ func formsStories() []storyModule {
 			fields = append(fields, snippetField("Width", snippetFloat(taWidth)))
 		}
 		return snippetCall("forms.Textarea(c, &note", "forms.TextareaProps", fields...)
+	}
+
+	numberFieldCode := func() string {
+		fields := []string{
+			snippetField("Suffix", snippetQuote(nfSuffix)),
+			snippetField("Min", fmt.Sprintf("%g", nfMin)),
+			snippetField("Max", fmt.Sprintf("%g", nfMax)),
+		}
+		if nfStep != 1 {
+			fields = append(fields, snippetField("Step", fmt.Sprintf("%g", nfStep)))
+		}
+		if nfPrecision > 0 {
+			fields = append(fields, snippetField("Precision", fmt.Sprintf("%d", nfPrecision)))
+		}
+		if nfDisabled {
+			fields = append(fields, "Disabled: true")
+		}
+		if f := validationStateField(nfState); f != "" {
+			fields = append(fields, f)
+		}
+		if nfWidth > 0 {
+			fields = append(fields, snippetField("Width", snippetFloat(nfWidth)))
+		}
+		return snippetCall("forms.NumberField(c, \"qty\", &value", "forms.NumberFieldProps", fields...)
 	}
 
 	return []storyModule{
@@ -614,6 +648,151 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 				_ = fmt.Sprintf
 				_ = actions.Primary
 				_ = data.CardFlat
+			},
+		},
+		{
+			ID:       "number-field",
+			Category: "FORMS",
+			Name:     "NumberField",
+			Pkg:      "ink/forms",
+			Summary:  "带 Minus / Plus 步进按钮的数值输入，支持 Min / Max / Step / Precision、上下方向键步进、单位后缀与错误态自动边框。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "number-field-usage", numberFieldCode, func() {
+					nfVal = 42
+					nfMin = 0
+					nfMax = 100
+					nfStep = 1
+					nfPrecision = 0
+					nfSuffix = "kg"
+					nfDisabled = false
+					nfState = forms.StateDefault
+					nfWidth = 0
+				}, func() {
+					controlRow(c, t, "范围 Range", func() {
+						choiceButtons(c, "nf-range", []choiceItem{
+							{"0–100", nfMin == 0 && nfMax == 100, func() { nfMin, nfMax = 0, 100; nfVal = 42 }},
+							{"0–10", nfMin == 0 && nfMax == 10, func() { nfMin, nfMax = 0, 10; nfVal = 5 }},
+							{"-50–50", nfMin == -50 && nfMax == 50, func() { nfMin, nfMax = -50, 50; nfVal = 12 }},
+						})
+					})
+					controlRow(c, t, "步长 Step", func() {
+						choiceButtons(c, "nf-step", []choiceItem{
+							{"1", nfStep == 1, func() { nfStep = 1 }},
+							{"0.5", nfStep == 0.5, func() { nfStep = 0.5 }},
+							{"0.25", nfStep == 0.25, func() { nfStep = 0.25 }},
+						})
+					})
+					controlRow(c, t, "精度 Precision", func() {
+						choiceButtons(c, "nf-prec", []choiceItem{
+							{"自动", nfPrecision == 0, func() { nfPrecision = 0 }},
+							{"2", nfPrecision == 2, func() { nfPrecision = 2 }},
+							{"3", nfPrecision == 3, func() { nfPrecision = 3 }},
+						})
+					})
+					controlRow(c, t, "后缀 Suffix", func() {
+						forms.Input(c, &nfSuffix, forms.InputProps{Placeholder: "无单位"})
+					})
+					controlRow(c, t, "校验状态 State", func() {
+						choiceButtons(c, "nf-state", []choiceItem{
+							{"默认", nfState == forms.StateDefault, func() { nfState = forms.StateDefault }},
+							{"警告", nfState == forms.StateWarning, func() { nfState = forms.StateWarning }},
+							{"错误", nfState == forms.StateError, func() { nfState = forms.StateError }},
+						})
+					})
+					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("nf-dis"), "", &nfDisabled) })
+					controlRow(c, t, "宽度 Width", func() {
+						vt := "自动"
+						if nfWidth > 0 {
+							vt = snippetFloat(nfWidth) + "px"
+						}
+						forms.Slider(c, "nf-w", &nfWidth, forms.SliderProps{Min: 0, Max: 360, ValueText: vt})
+					})
+				}, func() {
+					forms.NumberField(c, "nf-pv", &nfVal, forms.NumberFieldProps{
+						Label:     "Quantity",
+						Suffix:    nfSuffix,
+						Min:       nfMin,
+						Max:       nfMax,
+						Step:      nfStep,
+						Precision: nfPrecision,
+						Disabled:  nfDisabled,
+						State:     nfState,
+						Width:     nfWidth,
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "number-field-matrix", `forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Min: 0, Max: 100, Step: 1})
+forms.NumberField(c, "size", &value, forms.NumberFieldProps{Min: 0, Max: 50, Step: 0.5, Precision: 1, Suffix: "cm"})
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{State: forms.StateWarning})
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Error: "超出库存"})
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Disabled: true})`, 2, []matrixCell{
+					{"默认", func() {
+						v := 42.0
+						forms.NumberField(c, "nf-m1", &v, forms.NumberFieldProps{Min: 0, Max: 100, Step: 1})
+					}},
+					{"单位 + 小数步长", func() {
+						v := 12.5
+						forms.NumberField(c, "nf-m2", &v, forms.NumberFieldProps{Min: 0, Max: 50, Step: 0.5, Precision: 1, Suffix: "cm"})
+					}},
+					{"警告态", func() {
+						v := 8.0
+						forms.NumberField(c, "nf-m3", &v, forms.NumberFieldProps{Label: "WarnQty", Min: 0, Max: 10, Step: 1, State: forms.StateWarning})
+					}},
+					{"错误态", func() {
+						v := 3.0
+						forms.NumberField(c, "nf-m4", &v, forms.NumberFieldProps{Label: "ErrorQty", Min: 0, Max: 10, Step: 1, Error: "超出库存"})
+					}},
+					{"禁用态", func() {
+						v := 5.0
+						forms.NumberField(c, "nf-m5", &v, forms.NumberFieldProps{Label: "DisabledQty", Min: 0, Max: 10, Step: 1, Disabled: true})
+					}},
+					{"边界禁用", func() {
+						v := 10.0
+						forms.NumberField(c, "nf-m6", &v, forms.NumberFieldProps{Label: "MaxQty", Min: 0, Max: 10, Step: 1})
+					}},
+				})
+
+				host.exampleCard(c, t, "number-field-unit", "NUMBERFIELD · 数量与单位", `forms.NumberField(c, "qty", &value, forms.NumberFieldProps{
+	Label:       "Quantity",
+	Suffix:      "kg",
+	Min:         0,
+	Max:         100,
+	Step:        1,
+	Description: "支持上下方向键步进",
+})`, func() {
+					v := 42.0
+					forms.NumberField(c, "nf-ex-unit", &v, forms.NumberFieldProps{
+						Label:       "Quantity",
+						Suffix:      "kg",
+						Min:         0,
+						Max:         100,
+						Step:        1,
+						Description: "支持上下方向键步进",
+					})
+				})
+
+				host.exampleCard(c, t, "number-field-error", "NUMBERFIELD · 小数精度与错误态", `forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
+	Label:       "Weight",
+	Suffix:      "kg",
+	Min:         0,
+	Max:         10,
+	Step:        0.25,
+	Precision:   2,
+	Error:       "重量必须在 0–10 kg 之间",
+})`, func() {
+					v := 1.5
+					forms.NumberField(c, "nf-ex-error", &v, forms.NumberFieldProps{
+						Label:     "Weight",
+						Suffix:    "kg",
+						Min:       0,
+						Max:       10,
+						Step:      0.25,
+						Precision: 2,
+						Error:     "重量必须在 0–10 kg 之间",
+					})
+				})
 			},
 		},
 	}
