@@ -162,6 +162,20 @@ func TestStorybookRenders(t *testing.T) {
 	}
 }
 
+func TestCodeCopyUpdatesClipboard(t *testing.T) {
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	app.active = storyIndex(t, app, "button")
+	tt.Frame()
+
+	if err := tt.Click("复制代码"); err != nil {
+		t.Fatalf("click copy code: %v", err)
+	}
+	if got := tt.Clipboard(); got == "" {
+		t.Fatal("expected usage snippet copied to clipboard")
+	}
+}
+
 func TestCodeToggleStaysCentered(t *testing.T) {
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)

@@ -162,17 +162,3 @@ func (cb *codeBlockCache) panel(c *ui.Context, t theme.Tokens, key, code string,
 			})
 	})
 }
-
-// render displays a standalone full code block (kept for callers that do not
-// need collapse chrome).
-func (cb *codeBlockCache) render(c *ui.Context, t theme.Tokens, key, code string) {
-	pal := t.Palette
-	ui.Column(c).
-		FillWidth().
-		Background(pal.Background).
-		BorderWidth(t.Metrics.BorderDefault, 0, 0, 0).
-		BorderColor(pal.Border).
-		Children(func() {
-			cb.body(c, t, key, code)
-		})
-}
