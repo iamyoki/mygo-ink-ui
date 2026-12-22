@@ -30,7 +30,7 @@ Cross-platform desktop windows (Windows, macOS, Linux) running for extended read
 
 - Pure Go native UI built on `github.com/egoist/mygo/ui` and `github.com/egoist/mygo/ui/shader` (no HTML/CSS/WebView runtime).
 - Must maintain crisp readability for CJK + Latin mixed typography and `tabular-nums` alignment for indices, metrics, and timestamps.
-- MVP Phase 1 delivers: token & theme layer (`ink/theme`), shader halftone & cached paper grain engine (`ink/texture`), 8 core components (`Button`, `Card`, `Input`, `Checkbox`/`Toggle`, `Badge`/`Tag`/`Stamp`, `Progress`/`Meter`, `Tabs`, `Divider`), and the interactive Specimen Workbench (`cmd/demo`).
+- MVP Phase 1 delivers: token & theme layer (`ink/theme`), shader halftone & cached paper grain engine (`ink/texture`), 8 core components (`Button`, `Card`, `Input`, `Checkbox`/`Toggle`, `Badge` (含 Tag / Inverse / Stamp 变体), `Progress`/`Meter`, `Tabs`, `Divider`), and the interactive Specimen Workbench (`cmd/demo`).
 - Undecided / deferred: additional spot-ink presets (Blueprint Cobalt, Acid Chartreuse), advanced data/overlay components (`Table`, `Tree`, `Sidebar`, `Modal`, `Toast`, `Command Palette`), bundled custom `.ttf`/`.otf` font embedding.
 
 ## Brand Commitments

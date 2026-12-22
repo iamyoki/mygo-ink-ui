@@ -20,6 +20,14 @@ _Avoid_: Modal base, Popup wrapper
 The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, and accessibility label across form controls.
 _Avoid_: Input wrapper, Field style
 
+**Badge**:
+The single display-only label chip for statuses, categories, and proof stamps, expressed through variants rather than separate components.
+_Avoid_: Chip, Tag as a separate display component
+
+**TagGroup**:
+A focusable collection of removable tags for interactive labeling.
+_Avoid_: ChipGroup, TagInput
+
 **Elevation Tier**:
 One of the three overlay-only vertical shadow levels (`SM`, `MD`, `LG`), alongside flat `None` for standard controls and cards.
 _Avoid_: Shadow ramp, Z-layer
