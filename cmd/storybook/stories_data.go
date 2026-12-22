@@ -213,7 +213,7 @@ func dataStories() []storyModule {
 		return snippetCall("data.Avatar(c, "+snippetQuote(avatarName), "data.AvatarProps", fields...)
 	}
 
-	return []storyModule{
+	return append([]storyModule{
 		{
 			ID:       "card",
 			Category: "DATA",
@@ -731,7 +731,8 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 56})`, func()
 				})
 			},
 		},
-	}
+		tagGroupStory(),
+	}, emptyStateStories()...)
 }
 
 func textColorForCard(v data.CardVariant, pal theme.Palette) ui.Color {
