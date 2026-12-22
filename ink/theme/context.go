@@ -12,6 +12,14 @@ func FromUI(c *ui.Context) Tokens {
 	return LightPaper()
 }
 
+// Resolve returns *override when non-nil, otherwise derives Tokens from c.
+func Resolve(c *ui.Context, override *Tokens) Tokens {
+	if override != nil {
+		return *override
+	}
+	return FromUI(c)
+}
+
 // Apply installs t into the window's active MyGo ui.Theme.
 func Apply(c *ui.Context, t Tokens) {
 	ut := t.ToUITheme()

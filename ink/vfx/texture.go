@@ -127,14 +127,6 @@ func Fragment(dst vec4, pos vec2) vec4 {
 	rx := pos.x*cs - pos.y*cs
 	ry := pos.x*cs + pos.y*cs
 	aa := 0.55 / max(pixelScale(), 1.0)
-	if Mode == 4.0 {
-		cell := rx - sp*floor(rx/sp)
-		dist := abs(cell - sp*0.5)
-		halfW := max(0.32, sp*0.13*d)
-		mask := 1.0 - smoothstep(halfW-aa, halfW+aa, dist)
-		a := Ink.a * mask
-		return vec4(Ink.rgb*a, a)
-	}
 	cx := rx - sp*floor(rx/sp) - sp*0.5
 	cy := ry - sp*floor(ry/sp) - sp*0.5
 	dist := sqrt(cx*cx + cy*cy)
@@ -243,35 +235,7 @@ var Center vec2
 var Radius float
 var Strength float
 var Hotspot float
-
-func fmod(x float, y float) float {
-	return x - y*floor(x/y)
-}
-
-func bayer4(x float, y float) float {
-	xi := int(fmod(floor(x), 4.0))
-	yi := int(fmod(floor(y), 4.0))
-	if xi < 0 { xi = xi + 4 }
-	if yi < 0 { yi = yi + 4 }
-	idx := yi*4 + xi
-	if idx == 0 { return 0.5 / 16.0 }
-	if idx == 1 { return 8.5 / 16.0 }
-	if idx == 2 { return 2.5 / 16.0 }
-	if idx == 3 { return 10.5 / 16.0 }
-	if idx == 4 { return 12.5 / 16.0 }
-	if idx == 5 { return 4.5 / 16.0 }
-	if idx == 6 { return 14.5 / 16.0 }
-	if idx == 7 { return 6.5 / 16.0 }
-	if idx == 8 { return 3.5 / 16.0 }
-	if idx == 9 { return 11.5 / 16.0 }
-	if idx == 10 { return 1.5 / 16.0 }
-	if idx == 11 { return 9.5 / 16.0 }
-	if idx == 12 { return 15.5 / 16.0 }
-	if idx == 13 { return 7.5 / 16.0 }
-	if idx == 14 { return 13.5 / 16.0 }
-	return 5.5 / 16.0
-}
-
+` + bayer4Preamble + `
 func hash21(p vec2) float {
 	p = fract(p * vec2(123.34, 456.21))
 	p = p + dot(p, p+45.32)
@@ -407,11 +371,10 @@ var (
 type HalftoneMode float32
 
 const (
-	HalftoneUniform       HalftoneMode = 0
-	HalftoneFadeDown      HalftoneMode = 1
-	HalftoneFadeUp        HalftoneMode = 2
-	HalftoneFadeRight     HalftoneMode = 3
-	HalftoneDiagonalHatch HalftoneMode = 4
+	HalftoneUniform   HalftoneMode = 0
+	HalftoneFadeDown  HalftoneMode = 1
+	HalftoneFadeUp    HalftoneMode = 2
+	HalftoneFadeRight HalftoneMode = 3
 )
 
 // HalftoneOptions controls dot pitch, coverage, tint, and rounding.
@@ -438,20 +401,6 @@ func DrawHalftone(p *ui.Painter, r ui.Rect, opts HalftoneOptions) {
 		Color(uHInk, opts.Color).
 		Float(uHMode, float32(opts.Mode))
 	htShader.Draw(p, r, shader.Options{Values: v, Radius: opts.Radius})
-}
-
-// DiagonalHatch fills r with subtle 45° ink hatch lines (disabled controls).
-func DiagonalHatch(p *ui.Painter, r ui.Rect, radius, spacing float32, color ui.Color) {
-	if spacing <= 0 {
-		spacing = 5.5
-	}
-	DrawHalftone(p, r, HalftoneOptions{
-		Spacing: spacing,
-		Density: 0.78,
-		Color:   color,
-		Radius:  radius,
-		Mode:    HalftoneDiagonalHatch,
-	})
 }
 
 // DrawRisographWash fills r with saturated ink layered with velvety matte grain.

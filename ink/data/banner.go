@@ -88,7 +88,7 @@ func DisplayBanner(c *ui.Context, title string, props ...DisplayBannerProps) ui.
 				p.OnAction()
 			}
 			if prs {
-				chip.Translate(0, 1.5)
+				chip.Translate(0, t.Motion.PressCollapse)
 			}
 			chip.Draw(func(painter *ui.Painter, r ui.Rect) {
 				bg := pal.Accent

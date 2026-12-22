@@ -191,7 +191,7 @@ func TestNoDeprecatedV1References(t *testing.T) {
 		}
 	}
 
-	codeTerms := []string{"ink/icon", "ink/texture", "ElevationXL"}
+	codeTerms := []string{"ink/icon", "ink/texture", "ElevationXL", "ShadowXL"}
 	zhTerms := []string{"粉粒", "棉质", "中性暗色"}
 
 	docs := []string{"README.md", "CONTRIBUTING.md", "CODING_STANDARDS.md", "DESIGN.md"}

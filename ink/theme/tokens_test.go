@@ -40,7 +40,24 @@ func TestGrainOpacityClamping(t *testing.T) {
 	if got := base.WithGrainOpacity(0.5).GrainOpacity; got != 0.12 {
 		t.Fatalf("expected 0.12, got %v", got)
 	}
-	if got := base.WithInstantMotion(true).StepDuration(); got != 0 {
-		t.Fatalf("expected 0 duration in instant mode, got %v", got)
+	if !base.WithInstantMotion(true).Motion.Instant {
+		t.Fatalf("expected Instant motion enabled")
+	}
+	if base.Motion.PressCollapse != 0.5 {
+		t.Fatalf("expected PressCollapse=0.5, got %v", base.Motion.PressCollapse)
+	}
+}
+
+func TestWithAlphaAndResolve(t *testing.T) {
+	base := LightPaper()
+	got := WithAlpha(base.Palette.Accent, 0.5)
+	if got.R != base.Palette.Accent.R || got.G != base.Palette.Accent.G || got.B != base.Palette.Accent.B || got.A == 255 {
+		t.Fatalf("unexpected WithAlpha result: %+v", got)
+	}
+	if WithAlpha(base.Palette.Accent, -1).A != 0 {
+		t.Fatalf("expected negative alpha clamped to 0")
+	}
+	if WithAlpha(base.Palette.Accent, 2).A != 255 {
+		t.Fatalf("expected >1 alpha clamped to 255")
 	}
 }

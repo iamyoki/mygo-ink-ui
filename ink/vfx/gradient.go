@@ -14,35 +14,7 @@ var ColorB vec4
 var Center vec2
 var Radius float
 var Levels float
-
-func fmod(x float, y float) float {
-	return x - y*floor(x/y)
-}
-
-func bayer4(x float, y float) float {
-	xi := int(fmod(floor(x), 4.0))
-	yi := int(fmod(floor(y), 4.0))
-	if xi < 0 { xi = xi + 4 }
-	if yi < 0 { yi = yi + 4 }
-	idx := yi*4 + xi
-	if idx == 0 { return 0.5 / 16.0 }
-	if idx == 1 { return 8.5 / 16.0 }
-	if idx == 2 { return 2.5 / 16.0 }
-	if idx == 3 { return 10.5 / 16.0 }
-	if idx == 4 { return 12.5 / 16.0 }
-	if idx == 5 { return 4.5 / 16.0 }
-	if idx == 6 { return 14.5 / 16.0 }
-	if idx == 7 { return 6.5 / 16.0 }
-	if idx == 8 { return 3.5 / 16.0 }
-	if idx == 9 { return 11.5 / 16.0 }
-	if idx == 10 { return 1.5 / 16.0 }
-	if idx == 11 { return 9.5 / 16.0 }
-	if idx == 12 { return 15.5 / 16.0 }
-	if idx == 13 { return 7.5 / 16.0 }
-	if idx == 14 { return 13.5 / 16.0 }
-	return 5.5 / 16.0
-}
-
+` + bayer4Preamble + `
 func Fragment(dst vec4, pos vec2) vec4 {
 	sz := max(rectSize(), vec2(1.0))
 	cell := max(CellSize, 1.0)
@@ -79,35 +51,7 @@ var CellSize float
 var FillColor vec4
 var GlowColor vec4
 var TrackColor vec4
-
-func fmod(x float, y float) float {
-	return x - y*floor(x/y)
-}
-
-func bayer4(x float, y float) float {
-	xi := int(fmod(floor(x), 4.0))
-	yi := int(fmod(floor(y), 4.0))
-	if xi < 0 { xi = xi + 4 }
-	if yi < 0 { yi = yi + 4 }
-	idx := yi*4 + xi
-	if idx == 0 { return 0.5 / 16.0 }
-	if idx == 1 { return 8.5 / 16.0 }
-	if idx == 2 { return 2.5 / 16.0 }
-	if idx == 3 { return 10.5 / 16.0 }
-	if idx == 4 { return 12.5 / 16.0 }
-	if idx == 5 { return 4.5 / 16.0 }
-	if idx == 6 { return 14.5 / 16.0 }
-	if idx == 7 { return 6.5 / 16.0 }
-	if idx == 8 { return 3.5 / 16.0 }
-	if idx == 9 { return 11.5 / 16.0 }
-	if idx == 10 { return 1.5 / 16.0 }
-	if idx == 11 { return 9.5 / 16.0 }
-	if idx == 12 { return 15.5 / 16.0 }
-	if idx == 13 { return 7.5 / 16.0 }
-	if idx == 14 { return 13.5 / 16.0 }
-	return 5.5 / 16.0
-}
-
+` + bayer4Preamble + `
 func Fragment(dst vec4, pos vec2) vec4 {
 	sz := max(rectSize(), vec2(1.0))
 	u := clamp(pos.x/sz.x, 0.0, 1.0)

@@ -1,8 +1,6 @@
 package vfx
 
 import (
-	"math"
-
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
 )
@@ -41,35 +39,7 @@ var Contrast float
 var AngleRad float
 var PaperColor vec4
 var InkColor vec4
-
-func fmod(x float, y float) float {
-	return x - y*floor(x/y)
-}
-
-func bayer4(x float, y float) float {
-	xi := int(fmod(floor(x), 4.0))
-	yi := int(fmod(floor(y), 4.0))
-	if xi < 0 { xi = xi + 4 }
-	if yi < 0 { yi = yi + 4 }
-	idx := yi*4 + xi
-	if idx == 0 { return 0.5 / 16.0 }
-	if idx == 1 { return 8.5 / 16.0 }
-	if idx == 2 { return 2.5 / 16.0 }
-	if idx == 3 { return 10.5 / 16.0 }
-	if idx == 4 { return 12.5 / 16.0 }
-	if idx == 5 { return 4.5 / 16.0 }
-	if idx == 6 { return 14.5 / 16.0 }
-	if idx == 7 { return 6.5 / 16.0 }
-	if idx == 8 { return 3.5 / 16.0 }
-	if idx == 9 { return 11.5 / 16.0 }
-	if idx == 10 { return 1.5 / 16.0 }
-	if idx == 11 { return 9.5 / 16.0 }
-	if idx == 12 { return 15.5 / 16.0 }
-	if idx == 13 { return 7.5 / 16.0 }
-	if idx == 14 { return 13.5 / 16.0 }
-	return 5.5 / 16.0
-}
-
+` + bayer4Preamble + `
 func coverPortraitUV(p vec2, sz vec2, imgSz vec2) vec2 {
 	uv := clamp(p/sz, vec2(0.0), vec2(1.0))
 	imgAspect := imgSz.x / max(imgSz.y, 1.0)
@@ -84,72 +54,20 @@ func coverPortraitUV(p vec2, sz vec2, imgSz vec2) vec2 {
 	return clamp(uv, vec2(0.0), vec2(1.0))
 }
 
-func adjustColor(c vec3) vec3 {
-	cc := clamp((c-vec3(0.5))*Contrast+vec3(0.5), vec3(0.0), vec3(1.0))
-	lum := dot(cc, vec3(0.299, 0.587, 0.114))
-	return clamp(mix(vec3(lum), cc, Saturation), vec3(0.0), vec3(1.0))
+func sampleAt(p vec2, fallback vec3) vec3 {
+	sz := max(rectSize(), vec2(1.0))
+	imgSz := image0Size()
+	return adjustColor(image0Sample(coverPortraitUV(p, sz, imgSz) * imgSz).rgb)
 }
-
+` + stylizeCoreBody + `
 func Fragment(dst vec4, pos vec2) vec4 {
 	sz := max(rectSize(), vec2(1.0))
 	imgSz := image0Size()
 	if imgSz.x < 1.0 || imgSz.y < 1.0 {
 		return PaperColor
 	}
-	raw := image0Sample(coverPortraitUV(pos, sz, imgSz) * imgSz).rgb
-	base := adjustColor(raw)
-	if Mode < 0.5 || Strength <= 0.005 {
-		return vec4(base, 1.0)
-	}
-	cell := max(CellSize, 1.0)
-	steps := max(Levels-1.0, 1.0)
-	if Mode < 1.5 {
-		gid := floor(pos / cell)
-		samplePos := (gid + vec2(0.5)) * cell
-		src := adjustColor(image0Sample(coverPortraitUV(samplePos, sz, imgSz) * imgSz).rgb)
-		th := bayer4(gid.x, gid.y)
-		bias := (th - 0.5) * 0.94
-		qr := clamp(floor(src.r*steps+0.5+bias)/steps, 0.0, 1.0)
-		qg := clamp(floor(src.g*steps+0.5+bias)/steps, 0.0, 1.0)
-		qb := clamp(floor(src.b*steps+0.5+bias)/steps, 0.0, 1.0)
-		return vec4(mix(base, vec3(qr, qg, qb), clamp(Strength, 0.0, 1.0)), 1.0)
-	}
-	if Mode < 2.5 {
-		pitch := max(cell*2.1, 2.2)
-		ca := cos(AngleRad)
-		sa := sin(AngleRad)
-		rx := pos.x*ca - pos.y*sa
-		ry := pos.x*sa + pos.y*ca
-		cx := rx - pitch*floor(rx/pitch) - pitch*0.5
-		cy := ry - pitch*floor(ry/pitch) - pitch*0.5
-		cellX := (rx - cx)*ca + (ry - cy)*sa
-		cellY := -(rx - cx)*sa + (ry - cy)*ca
-		src := adjustColor(image0Sample(coverPortraitUV(vec2(cellX, cellY), sz, imgSz) * imgSz).rgb)
-		lum := dot(src, vec3(0.299, 0.587, 0.114))
-		cov := clamp(1.0-lum, 0.0, 1.0)
-		r := (pitch * 0.68) * sqrt(cov)
-		aa := 0.55 / max(pixelScale(), 1.0)
-		mask := 1.0 - smoothstep(r-aa, r+aa, sqrt(cx*cx+cy*cy))
-		tint := clamp(floor(src*steps+0.5)/steps, vec3(0.0), vec3(1.0))
-		dotInk := mix(InkColor.rgb, tint, 0.62)
-		halftone := mix(PaperColor.rgb, dotInk, mask)
-		return vec4(mix(base, halftone, clamp(Strength, 0.0, 1.0)), 1.0)
-	}
-	pitch := max(cell*2.4, 3.0)
-	gid := floor(pos / pitch)
-	center := (gid + vec2(0.5)) * pitch
-	src := adjustColor(image0Sample(coverPortraitUV(center, sz, imgSz) * imgSz).rgb)
-	lum := dot(src, vec3(0.299, 0.587, 0.114))
-	lScaled := clamp((lum-0.14)/0.78, 0.0, 1.0)
-	r := (pitch * 0.45) * sqrt(lScaled)
-	aa := 0.55 / max(pixelScale(), 1.0)
-	mask := 0.0
-	if lScaled > 0.03 {
-		mask = 1.0 - smoothstep(r-aa, r+aa, length(pos-center))
-	}
-	dotCol := mix(PaperColor.rgb, src, clamp(Saturation*0.35, 0.0, 0.45))
-	out := mix(InkColor.rgb, dotCol, mask)
-	return vec4(mix(base, out, clamp(Strength, 0.0, 1.0)), 1.0)
+	base := adjustColor(image0Sample(coverPortraitUV(pos, sz, imgSz) * imgSz).rgb)
+	return vec4(stylizeCore(pos, base), 1.0)
 }
 `
 
@@ -161,33 +79,7 @@ var PaperColor vec4
 var InkColor vec4
 var AccentColor vec4
 var UseAccent float
-
-func fmod(x float, y float) float { return x - y*floor(x/y) }
-
-func bayer4(x float, y float) float {
-	xi := int(fmod(floor(x), 4.0))
-	yi := int(fmod(floor(y), 4.0))
-	if xi < 0 { xi = xi + 4 }
-	if yi < 0 { yi = yi + 4 }
-	idx := yi*4 + xi
-	if idx == 0 { return 0.5 / 16.0 }
-	if idx == 1 { return 8.5 / 16.0 }
-	if idx == 2 { return 2.5 / 16.0 }
-	if idx == 3 { return 10.5 / 16.0 }
-	if idx == 4 { return 12.5 / 16.0 }
-	if idx == 5 { return 4.5 / 16.0 }
-	if idx == 6 { return 14.5 / 16.0 }
-	if idx == 7 { return 6.5 / 16.0 }
-	if idx == 8 { return 3.5 / 16.0 }
-	if idx == 9 { return 11.5 / 16.0 }
-	if idx == 10 { return 1.5 / 16.0 }
-	if idx == 11 { return 9.5 / 16.0 }
-	if idx == 12 { return 15.5 / 16.0 }
-	if idx == 13 { return 7.5 / 16.0 }
-	if idx == 14 { return 13.5 / 16.0 }
-	return 5.5 / 16.0
-}
-
+` + bayer4Preamble + `
 func coverUV(p vec2, sz vec2, imgSz vec2) vec2 {
 	uv := clamp(p/sz, vec2(0.0), vec2(1.0))
 	imgAspect := imgSz.x / max(imgSz.y, 1.0)
@@ -277,23 +169,7 @@ func DrawStylizedImage(p *ui.Painter, r ui.Rect, img *ui.Bitmap, opts StylizeOpt
 	if r.W <= 0 || r.H <= 0 || img == nil {
 		return
 	}
-	cell := opts.CellSize
-	if cell <= 0 {
-		cell = DefaultCellSize
-	}
-	levels := opts.Levels
-	if levels < 2 {
-		levels = 2
-	}
-	contrast := opts.Contrast
-	if contrast <= 0 {
-		contrast = 1.0
-	}
-	deg := opts.AngleDeg
-	if deg == 0 {
-		deg = 10
-	}
-	rad := float32(float64(deg) * math.Pi / 180.0)
+	cell, levels, contrast, rad := normalizeStylizeParams(opts.CellSize, opts.Levels, opts.Contrast, opts.AngleDeg)
 	v := stylizeShader.NewValues().
 		Float(uStCell, cell).
 		Float(uStMode, float32(opts.Mode)).

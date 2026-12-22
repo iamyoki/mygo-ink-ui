@@ -1127,6 +1127,7 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 				Strength:   0.78,
 				Levels:     4,
 				Saturation: a.vfxFilSat,
+				Desaturate: a.vfxFilSat <= 0.01,
 				Contrast:   1.18,
 				DarkColor:  pal.Text,
 				LightColor: pal.Surface,

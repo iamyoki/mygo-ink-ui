@@ -205,7 +205,7 @@ func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.E
 	_, fg, _, _ := buttonColors(t, p, hovered, pressed)
 
 	if pressed && p.Variant != Ghost && p.Variant != Link && !p.Active {
-		el.Translate(0, 0.5)
+		el.Translate(0, t.Motion.PressCollapse)
 	}
 
 	el.Draw(func(painter *ui.Painter, r ui.Rect) {

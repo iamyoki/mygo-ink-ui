@@ -3,7 +3,6 @@ package theme
 import (
 	"math"
 	"runtime"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -28,7 +27,7 @@ const (
 )
 
 // Palette defines the restrained, mature dual-polarity printmaking color system.
-// Light: Neutral Cotton Paper + Slate-Navy Ink + single Cobalt spot accent.
+// Light: Neutral Paper + Slate-Navy Ink + single Cobalt spot accent.
 // Dark: Pure Neutral Charcoal + darker-than-ground borders and shadows.
 type Palette struct {
 	Name string
@@ -51,10 +50,8 @@ type Palette struct {
 	BorderOnInk  ui.Color // Readable text color placed directly on Border swatches
 	Divider      ui.Color
 
-	ShadowSM ui.Color // Near solid, darker
-	ShadowMD ui.Color // Mid solid, softer (22% in light mode)
-	ShadowLG ui.Color // Far halftone, deeper
-	ShadowXL ui.Color // Highest halftone, lighter
+	ShadowSM ui.Color // Overlay IGN Bloom core ink (SM / MD tiers)
+	ShadowLG ui.Color // Overlay IGN Bloom core ink (LG tier)
 
 	Text      ui.Color
 	TextMuted ui.Color
@@ -81,7 +78,6 @@ type Palette struct {
 	InverseText ui.Color
 
 	HalftoneInk ui.Color // Header bands, tracks, subtle ghost hovers
-	HatchInk    ui.Color // 45° diagonal hatch for disabled controls
 	Scrim       ui.Color // Modal / Drawer translucent backdrop scrim
 }
 
@@ -130,7 +126,6 @@ type Metrics struct {
 // Motion configures instant zero-flash e-ink state switches with tactile press-down.
 type Motion struct {
 	Instant       bool
-	EInkStep      time.Duration
 	PressCollapse float32
 }
 
@@ -227,12 +222,11 @@ func DefaultMetrics() Metrics {
 func DefaultMotion() Motion {
 	return Motion{
 		Instant:       true,
-		EInkStep:      0,
-		PressCollapse: 1.5,
+		PressCollapse: 0.5,
 	}
 }
 
-// LightPaper returns the mature daytime edition: Neutral Cotton Paper + Slate Ink + single Cobalt accent.
+// LightPaper returns the mature daytime edition: Neutral Paper + Slate Ink + single Cobalt accent.
 func LightPaper() Tokens {
 	return Tokens{
 		Palette: Palette{
@@ -252,11 +246,9 @@ func LightPaper() Tokens {
 			BorderOnInk:    ui.Hex("#F9F9F6"),
 			Divider:        ui.Hex("#C7C7C0"),
 
-			// 4-tier physical shadow ramp: sm solid dark -> md solid 22% -> lg halftone deeper -> xl halftone lighter.
+			// Overlay-only IGN Bloom shadow inks.
 			ShadowSM: ui.RGBA(26, 28, 32, 0.42),
-			ShadowMD: ui.RGBA(26, 28, 32, 0.22),
 			ShadowLG: ui.RGBA(26, 28, 32, 0.48),
-			ShadowXL: ui.RGBA(26, 28, 32, 0.28),
 
 			Text:      ui.Hex("#17181B"),
 			TextMuted: ui.Hex("#56585E"),
@@ -281,7 +273,6 @@ func LightPaper() Tokens {
 			Inverse:       ui.Hex("#17181B"),
 			InverseText:   ui.Hex("#F9F9F6"),
 			HalftoneInk:   ui.RGBA(26, 28, 32, 0.30),
-			HatchInk:      ui.RGBA(86, 88, 94, 0.25),
 			Scrim:         ui.RGBA(23, 24, 27, 0.36),
 		},
 		Typography:      DefaultTypography(),
@@ -313,9 +304,7 @@ func DarkCarbon() Tokens {
 			Divider:        ui.Hex("#303030"),
 
 			ShadowSM: ui.RGBA(0, 0, 0, 0.68),
-			ShadowMD: ui.RGBA(0, 0, 0, 0.42),
 			ShadowLG: ui.RGBA(0, 0, 0, 0.72),
-			ShadowXL: ui.RGBA(0, 0, 0, 0.48),
 
 			Text:      ui.Hex("#ECECE8"),
 			TextMuted: ui.Hex("#9B9B96"),
@@ -340,7 +329,6 @@ func DarkCarbon() Tokens {
 			Inverse:       ui.Hex("#ECECE8"),
 			InverseText:   ui.Hex("#161616"),
 			HalftoneInk:   ui.RGBA(0, 0, 0, 0.55),
-			HatchInk:      ui.RGBA(155, 155, 150, 0.25),
 			Scrim:         ui.RGBA(0, 0, 0, 0.58),
 		},
 		Typography:      DefaultTypography(),
@@ -373,14 +361,6 @@ func (t Tokens) WithGrainOpacity(a float32) Tokens {
 func (t Tokens) WithInstantMotion(on bool) Tokens {
 	t.Motion.Instant = on
 	return t
-}
-
-// StepDuration returns the effective transition duration (0 when Instant mode is enabled).
-func (t Tokens) StepDuration() time.Duration {
-	if t.Motion.Instant {
-		return 0
-	}
-	return t.Motion.EInkStep
 }
 
 // ToUITheme bridges mygo-ink tokens into MyGo's native ui.Theme.

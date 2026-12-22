@@ -204,7 +204,7 @@ func Image(c *ui.Context, img *ui.Bitmap, props ...ImageProps) ui.Element {
 		p.Contrast = 1.0
 	}
 	strength := p.Strength
-	if len(props) == 0 {
+	if strength <= 0 {
 		strength = 1.0
 	}
 	return ui.Box(c).Draw(func(painter *ui.Painter, r ui.Rect) {
@@ -236,10 +236,11 @@ func Filter(c *ui.Context, fn func(), props ...FilterProps) ui.Element {
 		p = props[0]
 	}
 	el := ui.Column(c)
-	if p.Mode != StylizeOriginal || p.Saturation != 1 || p.Contrast != 1 {
-		if p.Strength > 0 || p.Mode == StylizeOriginal {
-			el.Effect(NewFilterEffect(p))
-		}
+	needsStylize := p.Mode != StylizeOriginal && p.Strength > 0
+	needsSat := p.Desaturate || (p.Saturation > 0 && p.Saturation != 1)
+	needsContrast := p.Contrast > 0 && p.Contrast != 1
+	if needsStylize || needsSat || needsContrast {
+		el.Effect(NewFilterEffect(p))
 	}
 	if fn != nil {
 		el.Children(fn)

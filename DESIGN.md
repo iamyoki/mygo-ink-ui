@@ -38,7 +38,7 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 | `Selection` | `#1E4FE0` @ `16%` | `#3465F2` @ `28%` | Text selection highlight |
 | `Inverse` / `InverseText` | `#17181B` / `#F9F9F6` | `#ECECE8` / `#161616` | High-contrast chips, active ghost toggle |
 | `HalftoneInk` | `#1A1C20` @ `30%` | `#000000` @ `55%` | Header fade bands, ghost hover washes |
-| `HatchInk` | `#56585E` @ `25%` | `#9B9B96` @ `25%` | Optional `45°` diagonal hatch utility ink (never used on disabled controls; see §6) |
+| `Scrim` | `#17181B` @ `36%` | `#000000` @ `58%` | Modal / Drawer translucent backdrop scrim |
 | `ShadowSM` / `ShadowLG` | `#1A1C20` @ `42%` / `48%` | `#000000` @ `68%` / `72%` | Overlay-only IGN Bloom shadow core inks |
 
 ## 3. Geometry, Flatness & 3-Tier Overlay-Only Elevation

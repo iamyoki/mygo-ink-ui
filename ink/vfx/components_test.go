@@ -39,8 +39,60 @@ func TestVFXComponentsRender(t *testing.T) {
 			Image(c, bmp, ImageProps{Mode: StylizeBayer, Strength: 1, Levels: 4, Saturation: 0, Contrast: 1.2, PaperColor: paper, InkColor: ink}).Size(48, 48)
 			Filter(c, func() {
 				ui.Text(c, "Filtered")
-			}, FilterProps{Mode: StylizeBayer, Strength: 0.8, Levels: 3, Saturation: 0, Contrast: 1.2, DarkColor: ink, LightColor: paper})
+			}, FilterProps{Mode: StylizeBayer, Strength: 0.8, Levels: 3, Desaturate: true, Contrast: 1.2, DarkColor: ink, LightColor: paper})
 		})
 	}, 320, 480)
 	tt.Frame()
+}
+
+func TestFilterZeroValueIsNoOpAndDesaturateWorks(t *testing.T) {
+	blue := ui.RGB(30, 80, 220)
+	sample := func(props FilterProps) color.RGBA {
+		tt := ui.NewTester(func(c *ui.Context) {
+			Filter(c, func() {
+				ui.Box(c).Size(40, 40).Background(blue)
+			}, props)
+		}, 60, 60)
+		tt.Frame()
+		return tt.Image().RGBAAt(20, 20)
+	}
+
+	raw := sample(FilterProps{})
+	if int(raw.B)-int(raw.R) < 100 {
+		t.Fatalf("FilterProps{} should be a no-op and preserve blue, got %+v", raw)
+	}
+
+	mono := sample(FilterProps{Desaturate: true})
+	diff := int(mono.B) - int(mono.R)
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > 8 {
+		t.Fatalf("FilterProps{Desaturate: true} should desaturate blue, got %+v", mono)
+	}
+}
+
+func TestImageZeroStrengthDefaultsToFullStylize(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 16, 16))
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 16; x++ {
+			img.SetNRGBA(x, y, color.NRGBA{R: 30, G: 80, B: 220, A: 255})
+		}
+	}
+	bmp := ui.NewBitmap(img)
+	ink := ui.RGB(20, 20, 20)
+	paper := ui.RGB(245, 245, 242)
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		Image(c, bmp, ImageProps{Mode: StylizeBayer, Levels: 2, Saturation: 0, PaperColor: paper, InkColor: ink}).Size(32, 32)
+	}, 40, 40)
+	tt.Frame()
+	px := tt.Image().RGBAAt(16, 16)
+	diff := int(px.B) - int(px.R)
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > 10 {
+		t.Fatalf("expected Strength omitted to default to 1.0 and stylize image, got %+v", px)
+	}
 }
