@@ -20,6 +20,10 @@ _Avoid_: Modal base, Popup wrapper
 The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, description/error metadata captions, and accessibility label across form controls.
 _Avoid_: Input wrapper, Field style
 
+**Avatar**:
+A sharp `0px` square identity mark resolving `Image` > DiceBear seed-generated picture > initials fallback, loading asynchronously and caching responses by URL.
+_Avoid_: Profile picture, Circular avatar
+
 **Badge**:
 The single display-only label chip for statuses, categories, and proof stamps, expressed through variants rather than separate components.
 _Avoid_: Chip, Tag as a separate display component
