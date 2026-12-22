@@ -50,6 +50,18 @@ func feedbackStories() []storyModule {
 	toastTone := feedback.ToneSuccess
 	toastClosable := true
 
+	skWidth := float32(260)
+	skHeight := float32(14)
+	skLines := float32(3)
+	skLabel := "内容加载中"
+	skLinesCount := func() int {
+		n := int(skLines + 0.5)
+		if n < 1 {
+			return 1
+		}
+		return n
+	}
+
 	alertSnippet := func() string {
 		fields := []string{}
 		if alertTitle != "" {
@@ -76,6 +88,18 @@ func feedbackStories() []storyModule {
 			fields = append(fields, "Closable: true")
 		}
 		return snippetCall("feedback.Toast(c, \""+toastMessage+"\"", "feedback.ToastProps", fields...)
+	}
+
+	skeletonSnippet := func() string {
+		fields := []string{
+			snippetField("Width", snippetFloat(skWidth)),
+			snippetField("Height", snippetFloat(skHeight)),
+			snippetField("Label", snippetQuote(skLabel)),
+		}
+		if lines := skLinesCount(); lines > 1 {
+			fields = append(fields, snippetField("Lines", snippetFloat(float32(lines))))
+		}
+		return snippetCall("feedback.Skeleton(c", "feedback.SkeletonProps", fields...)
 	}
 
 	return []storyModule{
@@ -238,6 +262,84 @@ func feedbackStories() []storyModule {
 	Tone: feedback.ToneDanger,
 })`, func() {
 					feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
+				})
+			},
+		},
+		{
+			ID:       "skeleton",
+			Category: "FEEDBACK",
+			Name:     "Skeleton",
+			Pkg:      "ink/feedback",
+			Summary:  "纸面加载占位块，支持单块与多行文本占位，静态无闪烁，符合 e-ink 即时切换原则。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "skeleton-usage", skeletonSnippet, func() {
+					skWidth = 260
+					skHeight = 14
+					skLines = 3
+					skLabel = "内容加载中"
+				}, func() {
+					controlRow(c, t, "宽度 Width", func() {
+						forms.Slider(c, "sk-w", &skWidth, forms.SliderProps{Min: 120, Max: 420, ValueText: snippetFloat(skWidth) + "px"})
+					})
+					controlRow(c, t, "高度 Height", func() {
+						forms.Slider(c, "sk-h", &skHeight, forms.SliderProps{Min: 8, Max: 48, ValueText: snippetFloat(skHeight) + "px"})
+					})
+					controlRow(c, t, "行数 Lines", func() {
+						forms.Slider(c, "sk-lines", &skLines, forms.SliderProps{Min: 1, Max: 6, ValueText: snippetFloat(float32(skLinesCount()))})
+					})
+				}, func() {
+					feedback.Skeleton(c, feedback.SkeletonProps{
+						Width:  skWidth,
+						Height: skHeight,
+						Lines:  skLinesCount(),
+						Label:  skLabel,
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "skeleton-matrix", `feedback.Skeleton(c, feedback.SkeletonProps{Width: 140, Height: 72})
+feedback.Skeleton(c, feedback.SkeletonProps{Width: 160, Height: 10, Lines: 3, Label: "Loading text"})
+feedback.Skeleton(c, feedback.SkeletonProps{Width: 120, Height: 18})
+feedback.Skeleton(c, feedback.SkeletonProps{Width: 140, Height: 40})`, 2, []matrixCell{
+					{"媒体占位", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Width: 140, Height: 72})
+					}},
+					{"多行文本", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Width: 160, Height: 10, Lines: 3, Label: "Loading text"})
+					}},
+					{"标题占位", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Width: 120, Height: 18})
+					}},
+					{"卡片占位", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Width: 140, Height: 40})
+					}},
+				})
+
+				host.exampleCard(c, t, "skeleton-text", "SKELETON · 多行文本占位", `feedback.Skeleton(c, feedback.SkeletonProps{
+	Width:  320,
+	Height: 12,
+	Lines:  4,
+	Label:  "正文加载中",
+})`, func() {
+					feedback.Skeleton(c, feedback.SkeletonProps{
+						Width:  320,
+						Height: 12,
+						Lines:  4,
+						Label:  "正文加载中",
+					})
+				})
+
+				host.exampleCard(c, t, "skeleton-media", "SKELETON · 媒体占位块", `feedback.Skeleton(c, feedback.SkeletonProps{
+	Width:  360,
+	Height: 120,
+	Label:  "图片加载中",
+})`, func() {
+					feedback.Skeleton(c, feedback.SkeletonProps{
+						Width:  360,
+						Height: 120,
+						Label:  "图片加载中",
+					})
 				})
 			},
 		},
