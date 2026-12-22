@@ -235,6 +235,7 @@ func vfxStories() []storyModule {
 	filCell := float32(1.5)
 	filLevels := float32(4)
 	filContrast := float32(1.10)
+	filThreshold := float32(0)
 	filSat := float32(0.20)
 	filDesat := false
 	filAngle := float32(10)
@@ -535,6 +536,7 @@ func vfxStories() []storyModule {
 			Saturation:    filSat,
 			Desaturate:    filDesat,
 			Contrast:      filContrast,
+			Threshold:     filThreshold,
 			AngleDeg:      filAngle,
 			HalftoneStyle: filStyle,
 			Jitter:        filJitter,
@@ -558,6 +560,9 @@ func vfxStories() []storyModule {
 		}
 		if filContrast != 1 {
 			fields = append(fields, snippetField("Contrast", snippetFloat(filContrast)))
+		}
+		if filThreshold != 0 {
+			fields = append(fields, snippetField("Threshold", snippetFloat(filThreshold)))
 		}
 		if filDesat {
 			fields = append(fields, "Desaturate: true")
@@ -1336,6 +1341,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					filCell = 1.5
 					filLevels = 4
 					filContrast = 1.10
+					filThreshold = 0
 					filSat = 0.20
 					filDesat = false
 					filAngle = 10
@@ -1381,6 +1387,9 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					})
 					controlRow(c, t, "对比度 Contrast", func() {
 						forms.Slider(c, "fil-con", &filContrast, forms.SliderProps{Min: 0.6, Max: 1.8, ValueText: snippetFloat(filContrast)})
+					})
+					controlRow(c, t, "阈值 Threshold", func() {
+						forms.Slider(c, "fil-th", &filThreshold, forms.SliderProps{Min: 0, Max: 0.6, ValueText: snippetFloat(filThreshold)})
 					})
 					controlRow(c, t, "饱和度 Saturation", func() {
 						forms.Slider(c, "fil-sat", &filSat, forms.SliderProps{Min: 0, Max: 1.6, ValueText: snippetFloat(filSat)})
