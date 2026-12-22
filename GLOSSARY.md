@@ -17,7 +17,7 @@ A scrim-backed overlay container with Escape and backdrop dismissal, header chro
 _Avoid_: Modal base, Popup wrapper
 
 **Form Frame**:
-The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, and accessibility label across form controls.
+The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, description/error metadata captions, and accessibility label across form controls.
 _Avoid_: Input wrapper, Field style
 
 **Badge**:

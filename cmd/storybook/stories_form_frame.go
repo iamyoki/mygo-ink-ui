@@ -1,0 +1,231 @@
+package main
+
+import (
+	"github.com/iamyoki/mygo-ink-ui/ink/forms"
+	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func formFrameStories() []storyModule {
+	ffVal := "12"
+	ffPlaceholder := "输入重量"
+	ffPrefix := "$"
+	ffSuffix := "kg"
+	ffDesc := "用于账单与收据的单位换算"
+	ffErr := "金额必须大于 0"
+	ffDisabled := false
+	ffState := forms.StateDefault
+	ffWidth := float32(0)
+
+	ffCode := func() string {
+		fields := []string{
+			snippetField("Placeholder", snippetQuote(ffPlaceholder)),
+			snippetField("Prefix", snippetQuote(ffPrefix)),
+			snippetField("Suffix", snippetQuote(ffSuffix)),
+		}
+		if ffDesc != "" {
+			fields = append(fields, snippetField("Description", snippetQuote(ffDesc)))
+		}
+		if ffErr != "" {
+			fields = append(fields, snippetField("Error", snippetQuote(ffErr)))
+		}
+		if ffDisabled {
+			fields = append(fields, "Disabled: true")
+		}
+		if f := validationStateField(ffState); f != "" {
+			fields = append(fields, f)
+		}
+		if ffWidth > 0 {
+			fields = append(fields, snippetField("Width", snippetFloat(ffWidth)))
+		}
+		return snippetCall("forms.Input(c, &value", "forms.InputProps", fields...)
+	}
+
+	selectOpts := []forms.SelectOption{
+		{Value: "cobalt", Label: "Cobalt Blue · 钴蓝"},
+		{Value: "pine", Label: "Pine Green · 松绿"},
+		{Value: "ochre", Label: "Ochre · 赭黄"},
+	}
+	radioOpts := []forms.RadioOption{
+		{Value: "starter", Label: "Starter"},
+		{Value: "pro", Label: "Pro"},
+	}
+
+	return []storyModule{
+		{
+			ID:       "form-frame",
+			Category: "FORMS",
+			Name:     "Form Frame",
+			Pkg:      "ink/forms",
+			Summary:  "字段配套并入 Form Frame：Description 以 muted caption、Error 以 Danger caption 渲染在控件下方，Error 非空自动切换错误边框；Input 支持对称 Suffix 单位提示。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "form-frame-usage", ffCode, func() {
+					ffVal = "12"
+					ffPlaceholder = "输入重量"
+					ffPrefix = "$"
+					ffSuffix = "kg"
+					ffDesc = "用于账单与收据的单位换算"
+					ffErr = "金额必须大于 0"
+					ffDisabled = false
+					ffState = forms.StateDefault
+					ffWidth = 0
+				}, func() {
+					controlRow(c, t, "前缀 Prefix", func() {
+						forms.Input(c, &ffPrefix, forms.InputProps{Placeholder: "无前缀"})
+					})
+					controlRow(c, t, "后缀 Suffix", func() {
+						forms.Input(c, &ffSuffix, forms.InputProps{Placeholder: "无后缀"})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &ffDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &ffErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					})
+					controlRow(c, t, "校验状态 State", func() {
+						choiceButtons(c, "ff-state", []choiceItem{
+							{"默认", ffState == forms.StateDefault, func() { ffState = forms.StateDefault }},
+							{"警告", ffState == forms.StateWarning, func() { ffState = forms.StateWarning }},
+							{"错误", ffState == forms.StateError, func() { ffState = forms.StateError }},
+						})
+					})
+					controlRow(c, t, "禁用状态 Disabled", func() {
+						forms.Switch(c.Key("ff-dis"), "", &ffDisabled)
+					})
+					controlRow(c, t, "宽度 Width", func() {
+						vt := "自动"
+						if ffWidth > 0 {
+							vt = snippetFloat(ffWidth) + "px"
+						}
+						forms.Slider(c, "ff-w", &ffWidth, forms.SliderProps{Min: 0, Max: 420, ValueText: vt})
+					})
+				}, func() {
+					forms.Input(c, &ffVal, forms.InputProps{
+						Placeholder: ffPlaceholder,
+						Prefix:      ffPrefix,
+						Suffix:      ffSuffix,
+						Clearable:   true,
+						Description: ffDesc,
+						Error:       ffErr,
+						Disabled:    ffDisabled,
+						State:       ffState,
+						Width:       ffWidth,
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "form-frame-matrix", `forms.Input(c, &value, forms.InputProps{
+	Prefix:      "$",
+	Suffix:      "kg",
+	Description: "用于账单与收据的单位换算",
+})
+forms.Input(c, &value, forms.InputProps{
+	State: forms.StateWarning,
+	Error: "金额必须大于 0",
+})
+forms.Textarea(c, &note, forms.TextareaProps{
+	Description: "最多 200 字",
+	Error:       "内容过短",
+})
+forms.Select(c, "theme", &value, options, forms.SelectProps{
+	Description: "选择主题色",
+	Error:       "请选择有效项",
+})
+forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
+	Label:       "Plan",
+	Description: "可随时取消",
+	Error:       "必须选择一项",
+})`, 2, []matrixCell{
+					{"Input · Suffix 单位", func() {
+						v := "12"
+						forms.Input(c, &v, forms.InputProps{
+							Prefix:      "$",
+							Suffix:      "kg",
+							Clearable:   true,
+							Description: "用于账单与收据的单位换算",
+							Width:       180,
+						})
+					}},
+					{"Input · 错误自动校验态", func() {
+						v := "-3"
+						forms.Input(c, &v, forms.InputProps{
+							Prefix:      "$",
+							Suffix:      "kg",
+							State:       forms.StateWarning,
+							Error:       "金额必须大于 0",
+							Description: "警告态在 Error 非空时自动让位于错误边框",
+							Width:       180,
+						})
+					}},
+					{"Input · 禁用优先", func() {
+						v := "0"
+						forms.Input(c, &v, forms.InputProps{
+							Suffix:   "kg",
+							Disabled: true,
+							Error:    "禁用态保持安静灰化",
+							Width:    180,
+						})
+					}},
+					{"Textarea · 说明与错误", func() {
+						v := "太短"
+						forms.Textarea(c, &v, forms.TextareaProps{
+							Description: "最多 200 字",
+							Error:       "内容过短",
+							MinHeight:   68,
+							Width:       180,
+						})
+					}},
+					{"Select · 说明与错误", func() {
+						v := "cobalt"
+						forms.Select(c, "mx-ff-sel", &v, selectOpts, forms.SelectProps{
+							Description: "选择主题色",
+							Error:       "请选择有效项",
+							Width:       180,
+						})
+					}},
+					{"RadioGroup · 说明与错误", func() {
+						v := "starter"
+						forms.RadioGroup(c, &v, radioOpts, forms.RadioGroupProps{
+							Label:       "Plan",
+							Description: "可随时取消",
+							Error:       "必须选择一项",
+							Width:       180,
+						})
+					}},
+				})
+
+				host.exampleCard(c, t, "form-frame-suffix", "FORM FRAME · 单位后缀与错误提示", `forms.Input(c, &weight, forms.InputProps{
+	Prefix:      "$",
+	Suffix:      "kg",
+	Clearable:   true,
+	Description: "用于账单与收据的单位换算",
+	Error:       "金额必须大于 0",
+})`, func() {
+					v := "12"
+					forms.Input(c, &v, forms.InputProps{
+						Prefix:      "$",
+						Suffix:      "kg",
+						Clearable:   true,
+						Description: "用于账单与收据的单位换算",
+						Error:       "金额必须大于 0",
+					})
+				})
+
+				host.exampleCard(c, t, "form-frame-radio", "FORM FRAME · 单选组字段配套", `forms.RadioGroup(c, &plan, options, forms.RadioGroupProps{
+	Label:       "Plan",
+	Description: "可随时取消",
+	Error:       "必须选择一项",
+})`, func() {
+					v := "pro"
+					forms.RadioGroup(c, &v, radioOpts, forms.RadioGroupProps{
+						Label:       "Plan",
+						Description: "可随时取消",
+						Error:       "必须选择一项",
+					})
+				})
+			},
+		},
+	}
+}

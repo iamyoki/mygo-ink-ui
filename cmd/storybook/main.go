@@ -45,6 +45,7 @@ func newStorybookApp() *storybookApp {
 	}
 	app.stories = append(app.stories, actionsStories()...)
 	app.stories = append(app.stories, formsStories()...)
+	app.stories = append(app.stories, formFrameStories()...)
 	app.stories = append(app.stories, dataStories()...)
 	app.stories = append(app.stories, navigationStories()...)
 	app.stories = append(app.stories, overlayStories()...)
