@@ -120,19 +120,9 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 		}
 	})
 
-	box.Border(bw, border)
-	if focused {
-		focusCol := pal.Accent
-		if p.State == StateError {
-			focusCol = pal.Danger
-		} else if p.State == StateWarning {
-			focusCol = pal.Warning
-		}
-		// Paint focus emphasis outside the border box so border width never changes
-		// and inner text never shifts/flashes on focus.
-		box.DrawOver(func(painter *ui.Painter, r ui.Rect) {
-			painter.Stroke(ui.Rect{X: r.X - 1.5, Y: r.Y - 1.5, W: r.W + 3, H: r.H + 3}, focusCol, 0, 1.5)
-		})
+	if focused && p.State == StateDefault {
+		border = pal.Accent
 	}
+	box.Border(bw, border)
 	return box
 }

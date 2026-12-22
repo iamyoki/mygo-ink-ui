@@ -38,15 +38,22 @@ var stories = []story{
 	{"input", "FORMS", "Input", "ink/forms", "白底 0px 输入框，支持搜索图标、前缀、清空、聚焦全选及 Default / Warning / Error / Disabled 状态。"},
 	{"controls", "FORMS", "Checkbox & Switch", "ink/forms", "扁平方形复选框与 30×16 紧凑开关，禁用态统一安静灰化（无斜纹）。"},
 	{"slider", "FORMS", "Slider", "ink/forms", "克制的 4px 纯实色滑块与 0px 方块滑柄，跨帧持久追踪真实轨道宽度。"},
+	{"select", "FORMS", "Select", "ink/forms", "0px 白底单框下拉选择器（基于原生 ui.SelectBase），展开悬浮菜单使用 ElevationSM 浮层投影。"},
+	{"radio", "FORMS", "RadioGroup", "ink/forms", "锐利 0px 单选框组（基于原生 ui.RadioBase），支持方向键导航、横向/纵向排布与禁用态。"},
+	{"textarea", "FORMS", "Textarea", "ink/forms", "多行白底文本域（基于原生 ui.TextAreaBase），支持 Warning / Error / Disabled 与单框聚焦。"},
 	{"card", "DATA", "Card", "ink/data", "扁平纸张堆叠容器（Elevated / Flat / Sunken / Accent），固定 38px 页眉半调带与原生 Border()。"},
 	{"badge", "DATA", "Badge & Stamp", "ink/data", "等宽标签、反相芯片、双线校样印章与语义状态签。"},
 	{"progress", "DATA", "Progress & Scan", "ink/data", "主题色实填 + 纯垂直 1.5px Bayer 4×4 有序抖动扫描光条，支持可选精密刻度尺。"},
 	{"banner", "DATA", "DisplayBanner", "ink/data", "无边框无投影的融合网点装饰板，带光学轮廓文字防淹没；仅右侧操作芯片可交互。"},
 	{"divider", "DATA", "Divider", "ink/data", "页内文档类实线、虚线与纸票打孔分割线，支持居中索引文字。"},
+	{"accordion", "DATA", "Accordion", "ink/data", "折叠面板组（基于原生 ui.AccordionBase），1.5px 边框分割与 Lucide 箭头切换。"},
 	{"tabs", "NAVIGATION", "Tabs", "ink/navigation", "索引卡页签组，原生 BorderWidth 对齐连续基线，选中态无多余外阴影。"},
+	{"segmented", "NAVIGATION", "Segmented", "ink/navigation", "分段切换控件（基于原生 ui.SegmentedBase），反色选中态与锐利 0px 轮廓。"},
 	{"modal", "OVERLAY", "Modal", "ink/overlay", "居中模态对话框，使用浮层最高档 ElevationLG（y+10, spr 24），支持 Esc 与遮罩点击关闭。"},
 	{"drawer", "OVERLAY", "Drawer", "ink/overlay", "贴边抽屉浮层（支持左右），使用 ElevationLG 垂直 IGN 渐隐阴影。"},
 	{"tooltip", "OVERLAY", "Tooltip", "ink/overlay", "高对比反相提示签（ElevationSM 浮层阴影）。"},
+	{"popover", "OVERLAY", "Popover", "ink/overlay", "锚点悬浮面板（基于原生 ui.PopoverBase），使用 ElevationSM 阴影与 Esc 关闭。"},
+	{"menu", "OVERLAY", "Menu", "ink/overlay", "动作下拉菜单（基于原生 ui.MenuBase），支持 Lucide 图标、等宽快捷键与危险项。"},
 	{"alert", "FEEDBACK", "Alert", "ink/feedback", "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。"},
 	{"toast", "FEEDBACK", "Toast", "ink/feedback", "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。"},
 	{"poster", "VFX", "DotMatrix Poster", "ink/vfx", "动态着色器海报效果（StylizeDotMatrix），传入任意 *ui.Bitmap 即可实时生成圆点矩阵/半调/抖动。"},
@@ -88,6 +95,18 @@ type storybookApp struct {
 	ctrlDisabled bool
 	sliderVal    float32
 	sliderDis    bool
+	selectVal    string
+	selectDis    bool
+	selectState  forms.ValidationState
+	radioVal     string
+	textareaVal  string
+	accOpenA     bool
+	accOpenB     bool
+	accNoBorder  bool
+	segIdx       int
+	popOpen      bool
+	menuOpen     bool
+	menuLast     string
 	cardSelected bool
 	progVal      float32
 	progTicks    bool
@@ -115,6 +134,11 @@ func newStorybookApp() *storybookApp {
 		chkVal:       true,
 		togVal:       true,
 		sliderVal:    0.62,
+		selectVal:    "cobalt",
+		radioVal:     "light",
+		textareaVal:  "Sharp Print Brutalism × Restrained E-Ink.\n基于 MyGo 原生组件封装，键盘导航与无障碍开箱即用。",
+		accOpenA:     true,
+		segIdx:       1,
 		progVal:      0.66,
 		progTicks:    true,
 		progPct:      true,
@@ -194,13 +218,12 @@ func (a *storybookApp) view(c *ui.Context) {
 		if a.drawerLeft {
 			side = overlay.DrawerLeft
 		}
-		ph := float32(0.45)
 		overlay.Drawer(c, &a.drawerOpen, func() {
 			ui.Text(c, "抽屉从窗口边缘贴靠滑出，使用 ElevationLG 垂直 IGN 渐隐阴影。").
 				Font(t.Typography.Sans).FontSize(t.Typography.ControlSize).LineHeight(1.5).TextColor(pal.TextMuted)
 			data.Divider(c, data.DividerProps{Style: data.DividerPerforated})
 			forms.Switch(c.Key("d-side"), "切换为左侧抽屉", &a.drawerLeft)
-			data.Progress(c, a.progVal, data.ProgressProps{Label: "示例进度", ShowPercent: true, ShowTicks: true, ScanPhase: &ph})
+			data.Progress(c, a.progVal, data.ProgressProps{Label: "示例进度", ShowPercent: true, ShowTicks: true, Scan: true})
 		}, overlay.DrawerProps{
 			Title:      "组件检查抽屉",
 			IndexLabel: "DRAWER · ELEVATION LG",
@@ -399,7 +422,7 @@ func (a *storybookApp) variantBlockBind(c *ui.Context, t theme.Tokens, key, titl
 	data.Card(c.Key("blk-"+key), func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Stretch).Children(func() {
 			ui.Column(c).Grow(1).Children(func() {
-				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(6)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
+				ui.Column(c).FillWidth().Grow(1).MinHeight(132).Padding(t.Space(4)).AlignItems(ui.Center).Justify(ui.Center).Gap(t.Space(3)).Children(preview)
 				if a.openCode[key] {
 					a.renderCodeBlock(c, key, code)
 				}
@@ -603,6 +626,120 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			})
 		})
 
+	case "select":
+		opts := []forms.SelectOption{
+			{Value: "cobalt", Label: "Cobalt Blue · 钴蓝"},
+			{Value: "pine", Label: "Pine Green · 松绿"},
+			{Value: "ochre", Label: "Ochre · 赭黄"},
+			{Value: "disabled", Label: "Archived · 已归档", Disabled: true},
+		}
+		data.Card(c, func() {
+			v1, v2, v3, v4 := "cobalt", "pine", "ochre", "cobalt"
+			ui.Column(c).FillWidth().Gap(t.Space(2.5)).Children(func() {
+				forms.Select(c, "mx-sel-d", &v1, opts)
+				forms.Select(c, "mx-sel-w", &v2, opts, forms.SelectProps{State: forms.StateWarning})
+				forms.Select(c, "mx-sel-e", &v3, opts, forms.SelectProps{State: forms.StateError})
+				forms.Select(c, "mx-sel-x", &v4, opts, forms.SelectProps{Disabled: true})
+			})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL STATES MATRIX", HeaderNote: "4 STATES"})
+		code := `forms.Select(c, "accent", &val, options, forms.SelectProps{Placeholder: "选择主题色"})`
+		a.variantBlockBind(c, t, "select-play", "SELECT · 下拉选择器", code, func() {
+			forms.Select(c, "pv-sel", &a.selectVal, opts, forms.SelectProps{
+				Placeholder: "选择主题色",
+				Disabled:    a.selectDis,
+				State:       a.selectState,
+			})
+		}, func() {
+			controlRow(c, t, "禁用状态", func() { forms.Switch(c.Key("sel-dis"), "", &a.selectDis) })
+			ui.Row(c).FillWidth().Gap(4).Children(func() {
+				if actions.Button(c.Key("ss-d"), "默认", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.selectState == forms.StateDefault}).Clicked() {
+					a.selectState = forms.StateDefault
+				}
+				if actions.Button(c.Key("ss-w"), "警告", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.selectState == forms.StateWarning}).Clicked() {
+					a.selectState = forms.StateWarning
+				}
+				if actions.Button(c.Key("ss-e"), "错误", actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.selectState == forms.StateError}).Clicked() {
+					a.selectState = forms.StateError
+				}
+			})
+		})
+
+	case "radio":
+		opts := []forms.RadioOption{
+			{Value: "light", Label: "亮色 · Neutral Paper"},
+			{Value: "dark", Label: "暗色 · Carbon Charcoal"},
+			{Value: "auto", Label: "跟随系统（禁用示例）", Disabled: true},
+		}
+		a.variantBlockBind(c, t, "radio-main", "RADIOGROUP · 单选框组", "forms.RadioGroup(c, &val, options)", func() {
+			forms.RadioGroup(c, &a.radioVal, opts)
+		}, nil)
+		a.variantBlockBind(c, t, "radio-h", "RADIOGROUP · 横向排布", "forms.RadioGroup(c, &val, options, forms.RadioGroupProps{Horizontal: true})", func() {
+			forms.RadioGroup(c, &a.radioVal, opts, forms.RadioGroupProps{Horizontal: true})
+		}, nil)
+
+	case "textarea":
+		data.Card(c, func() {
+			tDef, tWrn, tErr, tDis := "正常多行内容", "警告提示内容", "校验失败内容", "已禁用多行输入"
+			ui.Column(c).FillWidth().Gap(t.Space(2.5)).Children(func() {
+				forms.Textarea(c.Key("ta-d"), &tDef, forms.TextareaProps{MinHeight: 68})
+				forms.Textarea(c.Key("ta-w"), &tWrn, forms.TextareaProps{MinHeight: 68, State: forms.StateWarning})
+				forms.Textarea(c.Key("ta-e"), &tErr, forms.TextareaProps{MinHeight: 68, State: forms.StateError})
+				forms.Textarea(c.Key("ta-x"), &tDis, forms.TextareaProps{MinHeight: 68, Disabled: true})
+			})
+		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL STATES MATRIX", HeaderNote: "4 STATES"})
+		a.variantBlockBind(c, t, "ta-main", "TEXTAREA · 多行输入", `forms.Textarea(c, &note, forms.TextareaProps{Placeholder: "输入说明..."})`, func() {
+			forms.Textarea(c, &a.textareaVal, forms.TextareaProps{Placeholder: "输入说明..."})
+		}, nil)
+
+	case "accordion":
+		code := fmt.Sprintf("data.Accordion(c, items, data.AccordionProps{Borderless: %v})", a.accNoBorder)
+		a.variantBlockBind(c, t, "acc-main", "ACCORDION · 折叠面板", code, func() {
+			data.Accordion(c, []data.AccordionItem{
+				{Title: "视觉原则 · Flat Paper Stack", Open: &a.accOpenA, Body: func() {
+					ui.Text(c, "普通卡片/按钮/输入框零投影；仅浮层使用垂直向下 IGN 渐隐阴影。").FontSize(13).TextColor(pal.TextMuted)
+				}},
+				{Title: "组件 API · Props 结构体", Open: &a.accOpenB, Body: func() {
+					ui.Text(c, "全库统一可选尾参 props ...XxxProps，直接返回原生 ui.Element。").FontSize(13).TextColor(pal.TextMuted)
+				}},
+			}, data.AccordionProps{Borderless: a.accNoBorder})
+		}, func() {
+			controlRow(c, t, "隐藏外边框", func() { forms.Switch(c.Key("acc-nb"), "", &a.accNoBorder) })
+		})
+
+	case "segmented":
+		a.variantBlockBind(c, t, "seg-main", "SEGMENTED · 分段切换", `navigation.Segmented(c, &idx, []string{"Day", "Week", "Month"})`, func() {
+			navigation.Segmented(c, &a.segIdx, []string{"Day", "Week", "Month", "Year"})
+		}, nil)
+
+	case "popover":
+		a.variantBlockBind(c, t, "pop-main", "POPOVER · 锚点悬浮面板", "overlay.Popover(c, anchor, &open, body)", func() {
+			anchor := actions.Button(c.Key("pop-trig"), "打开 Popover", actions.ButtonProps{Variant: actions.Secondary})
+			if anchor.Clicked() {
+				a.popOpen = !a.popOpen
+			}
+			overlay.Popover(c, anchor, &a.popOpen, func() {
+				ui.Text(c, "悬浮面板").Font(t.Typography.Sans).FontSize(13).FontWeight(600).TextColor(pal.Text)
+				ui.Text(c, "基于原生 ui.PopoverBase，自动锚点定位与 Esc 关闭。").FontSize(12).TextColor(pal.TextMuted)
+				actions.Button(c.Key("pop-ok"), "知道了", actions.ButtonProps{Variant: actions.Primary, Compact: true})
+			}, overlay.PopoverProps{Width: 260})
+		}, nil)
+
+	case "menu":
+		a.variantBlockBind(c, t, "menu-main", "MENU · 动作下拉菜单", `overlay.Menu(c, &open, "更多操作", items)`, func() {
+			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+				overlay.Menu(c, &a.menuOpen, "更多操作", []overlay.MenuItem{
+					{Label: "复制", Icon: lucide.Copy(), Shortcut: "⌘C", OnClick: func() { a.menuLast = "复制" }},
+					{Label: "设置", Icon: lucide.Settings(), Shortcut: "⌘,", OnClick: func() { a.menuLast = "设置" }},
+					{Separator: true},
+					{Label: "删除（禁用）", Icon: lucide.Trash2(), Disabled: true},
+					{Label: "永久删除", Icon: lucide.Trash2(), Danger: true, OnClick: func() { a.menuLast = "永久删除" }},
+				})
+				if a.menuLast != "" {
+					ui.Text(c, "Last: "+a.menuLast).Font(t.Typography.Mono).FontSize(11).TextColor(pal.TextMuted)
+				}
+			})
+		}, nil)
+
 	case "slider":
 		data.Card(c, func() {
 			v1, v2 := float32(0.35), float32(0.75)
@@ -623,20 +760,21 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 		})
 
 	case "progress":
-		ph := float32(0.45)
 		data.Card(c, func() {
 			data.Progress(c, 0.35, data.ProgressProps{Label: "Accent", ShowPercent: true})
-			data.Progress(c, 0.68, data.ProgressProps{Label: "Scanning Dither Beam", ShowPercent: true, ScanPhase: &ph})
+			data.Progress(c, 0.68, data.ProgressProps{Label: "Scanning Dither Beam", ShowPercent: true, Scan: true})
 			data.Progress(c, 0.85, data.ProgressProps{Label: "Success", Tone: data.ProgressSuccess, ShowPercent: true})
 			data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDanger, ShowPercent: true})
 		}, data.CardProps{Variant: data.CardFlat, IndexLabel: "ALL VARIANTS MATRIX"})
-		code := fmt.Sprintf("data.Progress(c, %.2f, data.ProgressProps{Label: \"Indexing\", ShowPercent: %v, ShowTicks: %v})", a.progVal, a.progPct, a.progTicks)
+		code := fmt.Sprintf("data.Progress(c, %.2f, data.ProgressProps{Label: \"Indexing\", ShowPercent: %v, ShowTicks: %v, Scan: %v})", a.progVal, a.progPct, a.progTicks, a.progScan)
 		a.variantBlockBind(c, t, "prog-play", "PROGRESS · 垂直半调扫描光条", code, func() {
-			pp := data.ProgressProps{Label: "Indexing", Height: 14, ShowPercent: a.progPct, ShowTicks: a.progTicks}
-			if a.progScan {
-				pp.ScanPhase = &ph
-			}
-			data.Progress(c, a.progVal, pp)
+			data.Progress(c, a.progVal, data.ProgressProps{
+				Label:       "Indexing",
+				Height:      14,
+				ShowPercent: a.progPct,
+				ShowTicks:   a.progTicks,
+				Scan:        a.progScan,
+			})
 		}, func() {
 			forms.Slider(c, "pr-val", &a.progVal, forms.SliderProps{Label: "VAL"})
 			controlRow(c, t, "显示百分比", func() { forms.Switch(c.Key("pr-pct"), "", &a.progPct) })

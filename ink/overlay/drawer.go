@@ -86,11 +86,14 @@ func Drawer(c *ui.Context, open *bool, body func(), props ...DrawerProps) ui.Ele
 			FillHeight().
 			Role(ui.RoleDialog).
 			Label(p.Title).
-			Background(pal.Surface).
-			BorderWidth(0, bwR, 0, bwL).
-			BorderColor(edgeCol).
 			Draw(func(painter *ui.Painter, r ui.Rect) {
 				vfx.DrawElevationShadow(painter, r, theme.ElevationLG, t)
+				painter.Fill(r, pal.Surface, 0)
+				if p.Side == DrawerLeft {
+					painter.Line(r.X+r.W-bwR*0.5, r.Y, r.X+r.W-bwR*0.5, r.Y+r.H, bwR, edgeCol)
+				} else {
+					painter.Line(r.X+bwL*0.5, r.Y, r.X+bwL*0.5, r.Y+r.H, bwL, edgeCol)
+				}
 			})
 
 		sheet.Children(func() {

@@ -31,10 +31,10 @@ func TooltipCard(c *ui.Context, text string, props ...TooltipCardProps) ui.Eleme
 	return ui.Row(c).
 		Padding(5, 9).
 		Margin(0, 4, 8, 0).
-		Background(pal.Inverse).
-		Border(1, pal.Border).
 		Draw(func(painter *ui.Painter, r ui.Rect) {
 			vfx.DrawElevationShadow(painter, r, theme.ElevationSM, t)
+			painter.Fill(r, pal.Inverse, 0)
+			painter.Stroke(r, pal.Border, 0, 1)
 		}).
 		Children(func() {
 			ui.Text(c, text).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).SingleLine().TextColor(pal.InverseText)

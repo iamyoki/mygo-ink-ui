@@ -54,4 +54,38 @@ func TestStorybookRenders(t *testing.T) {
 	app.dark = true
 	tt.Frame()
 	saveShot(t, dir, "sb-v8-button-expanded-dark.png", tt)
+
+	// Input page (light mode, verifying unified padding & clean border).
+	app.dark = false
+	app.active = 2 // input
+	tt.Frame()
+	saveShot(t, dir, "sb-v15-input-light.png", tt)
+
+	// Select page (light mode, verifying OPEN dropdown rendering & shadow layering).
+	app.active = 5 // select
+	tt.Frame()
+	if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
+		t.Fatalf("open select in snapshot test: %v", err)
+	}
+	tt.Frame()
+	saveShot(t, dir, "sb-v16-select-open-light.png", tt)
+
+	// Accordion page.
+	app.active = 13 // accordion
+	tt.Frame()
+	saveShot(t, dir, "sb-v18-accordion-light.png", tt)
+
+	// Segmented page.
+	app.active = 15 // segmented
+	tt.Frame()
+	saveShot(t, dir, "sb-v18-segmented-light.png", tt)
+
+	// Menu page (OPEN state!).
+	app.active = 20 // menu
+	tt.Frame()
+	if err := tt.Click("更多操作"); err != nil {
+		t.Fatalf("open menu in snapshot test: %v", err)
+	}
+	tt.Frame()
+	saveShot(t, dir, "sb-v18-menu-open-light.png", tt)
 }

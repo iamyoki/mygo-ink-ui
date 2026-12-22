@@ -64,15 +64,13 @@ func Modal(c *ui.Context, open *bool, body func(), props ...ModalProps) ui.Eleme
 			MaxWidthPercent(92).
 			Role(ui.RoleDialog).
 			Label(p.Title).
-			Background(pal.Surface).
-			Border(m.BorderDefault, pal.Border).
 			Draw(func(painter *ui.Painter, r ui.Rect) {
 				vfx.DrawElevationShadow(painter, r, theme.ElevationLG, t)
-			}).
-			DrawOver(func(painter *ui.Painter, r ui.Rect) {
+				painter.Fill(r, pal.Surface, 0)
 				if pal.Dark {
-					painter.Stroke(ui.Rect{X: r.X + m.BorderDefault, Y: r.Y + m.BorderDefault, W: max(0, r.W-m.BorderDefault*2), H: max(0, r.H-m.BorderDefault*2)}, pal.BorderSubtle, 0, 1)
+					painter.Stroke(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, pal.BorderSubtle, 0, 1)
 				}
+				painter.Stroke(r, pal.Border, 0, m.BorderDefault)
 			})
 
 		panel.Children(func() {

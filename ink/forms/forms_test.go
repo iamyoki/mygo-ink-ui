@@ -58,3 +58,58 @@ func TestInputSelectAllOnFocus(t *testing.T) {
 		t.Fatalf("expected typing after focus to replace selected text, got %q", val)
 	}
 }
+
+func TestSelectChooseOption(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "a"
+	opts := []SelectOption{
+		{Value: "a", Label: "Alpha"},
+		{Value: "b", Label: "Beta"},
+		{Value: "c", Label: "Gamma", Disabled: true},
+	}
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Select(c, "demo", &val, opts, SelectProps{Label: "Choose"})
+		})
+	}, 320, 220)
+	tt.Frame()
+
+	if err := tt.Click("Choose"); err != nil {
+		t.Fatalf("open select: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Beta"); err != nil {
+		t.Fatalf("select Beta: %v", err)
+	}
+	if val != "b" {
+		t.Fatalf("expected value=b, got %q", val)
+	}
+}
+
+func TestRadioGroupAndTextarea(t *testing.T) {
+	tok := theme.LightPaper()
+	choice := "opt1"
+	note := "initial"
+	opts := []RadioOption{
+		{Value: "opt1", Label: "First"},
+		{Value: "opt2", Label: "Second"},
+	}
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Column(c).Fill().Padding(16).Gap(12).Children(func() {
+			RadioGroup(c, &choice, opts)
+			Textarea(c, &note, TextareaProps{Label: "Notes", Placeholder: "Write..."})
+		})
+	}, 360, 240)
+	tt.Frame()
+
+	if err := tt.Click("Second"); err != nil {
+		t.Fatalf("click radio Second: %v", err)
+	}
+	if choice != "opt2" {
+		t.Fatalf("expected opt2, got %q", choice)
+	}
+}

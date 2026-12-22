@@ -42,3 +42,45 @@ func TestModalAndDrawerClose(t *testing.T) {
 		t.Fatal("expected drawer to close")
 	}
 }
+
+func TestMenuAndPopover(t *testing.T) {
+	tok := theme.LightPaper()
+	menuOpen := false
+	popOpen := false
+	copied := false
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Row(c).Fill().Padding(16).Gap(12).Children(func() {
+			Menu(c, &menuOpen, "Actions", []MenuItem{
+				{Label: "Duplicate", Shortcut: "⌘D", OnClick: func() { copied = true }},
+				{Separator: true},
+				{Label: "Delete", Danger: true},
+			})
+			anchor := actionsBtn(c, "Info", func() { popOpen = !popOpen })
+			Popover(c, anchor, &popOpen, func() {
+				ui.Text(c, "Popover content")
+			})
+		})
+	}, 480, 260)
+	tt.Frame()
+
+	if err := tt.Click("Actions"); err != nil {
+		t.Fatalf("open menu: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Duplicate"); err != nil {
+		t.Fatalf("click Duplicate: %v", err)
+	}
+	if !copied {
+		t.Fatal("expected Duplicate callback to fire")
+	}
+}
+
+func actionsBtn(c *ui.Context, lbl string, onClick func()) ui.Element {
+	el := ui.ButtonBase(c).Label(lbl).Padding(6, 12).Children(func() { ui.Text(c, lbl) })
+	if el.Clicked() && onClick != nil {
+		onClick()
+	}
+	return el
+}

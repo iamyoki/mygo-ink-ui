@@ -3,6 +3,7 @@ package data
 import (
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
@@ -26,9 +27,10 @@ type ProgressProps struct {
 	Label       string
 	ShowPercent bool
 	ShowTicks   bool
-	Height      float32 // Defaults to 12
+	Height      float32  // Defaults to 12
 	Tone        ProgressTone
-	ScanPhase   *float32 // Nil disables scanning beam; 0..1 sets beam position
+	Scan        bool     // Enables continuous animated vertical dither beam (~2.2s sweep)
+	ScanPhase   *float32 // Optional manual phase (0..1); overrides Scan when non-nil
 	Tokens      *theme.Tokens
 }
 
@@ -57,6 +59,10 @@ func Progress(c *ui.Context, value float32, props ...ProgressProps) ui.Element {
 	scanPhase := float32(-1)
 	if p.ScanPhase != nil {
 		scanPhase = *p.ScanPhase
+	} else if p.Scan {
+		const periodMs = 2200
+		scanPhase = float32(time.Now().UnixMilli()%periodMs) / float32(periodMs)
+		c.After(16 * time.Millisecond)
 	}
 	fillColor := pal.Accent
 	switch p.Tone {
