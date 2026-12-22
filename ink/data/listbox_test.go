@@ -255,7 +255,10 @@ func TestListBoxEmptyState(t *testing.T) {
 			ListBox(c, "empty-custom", nil, ListBoxProps{
 				Label: "Empty custom",
 				Empty: func() {
-					ui.Text(c, "Custom empty builder")
+					EmptyState(c, EmptyStateProps{
+						Title:   "Custom empty builder",
+						Compact: true,
+					})
 				},
 			}).Width(280)
 		})

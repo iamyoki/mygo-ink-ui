@@ -251,33 +251,23 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 			host.exampleCard(c, t, "listbox-empty", "LISTBOX · 空态组合", `data.ListBox(c, "views", nil, data.ListBoxProps{
 	Label: "Views",
 	Empty: func() {
-		ui.Column(c).FillWidth().Padding(16).AlignItems(ui.Center).Gap(6).Children(func() {
-			ui.Icon(c, lucide.Inbox()).Size(20, 20).TextColor(pal.TextMuted)
-			ui.Text(c, "暂无条目").Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+		data.EmptyState(c, data.EmptyStateProps{
+			Icon:        lucide.Inbox(),
+			Title:       "暂无条目",
+			Description: "调整筛选条件后重试。",
+			Compact:     true,
 		})
 	},
 })`, func() {
 				data.ListBox(c, "lb-ex-empty", nil, data.ListBoxProps{
 					Label: "Empty views",
 					Empty: func() {
-						ui.Column(c).
-							FillWidth().
-							Padding(t.Space(4)).
-							AlignItems(ui.Center).
-							Justify(ui.Center).
-							Gap(t.Space(1.5)).
-							Children(func() {
-								ui.Icon(c, lucide.Inbox()).Size(20, 20).TextColor(pal.TextMuted)
-								ui.Text(c, "暂无条目").
-									Font(t.Typography.Sans).
-									FontSize(t.Typography.CaptionSize).
-									FontWeight(600).
-									TextColor(pal.Text)
-								ui.Text(c, "调整筛选条件后重试，或组合 EmptyState 组件。").
-									Font(t.Typography.Sans).
-									FontSize(t.Typography.CaptionSize).
-									TextColor(pal.TextMuted)
-							})
+						data.EmptyState(c, data.EmptyStateProps{
+							Icon:        lucide.Inbox(),
+							Title:       "暂无条目",
+							Description: "调整筛选条件后重试，或组合 EmptyState 组件。",
+							Compact:     true,
+						})
 					},
 				}).Width(420)
 			})
