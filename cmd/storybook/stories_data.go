@@ -643,7 +643,7 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 			},
 		},
 		tagGroupStory(),
-	}, emptyStateStories()...)
+	}, append(emptyStateStories(), tableStory())...)
 }
 
 func textColorForCard(v data.CardVariant, pal theme.Palette) ui.Color {

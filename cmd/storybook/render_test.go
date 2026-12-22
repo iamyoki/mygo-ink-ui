@@ -62,8 +62,8 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 
 func TestAllStoriesRender(t *testing.T) {
 	app := newStorybookApp()
-	if len(app.stories) != 32 {
-		t.Fatalf("expected 32 registered stories, got %d", len(app.stories))
+	if len(app.stories) != 34 {
+		t.Fatalf("expected 34 registered stories, got %d", len(app.stories))
 	}
 	tt := ui.NewTester(app.view, 1260, 1180)
 	for i, st := range app.stories {
@@ -132,6 +132,17 @@ func TestStorybookRenders(t *testing.T) {
 		app.active = storyIndex(t, app, "accordion")
 		tt.Frame()
 		saveShot(t, dir, "accordion-light.png", tt)
+	}
+
+	if shouldCapture(filter, "table") {
+		app.dark = false
+		app.active = storyIndex(t, app, "table")
+		tt.Frame()
+		saveShot(t, dir, "table-light.png", tt)
+
+		app.dark = true
+		tt.Frame()
+		saveShot(t, dir, "table-dark.png", tt)
 	}
 
 	if shouldCapture(filter, "segmented") {
