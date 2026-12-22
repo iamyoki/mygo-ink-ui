@@ -733,7 +733,7 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Seed: "ada", Size: 56})`, func()
 		},
 		tagGroupStory(),
 		listboxStory(),
-	}, emptyStateStories()...)
+	}, append(emptyStateStories(), tableStory())...)
 }
 
 func textColorForCard(v data.CardVariant, pal theme.Palette) ui.Color {
