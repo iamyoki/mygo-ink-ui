@@ -20,14 +20,16 @@ type NumberFieldProps struct {
 	Error       string
 	// Suffix is a trailing unit shown before the stepper buttons.
 	Suffix string
-	// Min and Max bound the value when Max > Min; otherwise the field is unbounded.
-	Min float64
-	Max float64
+	// Min and Max are optional bounds; nil leaves that side unbounded, so a
+	// single-sided bound clamps and rejects values on its own.
+	Min *float64
+	Max *float64
 	// Step is the amount added or removed by the stepper and Up/Down keys. Defaults to 1.
 	Step float64
-	// Precision is the number of decimal places kept and formatted. When 0 it is
-	// inferred from Step, Min, and Max.
-	Precision int
+	// Precision is the optional number of decimal places kept and formatted.
+	// When nil it is inferred from Step, Min, and Max; a pointer to 0 keeps
+	// values as whole numbers even when Step has decimals.
+	Precision *int
 	Disabled  bool
 	State     ValidationState
 	Width     float32
@@ -45,6 +47,13 @@ func numberDecimals(v float64) int {
 // NumberField creates a sharp 0px numeric field with lucide Minus/Plus stepper
 // buttons. The value is kept within bounds, rounded to the configured precision,
 // and stepped from the keyboard with Up/Down while focused.
+//
+// It intentionally hand-rolls the numeric field instead of wrapping MyGo's
+// native ui.NumberInput: the native composite uses default MyGo chrome, an
+// 80 DIP inner input, and native +/- buttons that do not share ink v2.0's
+// 0px field outline, 1.5px structural stepper divider, or Form Frame metadata
+// wiring. This is a documented exception to native-primitive-first; clamping,
+// stepping, formatting, Up/Down keys, and disabled bounds mirror NumberInput.
 func NumberField(c *ui.Context, key string, value *float64, props ...NumberFieldProps) ui.Element {
 	var p NumberFieldProps
 	if len(props) > 0 {
@@ -56,21 +65,26 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
-	meta := fieldMeta{Description: p.Description, Error: p.Error, State: p.State, Width: p.Width}
+	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
 
 	step := p.Step
 	if step <= 0 {
 		step = 1
 	}
-	hasRange := p.Max > p.Min
-	precision := p.Precision
-	if precision <= 0 {
+	hasMin := p.Min != nil
+	hasMax := p.Max != nil
+	precision := 0
+	if p.Precision != nil {
+		precision = max(0, *p.Precision)
+	} else {
 		precision = numberDecimals(step)
-		if hasRange {
-			if d := numberDecimals(p.Min); d > precision {
+		if hasMin {
+			if d := numberDecimals(*p.Min); d > precision {
 				precision = d
 			}
-			if d := numberDecimals(p.Max); d > precision {
+		}
+		if hasMax {
+			if d := numberDecimals(*p.Max); d > precision {
 				precision = d
 			}
 		}
@@ -85,15 +99,22 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 	}
 	clamp := func(v float64) float64 {
 		v = round(v)
-		if hasRange {
-			if v < p.Min {
-				v = round(p.Min)
-			}
-			if v > p.Max {
-				v = round(p.Max)
-			}
+		if hasMin && v < *p.Min {
+			v = round(*p.Min)
+		}
+		if hasMax && v > *p.Max {
+			v = round(*p.Max)
 		}
 		return v
+	}
+	inRange := func(v float64) bool {
+		if hasMin && v < *p.Min {
+			return false
+		}
+		if hasMax && v > *p.Max {
+			return false
+		}
+		return true
 	}
 	format := func(v float64) string {
 		if v == 0 {
@@ -109,7 +130,7 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 
 	build := func() ui.Element {
 		fc := resolveFieldChrome(t, p.Disabled, meta.state(), false)
-		box := ui.Row(c).Background(fc.Bg)
+		box := ui.Row(c.Key("ink-number-"+key)).Background(fc.Bg)
 		if p.Width > 0 {
 			box.Width(p.Width)
 		} else {
@@ -154,7 +175,7 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 			if inp.Changed() {
 				if parsed, err := strconv.ParseFloat(strings.TrimSpace(*text), 64); err == nil &&
 					!math.IsNaN(parsed) && !math.IsInf(parsed, 0) {
-					if !hasRange || (parsed >= p.Min && parsed <= p.Max) {
+					if inRange(parsed) {
 						next := clamp(parsed)
 						if next != *value {
 							*value = next
@@ -187,8 +208,8 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 					Padding(0, 6)
 			}
 
-			atMin := hasRange && *value <= p.Min
-			atMax := hasRange && *value >= p.Max
+			atMin := hasMin && *value <= *p.Min
+			atMax := hasMax && *value >= *p.Max
 			stepper := func(name string, label string, icon *ui.SVG, delta float64, disabled bool) ui.Element {
 				btn := ui.ButtonBase(c.Key("ink-number-"+key+"-"+name)).
 					Role(ui.RoleButton).
@@ -202,8 +223,8 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 						}
 						return ui.CursorPointer
 					}()).
-					BorderWidth(0, 0, 0, m.BorderThin).
-					BorderColor(pal.Divider).
+					BorderWidth(0, 0, 0, m.BorderDefault).
+					BorderColor(pal.Border).
 					FocusRingColor(pal.Accent).
 					FocusRingOffset(2)
 				if !disabled && btn.Pressed() {

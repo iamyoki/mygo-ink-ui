@@ -29,9 +29,13 @@ type TableSort struct {
 
 // TableProps configures optional properties for Table.
 type TableProps struct {
-	Label        string
-	Sort         *TableSort
-	Selected     *int
+	Label    string
+	Sort     *TableSort
+	Selected *int
+	// SelectedKey selects one record by its RowKey value when RowKey is set.
+	// It is keyed rather than index-based so the selected record follows
+	// sorting/reordering; it takes precedence over Selected in single mode.
+	SelectedKey  *string
 	Multi        bool
 	SelectedKeys *[]string
 	RowKey       func(row int) string
@@ -48,11 +52,13 @@ type TableProps struct {
 //
 // Columns define Title, Width, Align, Sortable and Numeric (Mono + tabular
 // numerals). Clicking a sortable header toggles Sort for the app to reorder
-// rows by; Selected controls single selection and Multi with SelectedKeys
-// controls multi selection. OnActivate fires on row click and Enter. When n is
-// zero, Table renders EmptyState instead. TableLayout persistence and
-// HeaderMenu are intentionally not exposed in this first version; columns stay
-// fixed so no hidden layout state is mutated.
+// rows by; Selected controls single selection by row index, SelectedKey
+// controls single selection by RowKey so the chosen record follows sorting,
+// and Multi with SelectedKeys controls multi selection by RowKey. OnActivate
+// fires on row click and Enter. When n is zero, Table renders EmptyState
+// instead. TableLayout persistence and HeaderMenu are intentionally not
+// exposed in this first version; columns stay fixed so no hidden layout state
+// is mutated.
 func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(row, col int), props ...TableProps) ui.Element {
 	var p TableProps
 	if len(props) > 0 {
@@ -85,7 +91,7 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 	headerBg := pal.Surface
 	shellBg := pal.Surface
 	if p.Disabled {
-		ink = pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+		ink = chrome.DisabledInk(pal)
 		muted = ink
 		border = pal.Divider
 		shellBg = pal.SurfaceSunken
@@ -152,7 +158,26 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 
 	cursorLocal := ui.Local(root, "selected", func() int { return -1 })
 	selPtr := cursorLocal
-	if p.Selected != nil {
+	keyed := !p.Multi && p.SelectedKey != nil
+	var keyLast *string
+	if keyed {
+		keyLast = ui.Local(root, "selected-key", func() string { return "\x00" })
+		if *p.SelectedKey != *keyLast {
+			*keyLast = *p.SelectedKey
+			*cursorLocal = -1
+			if *keyLast != "" {
+				for i := range n {
+					if rowKey(i) == *keyLast {
+						*cursorLocal = i
+						break
+					}
+				}
+			}
+		}
+		// With RowKey also set as state.Key, native ListState sync keeps the
+		// cursor on this record as rows are reordered by the app's sort.
+		state.Key = func(i int) any { return rowKey(i) }
+	} else if p.Selected != nil {
 		selPtr = p.Selected
 	}
 	if !p.Disabled {
@@ -168,20 +193,7 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 		state.Sort = nativeSort
 	}
 
-	ut := t.ToUITheme()
-	ut.Border = border
-	ut.Text = ink
-	ut.TextMuted = muted
-	ut.Accent = pal.Surface
-	ut.InactiveAccent = pal.Surface
-	ut.AccentText = ink
-	if p.Disabled {
-		ut.Accent = pal.SurfaceSunken
-		ut.InactiveAccent = pal.SurfaceSunken
-		ut.SurfaceHover = pal.SurfaceSunken
-		ut.SurfacePressed = pal.SurfaceSunken
-		ut.Border = pal.Divider
-	}
+	ut := nativeTableTheme(t, p.Disabled, ink, muted, border)
 
 	activated := -1
 	doubleClicked := false
@@ -246,11 +258,35 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 						painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: min(t.Space(8), r.H)}, headerBg, 0)
 					}
 				})
+			// Native ui.Table draws its header separator as a 1px coreDivider
+			// element. The header is a fixed-height row at the top of the table,
+			// so overlay the v2.0 1.5px structural rule on that boundary without
+			// touching native scrolling or virtualization.
+			table.DrawOver(func(painter *ui.Painter, r ui.Rect) {
+				if r.H <= 0 {
+					return
+				}
+				headerH := min(t.Space(8), r.H)
+				ruleH := m.BorderDefault
+				painter.Fill(ui.Rect{
+					X: r.X,
+					Y: r.Y + headerH - (ruleH-1)/2,
+					W: r.W,
+					H: ruleH,
+				}, border, 0)
+			})
 			if p.Disabled {
 				table.Disabled(true).DimDisabled(false)
 			}
 		})
 	})
+	if keyed && !p.Disabled && *cursorLocal >= 0 && *cursorLocal < n {
+		k := rowKey(*cursorLocal)
+		if *p.SelectedKey != k {
+			*p.SelectedKey = k
+		}
+		*keyLast = k
+	}
 	if p.Sort != nil {
 		p.Sort.Column = nativeSort.Column
 		p.Sort.Descending = nativeSort.Descending
@@ -274,4 +310,29 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 		}
 	}
 	return root
+}
+
+// nativeTableTheme returns the scoped ui.Theme used around the native
+// ui.Table. MyGo paints chosen rows with Theme.Accent as the row background
+// and AccentText as its text; ink's selection pattern is instead a borderless
+// lifted pal.Surface plate with a 5px cobalt square dot (DESIGN §6), so this
+// override intentionally maps Accent/InactiveAccent to pal.Surface
+// (pal.SurfaceSunken when disabled) and keeps AccentText at the body ink.
+func nativeTableTheme(t theme.Tokens, disabled bool, ink, muted, border ui.Color) ui.Theme {
+	pal := t.Palette
+	ut := t.ToUITheme()
+	ut.Border = border
+	ut.Text = ink
+	ut.TextMuted = muted
+	ut.Accent = pal.Surface
+	ut.InactiveAccent = pal.Surface
+	ut.AccentText = ink
+	if disabled {
+		ut.Accent = pal.SurfaceSunken
+		ut.InactiveAccent = pal.SurfaceSunken
+		ut.SurfaceHover = pal.SurfaceSunken
+		ut.SurfacePressed = pal.SurfaceSunken
+		ut.Border = pal.Divider
+	}
+	return ut
 }

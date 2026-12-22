@@ -14,6 +14,7 @@ func formFrameStories() []storyModule {
 	ffSuffix := "kg"
 	ffDesc := "用于账单与收据的单位换算"
 	ffErr := "金额必须大于 0"
+	ffClearable := true
 	ffDisabled := false
 	ffState := forms.StateDefault
 	ffWidth := float32(0)
@@ -23,6 +24,9 @@ func formFrameStories() []storyModule {
 			snippetField("Placeholder", snippetQuote(ffPlaceholder)),
 			snippetField("Prefix", snippetQuote(ffPrefix)),
 			snippetField("Suffix", snippetQuote(ffSuffix)),
+		}
+		if ffClearable {
+			fields = append(fields, "Clearable: true")
 		}
 		if ffDesc != "" {
 			fields = append(fields, snippetField("Description", snippetQuote(ffDesc)))
@@ -68,6 +72,7 @@ func formFrameStories() []storyModule {
 					ffSuffix = "kg"
 					ffDesc = "用于账单与收据的单位换算"
 					ffErr = "金额必须大于 0"
+					ffClearable = true
 					ffDisabled = false
 					ffState = forms.StateDefault
 					ffWidth = 0
@@ -91,6 +96,9 @@ func formFrameStories() []storyModule {
 							{"错误", ffState == forms.StateError, func() { ffState = forms.StateError }},
 						})
 					})
+					controlRow(c, t, "可清空 Clearable", func() {
+						forms.Switch(c.Key("ff-clr"), "", &ffClearable)
+					})
 					controlRow(c, t, "禁用状态 Disabled", func() {
 						forms.Switch(c.Key("ff-dis"), "", &ffDisabled)
 					})
@@ -106,7 +114,7 @@ func formFrameStories() []storyModule {
 						Placeholder: ffPlaceholder,
 						Prefix:      ffPrefix,
 						Suffix:      ffSuffix,
-						Clearable:   true,
+						Clearable:   ffClearable,
 						Description: ffDesc,
 						Error:       ffErr,
 						Disabled:    ffDisabled,

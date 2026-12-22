@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
@@ -117,7 +118,11 @@ func listboxStory() storyModule {
 				}
 				b.WriteString("}\n")
 				if lbMultiple {
-					b.WriteString("values := []string{\"inbox\", \"starred\"}\n")
+					quoted := make([]string, len(lbValues))
+					for i, v := range lbValues {
+						quoted[i] = strconv.Quote(v)
+					}
+					b.WriteString("values := []string{" + strings.Join(quoted, ", ") + "}\n")
 					fields := []string{
 						snippetField("Label", snippetQuote("Views")),
 						"Multiple: true",

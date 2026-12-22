@@ -2,13 +2,15 @@ package forms
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// disabledInk returns the single canonical desaturated ink for disabled form glyphs and icons.
+// disabledInk delegates to the shared chrome helper so form controls and data
+// components use the same canonical disabled ink.
 func disabledInk(pal theme.Palette) ui.Color {
-	return pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+	return chrome.DisabledInk(pal)
 }
 
 type fieldChrome struct {
@@ -68,6 +70,12 @@ type fieldMeta struct {
 	Error       string
 	State       ValidationState
 	Width       float32
+}
+
+// newFieldMeta builds the Form Frame metadata from a control's props in one
+// place so every control wires the same fields.
+func newFieldMeta(description, errText string, state ValidationState, width float32) fieldMeta {
+	return fieldMeta{Description: description, Error: errText, State: state, Width: width}
 }
 
 // effectiveState resolves the Form Frame validation state: a non-empty error

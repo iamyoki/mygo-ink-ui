@@ -104,6 +104,8 @@ func TestAvatarDiceBearFetchesAsyncAndCaches(t *testing.T) {
 	tok := theme.LightPaper()
 	started := make(chan struct{})
 	release := make(chan struct{})
+	var releaseOnce sync.Once
+	unblock := func() { releaseOnce.Do(func() { close(release) }) }
 	var blockOnce sync.Once
 	var mu sync.Mutex
 	requestSeeds := map[string]int{}
@@ -116,14 +118,11 @@ func TestAvatarDiceBearFetchesAsyncAndCaches(t *testing.T) {
 		styles[r.URL.Path]++
 		mu.Unlock()
 
-		blocked := false
-		blockOnce.Do(func() {
-			blocked = true
-			close(started)
-		})
-		if blocked {
-			<-release
-		}
+		// Every request waits until the test releases it so all avatars show
+		// their initials while the fetches are in flight, regardless of which
+		// seed's goroutine reaches the server first.
+		blockOnce.Do(func() { close(started) })
+		<-release
 
 		fill := "#00ff00"
 		if seed == "grace" {
@@ -132,7 +131,10 @@ func TestAvatarDiceBearFetchesAsyncAndCaches(t *testing.T) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		io.WriteString(w, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="`+fill+`"/></svg>`)
 	}))
-	defer srv.Close()
+	defer func() {
+		unblock()
+		srv.Close()
+	}()
 
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
@@ -153,7 +155,7 @@ func TestAvatarDiceBearFetchesAsyncAndCaches(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("expected DiceBear HTTP request to start asynchronously")
 	}
-	close(release)
+	unblock()
 
 	for _, want := range []struct {
 		name string

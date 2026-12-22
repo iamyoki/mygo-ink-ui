@@ -24,6 +24,41 @@ type BadgeProps struct {
 	Tokens  *theme.Tokens
 }
 
+// badgeTagChrome is the canonical Badge Tag / TagGroup chip chrome. It is
+// shared within ink/data so TagGroup tags and Badge(BadgeTag) never drift.
+type badgeTagChrome struct {
+	Bg          ui.Color
+	Fg          ui.Color
+	Border      ui.Color
+	BorderWidth float32
+}
+
+func resolveBadgeTagChrome(t theme.Tokens) badgeTagChrome {
+	pal := t.Palette
+	border := pal.Border
+	if pal.Dark {
+		border = pal.BorderSubtle
+	}
+	return badgeTagChrome{
+		Bg:          pal.SurfaceSunken,
+		Fg:          pal.Text,
+		Border:      border,
+		BorderWidth: t.Metrics.BorderThin,
+	}
+}
+
+// applyBadgeTagText applies the shared Badge Tag monospace caption typography.
+func applyBadgeTagText(el ui.Element, t theme.Tokens, fg ui.Color) ui.Element {
+	return el.
+		Font(t.Typography.Mono).
+		FontSize(t.Typography.CaptionSize).
+		FontWeight(600).
+		FontFeatures("tnum").
+		LetterSpacing(0.5).
+		SingleLine().
+		TextColor(fg)
+}
+
 // Badge creates a sharp 0px monospace tag, inverse chip, or proof stamp.
 func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 	var p BadgeProps
@@ -33,17 +68,16 @@ func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 
-	bg := pal.SurfaceSunken
-	fg := pal.Text
-	border := pal.Border
-	bw := t.Metrics.BorderThin
+	tag := resolveBadgeTagChrome(t)
+	bg := tag.Bg
+	fg := tag.Fg
+	border := tag.Border
+	bw := tag.BorderWidth
 	dbl := false
 
 	switch p.Variant {
 	case BadgeTag:
-		if pal.Dark {
-			border = pal.BorderSubtle
-		}
+		// BadgeTag uses the shared tag chrome resolved above.
 	case BadgeInverse:
 		bg = pal.Inverse
 		fg = pal.InverseText
@@ -88,13 +122,6 @@ func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 			}
 		}).
 		Children(func() {
-			ui.Text(c, label).
-				Font(t.Typography.Mono).
-				FontSize(t.Typography.CaptionSize).
-				FontWeight(600).
-				FontFeatures("tnum").
-				LetterSpacing(0.5).
-				SingleLine().
-				TextColor(fg)
+			applyBadgeTagText(ui.Text(c, label), t, fg)
 		})
 }

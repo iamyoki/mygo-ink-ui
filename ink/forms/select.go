@@ -36,7 +36,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := fieldMeta{Description: p.Description, Error: p.Error, State: p.State, Width: p.Width}
+	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
 
 	build := func() ui.Element {
 		sel := ui.SelectBase(c.Key("ink-select-"+key), value)

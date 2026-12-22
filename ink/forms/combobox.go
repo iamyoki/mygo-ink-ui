@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
+	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
@@ -39,7 +40,7 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := fieldMeta{Description: p.Description, Error: p.Error, State: p.State, Width: p.Width}
+	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
 
 	build := func() ui.Element {
 		a11y := resolveA11yLabel(p.Label, p.Placeholder, "Combobox")
@@ -94,7 +95,8 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 					Size(18, 18).
 					Center().
 					Cursor(ui.CursorPointer).
-					FocusRing(false)
+					FocusRingColor(pal.Accent).
+					FocusRingOffset(2)
 				if clr.Hovered() {
 					clr.Background(pal.SurfaceHover)
 				}
@@ -132,18 +134,12 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 				}
 
 				if len(shown) == 0 {
-					ui.Row(c).
-						AlignItems(ui.Center).
-						Gap(t.Space(1.5)).
-						Padding(7, 10).
-						Children(func() {
-							ui.Icon(c, lucide.Search()).Size(13, 13).TextColor(pal.TextMuted)
-							ui.Text(c, comboboxNoMatchText).
-								Font(t.Typography.Sans).
-								FontSize(t.Typography.CaptionSize).
-								TextColor(pal.TextMuted).
-								SingleLine()
-						})
+					data.EmptyState(c, data.EmptyStateProps{
+						Icon:    lucide.Search(),
+						Title:   comboboxNoMatchText,
+						Compact: true,
+						Tokens:  &t,
+					})
 					return
 				}
 

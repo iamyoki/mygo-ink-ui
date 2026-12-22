@@ -78,7 +78,7 @@ func Avatar(c *ui.Context, name string, props ...AvatarProps) ui.Element {
 	fg := pal.Text
 	if p.Disabled {
 		border = pal.Divider
-		fg = pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+		fg = chrome.DisabledInk(pal)
 	}
 
 	label := name

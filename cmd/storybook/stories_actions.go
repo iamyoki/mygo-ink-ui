@@ -121,6 +121,7 @@ func actionsStories() []storyModule {
 		if bgDisabled {
 			fields = append(fields, "Disabled: true")
 		}
+		fields = append(fields, snippetField("Label", snippetQuote("文档操作")))
 		activeField := ", Active: true"
 		if !bgActive {
 			activeField = ""
@@ -434,7 +435,7 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 
 				host.exampleCard(c, t, "buttongroup-ghost-compact", "GHOST · 紧凑文本组", `actions.ButtonGroup(c, []actions.ButtonGroupItem{
 	{Label: "左对齐"},
-	{Label: "居中"},
+	{Label: "居中", Active: true},
 	{Label: "右对齐"},
 }, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "对齐方式"})`, func() {
 					actions.ButtonGroup(c, []actions.ButtonGroupItem{

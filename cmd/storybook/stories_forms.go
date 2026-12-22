@@ -44,6 +44,9 @@ func formsStories() []storyModule {
 	inpText := "亮色 × 钴蓝"
 	inpPlaceholder := "请输入内容..."
 	inpPrefix := "KEY"
+	inpSuffix := ""
+	inpDesc := ""
+	inpErr := ""
 	inpSearch := true
 	inpClearable := true
 	inpDisabled := false
@@ -63,26 +66,38 @@ func formsStories() []storyModule {
 
 	selectVal := "cobalt"
 	selectPlaceholder := "选择主题色"
+	selectDesc := ""
+	selectErr := ""
 	selectDis := false
 	selectState := forms.StateDefault
 	selectWidth := float32(0)
 
 	radioVal := "light"
+	radioLabel := "Theme"
 	radioHorizontal := false
 	radioDis := false
+	radioState := forms.StateDefault
+	radioWidth := float32(0)
+	radioDesc := ""
+	radioErr := ""
 
 	textareaVal := "Sharp Print Brutalism × Restrained E-Ink.\n基于 MyGo 原生组件封装，键盘导航与无障碍开箱即用。"
 	taPlaceholder := "输入说明..."
+	taDesc := ""
+	taErr := ""
 	taDisabled := false
 	taState := forms.StateDefault
 	taMinH := float32(96)
 	taWidth := float32(0)
 
 	nfVal := 42.0
+	nfLabel := "Quantity"
+	nfDesc := ""
+	nfErr := ""
 	nfMin := 0.0
 	nfMax := 100.0
 	nfStep := 1.0
-	nfPrecision := 0
+	nfPrecision := -1 // -1 means infer from Step / bounds
 	nfSuffix := "kg"
 	nfDisabled := false
 	nfState := forms.StateDefault
@@ -92,6 +107,9 @@ func formsStories() []storyModule {
 		fields := []string{
 			snippetField("Placeholder", snippetQuote(inpPlaceholder)),
 			snippetField("Prefix", snippetQuote(inpPrefix)),
+			snippetField("Suffix", snippetQuote(inpSuffix)),
+			snippetField("Description", snippetQuote(inpDesc)),
+			snippetField("Error", snippetQuote(inpErr)),
 		}
 		if inpSearch {
 			fields = append(fields, "ShowSearch: true")
@@ -115,6 +133,12 @@ func formsStories() []storyModule {
 		fields := []string{}
 		if selectPlaceholder != "" {
 			fields = append(fields, snippetField("Placeholder", snippetQuote(selectPlaceholder)))
+		}
+		if selectDesc != "" {
+			fields = append(fields, snippetField("Description", snippetQuote(selectDesc)))
+		}
+		if selectErr != "" {
+			fields = append(fields, snippetField("Error", snippetQuote(selectErr)))
 		}
 		if selectDis {
 			fields = append(fields, "Disabled: true")
@@ -153,6 +177,12 @@ func formsStories() []storyModule {
 		if taPlaceholder != "" {
 			fields = append(fields, snippetField("Placeholder", snippetQuote(taPlaceholder)))
 		}
+		if taDesc != "" {
+			fields = append(fields, snippetField("Description", snippetQuote(taDesc)))
+		}
+		if taErr != "" {
+			fields = append(fields, snippetField("Error", snippetQuote(taErr)))
+		}
 		if taDisabled {
 			fields = append(fields, "Disabled: true")
 		}
@@ -169,16 +199,27 @@ func formsStories() []storyModule {
 	}
 
 	numberFieldCode := func() string {
-		fields := []string{
-			snippetField("Suffix", snippetQuote(nfSuffix)),
-			snippetField("Min", fmt.Sprintf("%g", nfMin)),
-			snippetField("Max", fmt.Sprintf("%g", nfMax)),
+		prelude := fmt.Sprintf("min, max := %g, %g\n", nfMin, nfMax)
+		fields := []string{}
+		if nfLabel != "" {
+			fields = append(fields, snippetField("Label", snippetQuote(nfLabel)))
 		}
+		if nfSuffix != "" {
+			fields = append(fields, snippetField("Suffix", snippetQuote(nfSuffix)))
+		}
+		if nfDesc != "" {
+			fields = append(fields, snippetField("Description", snippetQuote(nfDesc)))
+		}
+		if nfErr != "" {
+			fields = append(fields, snippetField("Error", snippetQuote(nfErr)))
+		}
+		fields = append(fields, "Min: &min", "Max: &max")
 		if nfStep != 1 {
 			fields = append(fields, snippetField("Step", fmt.Sprintf("%g", nfStep)))
 		}
-		if nfPrecision > 0 {
-			fields = append(fields, snippetField("Precision", fmt.Sprintf("%d", nfPrecision)))
+		if nfPrecision >= 0 {
+			prelude += fmt.Sprintf("precision := %d\n", nfPrecision)
+			fields = append(fields, "Precision: &precision")
 		}
 		if nfDisabled {
 			fields = append(fields, "Disabled: true")
@@ -189,7 +230,7 @@ func formsStories() []storyModule {
 		if nfWidth > 0 {
 			fields = append(fields, snippetField("Width", snippetFloat(nfWidth)))
 		}
-		return snippetCall("forms.NumberField(c, \"qty\", &value", "forms.NumberFieldProps", fields...)
+		return prelude + snippetCall("forms.NumberField(c, \"qty\", &value", "forms.NumberFieldProps", fields...)
 	}
 
 	return []storyModule{
@@ -205,6 +246,9 @@ func formsStories() []storyModule {
 					inpText = "亮色 × 钴蓝"
 					inpPlaceholder = "请输入内容..."
 					inpPrefix = "KEY"
+					inpSuffix = ""
+					inpDesc = ""
+					inpErr = ""
 					inpSearch = true
 					inpClearable = true
 					inpDisabled = false
@@ -216,6 +260,15 @@ func formsStories() []storyModule {
 					})
 					controlRow(c, t, "前缀 Prefix", func() {
 						forms.Input(c, &inpPrefix, forms.InputProps{Placeholder: "无前缀"})
+					})
+					controlRow(c, t, "后缀 Suffix", func() {
+						forms.Input(c, &inpSuffix, forms.InputProps{Placeholder: "无后缀"})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &inpDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &inpErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
 					controlRow(c, t, "搜索图标 ShowSearch", func() { forms.Switch(c.Key("in-src"), "", &inpSearch) })
 					controlRow(c, t, "可清空 Clearable", func() { forms.Switch(c.Key("in-clr"), "", &inpClearable) })
@@ -238,6 +291,9 @@ func formsStories() []storyModule {
 					forms.Input(c, &inpText, forms.InputProps{
 						Placeholder: inpPlaceholder,
 						Prefix:      inpPrefix,
+						Suffix:      inpSuffix,
+						Description: inpDesc,
+						Error:       inpErr,
 						ShowSearch:  inpSearch,
 						Clearable:   inpClearable,
 						Disabled:    inpDisabled,
@@ -442,12 +498,20 @@ forms.Slider(c, "locked", &value, forms.SliderProps{Label: "LOCKED", Disabled: t
 				host.usageCard(c, t, "select-usage", selectCode, func() {
 					selectVal = "cobalt"
 					selectPlaceholder = "选择主题色"
+					selectDesc = ""
+					selectErr = ""
 					selectDis = false
 					selectState = forms.StateDefault
 					selectWidth = 0
 				}, func() {
 					controlRow(c, t, "占位文字 Placeholder", func() {
 						forms.Input(c, &selectPlaceholder, forms.InputProps{Placeholder: "选择主题色"})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &selectDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &selectErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
 					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("sel-dis"), "", &selectDis) })
 					controlRow(c, t, "校验状态 State", func() {
@@ -467,6 +531,8 @@ forms.Slider(c, "locked", &value, forms.SliderProps{Label: "LOCKED", Disabled: t
 				}, func() {
 					forms.Select(c, "pv-sel", &selectVal, opts, forms.SelectProps{
 						Placeholder: selectPlaceholder,
+						Description: selectDesc,
+						Error:       selectErr,
 						Disabled:    selectDis,
 						State:       selectState,
 						Width:       selectWidth,
@@ -519,22 +585,65 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 				}
 				radioCode := func() string {
 					fields := []string{}
+					if radioLabel != "" {
+						fields = append(fields, snippetField("Label", snippetQuote(radioLabel)))
+					}
 					if radioHorizontal {
 						fields = append(fields, "Horizontal: true")
 					}
 					if radioDis {
 						fields = append(fields, "Disabled: true")
 					}
+					if f := validationStateField(radioState); f != "" {
+						fields = append(fields, f)
+					}
+					if radioDesc != "" {
+						fields = append(fields, snippetField("Description", snippetQuote(radioDesc)))
+					}
+					if radioErr != "" {
+						fields = append(fields, snippetField("Error", snippetQuote(radioErr)))
+					}
+					if radioWidth > 0 {
+						fields = append(fields, snippetField("Width", snippetFloat(radioWidth)))
+					}
 					return snippetCall("forms.RadioGroup(c, &value, options", "forms.RadioGroupProps", fields...)
 				}
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "radio-usage", radioCode, func() {
 					radioVal = "light"
+					radioLabel = "Theme"
 					radioHorizontal = false
 					radioDis = false
+					radioState = forms.StateDefault
+					radioWidth = 0
+					radioDesc = ""
+					radioErr = ""
 				}, func() {
+					controlRow(c, t, "标签 Label", func() {
+						forms.Input(c, &radioLabel, forms.InputProps{Placeholder: "Theme"})
+					})
 					controlRow(c, t, "横向排布 Horizontal", func() { forms.Switch(c.Key("rd-hor"), "", &radioHorizontal) })
 					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("rd-dis"), "", &radioDis) })
+					controlRow(c, t, "校验状态 State", func() {
+						choiceButtons(c, "rd-state", []choiceItem{
+							{"默认", radioState == forms.StateDefault, func() { radioState = forms.StateDefault }},
+							{"警告", radioState == forms.StateWarning, func() { radioState = forms.StateWarning }},
+							{"错误", radioState == forms.StateError, func() { radioState = forms.StateError }},
+						})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &radioDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &radioErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					})
+					controlRow(c, t, "宽度 Width", func() {
+						vt := "自动"
+						if radioWidth > 0 {
+							vt = snippetFloat(radioWidth) + "px"
+						}
+						forms.Slider(c, "rd-w", &radioWidth, forms.SliderProps{Min: 0, Max: 360, ValueText: vt})
+					})
 					controlRow(c, t, "选中项 Value", func() {
 						choiceButtons(c, "rd-val", []choiceItem{
 							{"亮色", radioVal == "light", func() { radioVal = "light" }},
@@ -542,7 +651,15 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 						})
 					})
 				}, func() {
-					forms.RadioGroup(c, &radioVal, opts, forms.RadioGroupProps{Horizontal: radioHorizontal, Disabled: radioDis})
+					forms.RadioGroup(c, &radioVal, opts, forms.RadioGroupProps{
+						Label:       radioLabel,
+						Horizontal:  radioHorizontal,
+						Disabled:    radioDis,
+						State:       radioState,
+						Width:       radioWidth,
+						Description: radioDesc,
+						Error:       radioErr,
+					})
 				})
 
 				sectionTitle(c, t, "Examples")
@@ -582,6 +699,8 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 				host.usageCard(c, t, "textarea-usage", textareaCode, func() {
 					textareaVal = "Sharp Print Brutalism × Restrained E-Ink.\n基于 MyGo 原生组件封装，键盘导航与无障碍开箱即用。"
 					taPlaceholder = "输入说明..."
+					taDesc = ""
+					taErr = ""
 					taDisabled = false
 					taState = forms.StateDefault
 					taMinH = 96
@@ -589,6 +708,12 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 				}, func() {
 					controlRow(c, t, "占位文字 Placeholder", func() {
 						forms.Input(c, &taPlaceholder, forms.InputProps{Placeholder: "输入说明..."})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &taDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &taErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
 					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("ta-dis"), "", &taDisabled) })
 					controlRow(c, t, "校验状态 State", func() {
@@ -611,6 +736,8 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 				}, func() {
 					forms.Textarea(c, &textareaVal, forms.TextareaProps{
 						Placeholder: taPlaceholder,
+						Description: taDesc,
+						Error:       taErr,
 						Disabled:    taDisabled,
 						State:       taState,
 						MinHeight:   taMinH,
@@ -660,15 +787,27 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "number-field-usage", numberFieldCode, func() {
 					nfVal = 42
+					nfLabel = "Quantity"
+					nfDesc = ""
+					nfErr = ""
 					nfMin = 0
 					nfMax = 100
 					nfStep = 1
-					nfPrecision = 0
+					nfPrecision = -1
 					nfSuffix = "kg"
 					nfDisabled = false
 					nfState = forms.StateDefault
 					nfWidth = 0
 				}, func() {
+					controlRow(c, t, "标签 Label", func() {
+						forms.Input(c, &nfLabel, forms.InputProps{Placeholder: "Quantity"})
+					})
+					controlRow(c, t, "说明 Description", func() {
+						forms.Input(c, &nfDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					})
+					controlRow(c, t, "错误 Error", func() {
+						forms.Input(c, &nfErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					})
 					controlRow(c, t, "范围 Range", func() {
 						choiceButtons(c, "nf-range", []choiceItem{
 							{"0–100", nfMin == 0 && nfMax == 100, func() { nfMin, nfMax = 0, 100; nfVal = 42 }},
@@ -685,7 +824,8 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 					})
 					controlRow(c, t, "精度 Precision", func() {
 						choiceButtons(c, "nf-prec", []choiceItem{
-							{"自动", nfPrecision == 0, func() { nfPrecision = 0 }},
+							{"自动", nfPrecision < 0, func() { nfPrecision = -1 }},
+							{"0", nfPrecision == 0, func() { nfPrecision = 0 }},
 							{"2", nfPrecision == 2, func() { nfPrecision = 2 }},
 							{"3", nfPrecision == 3, func() { nfPrecision = 3 }},
 						})
@@ -709,87 +849,109 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 						forms.Slider(c, "nf-w", &nfWidth, forms.SliderProps{Min: 0, Max: 360, ValueText: vt})
 					})
 				}, func() {
-					forms.NumberField(c, "nf-pv", &nfVal, forms.NumberFieldProps{
-						Label:     "Quantity",
-						Suffix:    nfSuffix,
-						Min:       nfMin,
-						Max:       nfMax,
-						Step:      nfStep,
-						Precision: nfPrecision,
-						Disabled:  nfDisabled,
-						State:     nfState,
-						Width:     nfWidth,
-					})
+					props := forms.NumberFieldProps{
+						Label:       nfLabel,
+						Suffix:      nfSuffix,
+						Description: nfDesc,
+						Error:       nfErr,
+						Min:         &nfMin,
+						Max:         &nfMax,
+						Step:        nfStep,
+						Disabled:    nfDisabled,
+						State:       nfState,
+						Width:       nfWidth,
+					}
+					if nfPrecision >= 0 {
+						p := nfPrecision
+						props.Precision = &p
+					}
+					forms.NumberField(c, "nf-pv", &nfVal, props)
 				})
 
 				sectionTitle(c, t, "Examples")
-				host.matrixCard(c, t, "number-field-matrix", `forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Min: 0, Max: 100, Step: 1})
-forms.NumberField(c, "size", &value, forms.NumberFieldProps{Min: 0, Max: 50, Step: 0.5, Precision: 1, Suffix: "cm"})
+				host.matrixCard(c, t, "number-field-matrix", `min, max := 0.0, 100.0
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Min: &min, Max: &max, Step: 1})
+sizeMin, sizeMax := 0.0, 50.0
+precision := 1
+forms.NumberField(c, "size", &value, forms.NumberFieldProps{Min: &sizeMin, Max: &sizeMax, Step: 0.5, Precision: &precision, Suffix: "cm"})
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{State: forms.StateWarning})
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Error: "超出库存"})
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Disabled: true})`, 2, []matrixCell{
 					{"默认", func() {
 						v := 42.0
-						forms.NumberField(c, "nf-m1", &v, forms.NumberFieldProps{Min: 0, Max: 100, Step: 1})
+						min, max := 0.0, 100.0
+						forms.NumberField(c, "nf-m1", &v, forms.NumberFieldProps{Min: &min, Max: &max, Step: 1})
 					}},
 					{"单位 + 小数步长", func() {
 						v := 12.5
-						forms.NumberField(c, "nf-m2", &v, forms.NumberFieldProps{Min: 0, Max: 50, Step: 0.5, Precision: 1, Suffix: "cm"})
+						min, max := 0.0, 50.0
+						p := 1
+						forms.NumberField(c, "nf-m2", &v, forms.NumberFieldProps{Min: &min, Max: &max, Step: 0.5, Precision: &p, Suffix: "cm"})
 					}},
 					{"警告态", func() {
 						v := 8.0
-						forms.NumberField(c, "nf-m3", &v, forms.NumberFieldProps{Label: "WarnQty", Min: 0, Max: 10, Step: 1, State: forms.StateWarning})
+						min, max := 0.0, 10.0
+						forms.NumberField(c, "nf-m3", &v, forms.NumberFieldProps{Label: "WarnQty", Min: &min, Max: &max, Step: 1, State: forms.StateWarning})
 					}},
 					{"错误态", func() {
 						v := 3.0
-						forms.NumberField(c, "nf-m4", &v, forms.NumberFieldProps{Label: "ErrorQty", Min: 0, Max: 10, Step: 1, Error: "超出库存"})
+						min, max := 0.0, 10.0
+						forms.NumberField(c, "nf-m4", &v, forms.NumberFieldProps{Label: "ErrorQty", Min: &min, Max: &max, Step: 1, Error: "超出库存"})
 					}},
 					{"禁用态", func() {
 						v := 5.0
-						forms.NumberField(c, "nf-m5", &v, forms.NumberFieldProps{Label: "DisabledQty", Min: 0, Max: 10, Step: 1, Disabled: true})
+						min, max := 0.0, 10.0
+						forms.NumberField(c, "nf-m5", &v, forms.NumberFieldProps{Label: "DisabledQty", Min: &min, Max: &max, Step: 1, Disabled: true})
 					}},
 					{"边界禁用", func() {
 						v := 10.0
-						forms.NumberField(c, "nf-m6", &v, forms.NumberFieldProps{Label: "MaxQty", Min: 0, Max: 10, Step: 1})
+						min, max := 0.0, 10.0
+						forms.NumberField(c, "nf-m6", &v, forms.NumberFieldProps{Label: "MaxQty", Min: &min, Max: &max, Step: 1})
 					}},
 				})
 
-				host.exampleCard(c, t, "number-field-unit", "NUMBERFIELD · 数量与单位", `forms.NumberField(c, "qty", &value, forms.NumberFieldProps{
+				host.exampleCard(c, t, "number-field-unit", "NUMBERFIELD · 数量与单位", `min, max := 0.0, 100.0
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{
 	Label:       "Quantity",
 	Suffix:      "kg",
-	Min:         0,
-	Max:         100,
+	Min:         &min,
+	Max:         &max,
 	Step:        1,
 	Description: "支持上下方向键步进",
 })`, func() {
 					v := 42.0
+					min, max := 0.0, 100.0
 					forms.NumberField(c, "nf-ex-unit", &v, forms.NumberFieldProps{
 						Label:       "Quantity",
 						Suffix:      "kg",
-						Min:         0,
-						Max:         100,
+						Min:         &min,
+						Max:         &max,
 						Step:        1,
 						Description: "支持上下方向键步进",
 					})
 				})
 
-				host.exampleCard(c, t, "number-field-error", "NUMBERFIELD · 小数精度与错误态", `forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
+				host.exampleCard(c, t, "number-field-error", "NUMBERFIELD · 小数精度与错误态", `min, max := 0.0, 10.0
+precision := 2
+forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
 	Label:       "Weight",
 	Suffix:      "kg",
-	Min:         0,
-	Max:         10,
+	Min:         &min,
+	Max:         &max,
 	Step:        0.25,
-	Precision:   2,
+	Precision:   &precision,
 	Error:       "重量必须在 0–10 kg 之间",
 })`, func() {
 					v := 1.5
+					min, max := 0.0, 10.0
+					p := 2
 					forms.NumberField(c, "nf-ex-error", &v, forms.NumberFieldProps{
 						Label:     "Weight",
 						Suffix:    "kg",
-						Min:       0,
-						Max:       10,
+						Min:       &min,
+						Max:       &max,
 						Step:      0.25,
-						Precision: 2,
+						Precision: &p,
 						Error:     "重量必须在 0–10 kg 之间",
 					})
 				})

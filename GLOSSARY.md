@@ -32,6 +32,42 @@ _Avoid_: Chip, Tag as a separate display component
 A focusable collection of removable tags for interactive labeling.
 _Avoid_: ChipGroup, TagInput
 
+**Skeleton**:
+A flat loading placeholder block painted with a sunken surface and quiet outline for pending content.
+_Avoid_: Placeholder shimmer, Loading gradient
+
+**Spinner**:
+An indeterminate progress indicator for short waits, following the restrained print-ink language without noisy track dithering.
+_Avoid_: Loading dots, Throbber
+
+**EmptyState**:
+A reusable centered empty-state block with icon, title, description, and optional action, in standard and compact overlay forms for lists, tables, comboboxes, and other empty regions.
+_Avoid_: No-data panel, Zero-state card
+
+**ButtonGroup**:
+A horizontal row of related buttons sharing one `1.5px` outer outline and single `1.5px` dividers, with variant, compact, active, and disabled states.
+_Avoid_: Button toolbar, Segmented buttons
+
+**CheckboxGroup**:
+A Form Frame group of multi-select checkboxes bound to a string-slice selection.
+_Avoid_: Check list, Multi radio group
+
+**ListBox**:
+A focusable selectable list on a sunken tray with single or multi selection, arrow/Home/End focus navigation, disabled options, and scrolling.
+_Avoid_: Option list, Picker list
+
+**Combobox**:
+A searchable selector combining a sharp text input with a Floating Surface option panel, keyboard highlight and choice, clear action, and compact EmptyState feedback when nothing matches.
+_Avoid_: Autocomplete box, Search dropdown
+
+**NumberField**:
+A sharp numeric field with Minus/Plus stepper buttons, optional bounds, step, and precision, Up/Down keyboard stepping, and Form Frame metadata.
+_Avoid_: Spinbox, Stepper input
+
+**Table**:
+A data table backed by MyGo's native table and list state with sortable columns, keyed single and multi selection, row activation, and EmptyState.
+_Avoid_: Data grid, Spreadsheet
+
 **Elevation Tier**:
 One of the three overlay-only vertical shadow levels (`SM`, `MD`, `LG`), alongside flat `None` for standard controls and cards.
 _Avoid_: Shadow ramp, Z-layer

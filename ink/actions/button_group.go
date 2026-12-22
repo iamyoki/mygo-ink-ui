@@ -3,6 +3,7 @@ package actions
 import (
 	"strconv"
 
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
@@ -43,8 +44,15 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 		p.Label = "Button group"
 	}
 	row := ui.Row(c).Role(ui.RoleGroup).Label(p.Label).AlignItems(ui.Stretch)
+	outerColor := pal.Border
+	dividerColor := pal.Border
+	if p.Disabled {
+		outerColor = pal.Divider
+		dividerColor = pal.Divider
+	}
 	if len(items) > 0 && p.Variant != Link {
-		row.Border(m.BorderDefault, pal.Border)
+		row.Border(m.BorderDefault, outerColor)
+		chrome.ApplyDarkInnerRim(row, t, m.BorderDefault)
 	}
 
 	row.Children(func() {
@@ -98,7 +106,7 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 			el.Draw(func(painter *ui.Painter, r ui.Rect) {
 				hov := el.Hovered() && !disabled
 				prs := (el.Pressed() || item.Active) && !disabled
-				bg, _, _, bw := buttonColors(t, bp, hov, prs)
+				bg, _, border, bw := buttonColors(t, bp, hov, prs)
 
 				if bg.A > 0 {
 					if !disabled && (p.Variant == Primary || p.Variant == Danger) {
@@ -115,12 +123,27 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 						Mode:    vfx.HalftoneUniform,
 					})
 				}
-				if pal.ControlRim.A > 0 && p.Variant == Secondary && !disabled && bw > 0 {
+				// Disabled items paint their own disabled border like a
+				// standalone Button; in a group the horizontal edges carry the
+				// item's border ink while vertical boundaries stay the single
+				// shared outer frame and divider (never doubled lines).
+				if disabled {
+					lineW := bw
+					lineColor := border
+					if lineW == 0 {
+						lineW = m.BorderThin
+						lineColor = pal.Divider
+					}
+					if p.Variant != Link && lineW > 0 && lineColor.A > 0 {
+						painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: lineW}, lineColor, 0)
+						painter.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - lineW, W: r.W, H: lineW}, lineColor, 0)
+					}
+				} else if pal.ControlRim.A > 0 && p.Variant == Secondary && bw > 0 {
 					inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 					painter.Stroke(inner, pal.ControlRim, 0, 1)
 				}
 				if i > 0 && p.Variant != Link {
-					painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: m.BorderDefault, H: r.H}, pal.Border, 0)
+					painter.Fill(ui.Rect{X: r.X, Y: r.Y, W: m.BorderDefault, H: r.H}, dividerColor, 0)
 				}
 			})
 

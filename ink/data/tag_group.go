@@ -5,6 +5,7 @@ import (
 
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -19,7 +20,8 @@ type TagGroupProps struct {
 
 // TagGroup renders a focusable collection of removable tags using the Badge Tag
 // visual form. Every remove control is a labeled button; Tab enters the group
-// once and arrow keys move between tags while the group is focused.
+// once and arrow keys move between tags while the group is focused. Read-only
+// tags are themselves focusable with the same accent border focus cue.
 func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps) ui.Element {
 	var p TagGroupProps
 	if len(props) > 0 {
@@ -27,7 +29,6 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
 
 	a11y := p.Label
 	if a11y == "" {
@@ -45,15 +46,14 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 		Disabled(p.Disabled).
 		DimDisabled(false)
 
-	bg := pal.SurfaceSunken
-	border := pal.Border
-	if pal.Dark {
-		border = pal.BorderSubtle
-	}
-	fg := pal.Text
+	chromeStyle := resolveBadgeTagChrome(t)
+	bg := chromeStyle.Bg
+	border := chromeStyle.Border
+	bw := chromeStyle.BorderWidth
+	fg := chromeStyle.Fg
 	if p.Disabled {
 		border = pal.Divider
-		fg = pal.TextMuted.Mix(pal.SurfaceSunken, 0.34)
+		fg = chrome.DisabledInk(pal)
 	}
 
 	removeAt := -1
@@ -68,28 +68,33 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 				AlignItems(ui.Center).
 				Padding(3, 7, 3, 3).
 				Gap(t.Space(0.75))
+			if p.ReadOnly && !p.Disabled {
+				// Read-only tags are the focusable items in the FocusGroup so
+				// the collection remains keyboard reachable and arrow-navigable.
+				tagEl.Focusable().
+					Role(ui.RoleListItem).
+					Label(label).
+					FocusRing(false)
+			}
 
 			var btn ui.Element
 			tagEl.Draw(func(painter *ui.Painter, r ui.Rect) {
+				focused := tagEl.Focused()
+				if !p.ReadOnly {
+					focused = btn.Focused()
+				}
 				tagBorder := border
-				if !p.Disabled && btn.Focused() {
+				if !p.Disabled && focused {
 					tagBorder = pal.Accent
 				}
 				if bg.A > 0 {
 					painter.Fill(r, bg, 0)
 				}
-				painter.Stroke(r, tagBorder, 0, m.BorderThin)
+				painter.Stroke(r, tagBorder, 0, bw)
 			})
 
 			tagEl.Children(func() {
-				ui.Text(c, label).
-					Font(t.Typography.Mono).
-					FontSize(t.Typography.CaptionSize).
-					FontWeight(600).
-					FontFeatures("tnum").
-					LetterSpacing(0.5).
-					SingleLine().
-					TextColor(fg)
+				applyBadgeTagText(ui.Text(c, label), t, fg)
 
 				if p.ReadOnly {
 					return
@@ -98,8 +103,10 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 					Role(ui.RoleButton).
 					Label("Remove " + label).
 					Disabled(p.Disabled).
+					// The parent tag border is the focus cue; suppress the nested
+					// native ring around the small remove button so no outlined box
+					// appears inside the tag.
 					FocusRing(false).
-					FocusRingColor(pal.Accent).
 					Cursor(ui.CursorPointer).
 					Padding(2).
 					AlignItems(ui.Center).

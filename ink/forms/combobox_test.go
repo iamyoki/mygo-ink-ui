@@ -120,6 +120,97 @@ func TestComboboxKeyboardNavigationAndEscape(t *testing.T) {
 	}
 }
 
+func TestComboboxMouseClickOption(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "a"
+	opts := comboboxTestOptions()
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Combobox(c, "mouse", &val, opts, ComboboxProps{Label: "Mouse fruit"})
+		})
+	}, 320, 300)
+	tt.Frame()
+
+	if err := tt.Click("Mouse fruit"); err != nil {
+		t.Fatalf("open combobox: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("Beta") || !tt.HasText("Gamma") {
+		t.Fatalf("popup should render options before click, texts=%q", tt.Texts())
+	}
+	// The open popup must win hit-testing/ZIndex over content below the input.
+	if err := tt.Click("Beta"); err != nil {
+		t.Fatalf("click Beta option in open popup: %v", err)
+	}
+	tt.Frame()
+	if val != "b" {
+		t.Fatalf("clicking Beta option should choose b, got %q", val)
+	}
+	if tt.HasText("Gamma") {
+		t.Error("popup should close after mouse choice")
+	}
+	info, ok := tt.AccessByRole(ui.RoleComboBox, "Mouse fruit")
+	if !ok {
+		t.Fatal("combobox accessible node Mouse fruit not found")
+	}
+	if info.Value != "Beta" {
+		t.Errorf("combobox should show chosen Beta, got %q", info.Value)
+	}
+}
+
+func TestComboboxClearFocusRing(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "b"
+	opts := comboboxTestOptions()
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Background(tok.Palette.Surface).Padding(16).Children(func() {
+			Combobox(c, "clear-focus", &val, opts, ComboboxProps{Label: "Focus fruit"})
+		})
+	}, 320, 220)
+	tt.Frame()
+
+	// Tab past the input to the Clear button; it must show a visible accent focus ring.
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.Focused("Clear") {
+		t.Fatalf("Tab should focus Clear, focused texts=%q", tt.Texts())
+	}
+	info, ok := tt.AccessByRole(ui.RoleButton, "Clear")
+	if !ok {
+		t.Fatal("Clear button not accessible")
+	}
+	img := tt.Image()
+	pal := tok.Palette
+	nearAccent := func(px int, py int) bool {
+		r, g, b, _ := img.At(px, py).RGBA()
+		dr := int(r>>8) - int(pal.Accent.R)
+		dg := int(g>>8) - int(pal.Accent.G)
+		db := int(b>>8) - int(pal.Accent.B)
+		return dr*dr+dg*dg+db*db < 1200
+	}
+	x0 := max(0, int(info.Bounds.X)-6)
+	y0 := max(0, int(info.Bounds.Y)-6)
+	x1 := min(img.Rect.Dx(), int(info.Bounds.X+info.Bounds.W)+6)
+	y1 := min(img.Rect.Dy(), int(info.Bounds.Y+info.Bounds.H)+6)
+	found := false
+	for y := y0; y < y1 && !found; y++ {
+		for x := x0; x < x1; x++ {
+			if nearAccent(x, y) {
+				found = true
+				break
+			}
+		}
+	}
+	if !found {
+		t.Fatal("focused Clear button should draw a visible Accent focus ring")
+	}
+}
+
 func TestComboboxClear(t *testing.T) {
 	tok := theme.LightPaper()
 	val := "b"
@@ -258,6 +349,9 @@ func TestComboboxNoMatchEmptyState(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("无匹配结果") {
 		t.Fatalf("no match should show compact empty state, texts=%q", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleGroup, "无匹配结果"); !ok {
+		t.Error("no match should expose the compact EmptyState group")
 	}
 	if tt.HasText("Alpha") || tt.HasText("Beta") {
 		t.Errorf("no match should hide all options, texts=%q", tt.Texts())

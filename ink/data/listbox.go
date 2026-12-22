@@ -81,7 +81,6 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 	chrome.ApplyDarkInnerRim(root, t, m.BorderDefault)
 
 	selected := ui.Local(root, "selection", func() []string { return nil })
-	prevFocus := ui.Local(root, "focus-row", func() int { return -1 })
 
 	// Sync caller-owned selection into the internal set when it changed externally.
 	var ext []string
@@ -121,8 +120,6 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 	if h <= 0 {
 		h = defaultListBoxHeight
 	}
-	prev := *prevFocus
-	focusedNow := -1
 	changed := false
 
 	root.Children(func() {
@@ -200,16 +197,8 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 						changed = true
 					}
 
-					if row.Focused() {
-						focusedNow = i
-						// Single selection follows keyboard focus moves inside the list.
-						if !p.Multiple && row.FocusVisible() && prev >= 0 && prev != i && !listBoxHas(*selected, o.Value) {
-							*selected = []string{o.Value}
-							writeBack()
-							changed = true
-						}
-					}
-
+					// Arrows, Home and End only move focus; click, Enter and Space
+					// activate the focused option through row.Clicked.
 					isSelected := listBoxHas(*selected, o.Value)
 					row.Checked(isSelected)
 
@@ -228,7 +217,7 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 					})
 
 					row.Children(func() {
-						disabledInk := listBoxDisabledInk(pal)
+						disabledInk := chrome.DisabledInk(pal)
 						dotColor := pal.Accent
 						if o.Disabled {
 							dotColor = disabledInk
@@ -300,11 +289,6 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 		})
 	})
 
-	if focusedNow >= 0 {
-		*prevFocus = focusedNow
-	} else {
-		*prevFocus = -1
-	}
 	if changed {
 		if p.OnChange != nil {
 			p.OnChange(append([]string(nil), (*selected)...))
@@ -313,10 +297,6 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 	}
 
 	return root
-}
-
-func listBoxDisabledInk(pal theme.Palette) ui.Color {
-	return pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
 }
 
 func listBoxHas(values []string, v string) bool {

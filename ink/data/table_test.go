@@ -1,6 +1,7 @@
 package data
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
@@ -217,6 +218,112 @@ func TestTableSingleSelectionAndActivation(t *testing.T) {
 	tt.Frame()
 	if len(activated) != 1 || activated[0] != 2 {
 		t.Fatalf("Enter after Down activation = %v, want [2]", activated)
+	}
+}
+
+func TestTableKeyedSingleSelectionFollowsSort(t *testing.T) {
+	tok := theme.LightPaper()
+	pal := tok.Palette
+	cols := []TableColumn{{Title: "Name", Sortable: true}, {Title: "Size", Width: 72, Align: ui.End, Numeric: true}}
+	names := []string{"alpha", "beta", "gamma"}
+	ordered := func(sortOrder TableSort) []string {
+		out := append([]string(nil), names...)
+		if sortOrder.Column == "" {
+			return out
+		}
+		sort.SliceStable(out, func(i, j int) bool {
+			if sortOrder.Descending {
+				return out[i] > out[j]
+			}
+			return out[i] < out[j]
+		})
+		return out
+	}
+	sortOrder := TableSort{Column: "Name"}
+	selectedKey := "beta"
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		rows := ordered(sortOrder)
+		ui.Column(c).Fill().Padding(16).Children(func() {
+			Table(c, "keyed-single", cols, len(rows), func(row, col int) {
+				if col == 0 {
+					ui.Text(c, rows[row])
+				} else {
+					ui.Text(c, "1 KB")
+				}
+			}, TableProps{
+				Label:       "Keyed selectable",
+				Sort:        &sortOrder,
+				RowKey:      func(row int) string { return rows[row] },
+				SelectedKey: &selectedKey,
+			}).FillWidth().Height(220)
+		})
+	}, 460, 320)
+	tt.Frame()
+
+	// Clicking around the selected record still updates the key.
+	if err := tt.Click("beta"); err != nil {
+		t.Fatalf("click beta: %v", err)
+	}
+	tt.Frame()
+	if selectedKey != "beta" {
+		t.Fatalf("clicking beta should keep SelectedKey beta, got %q", selectedKey)
+	}
+	beta, _ := tt.Find("beta")
+	alpha, _ := tt.Find("alpha")
+	if !tablePixelMatches(tt, int(beta.X)-10, int(beta.Y+beta.H/2), pal.Accent) {
+		t.Fatal("selected key beta should show a cobalt dot")
+	}
+	if tablePixelMatches(tt, int(alpha.X)-10, int(alpha.Y+alpha.H/2), pal.Accent) {
+		t.Fatal("unselected alpha should not show a cobalt dot")
+	}
+
+	// Clicking the Name header sorts descending; the keyed selection must stay
+	// on the beta row now that rows have been reordered.
+	if err := tt.Click("Name"); err != nil {
+		t.Fatalf("click Name header: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if !sortOrder.Descending {
+		t.Fatalf("expected descending sort after header click, got %+v", sortOrder)
+	}
+	if selectedKey != "beta" {
+		t.Fatalf("sorting should keep SelectedKey beta, got %q", selectedKey)
+	}
+	beta, _ = tt.Find("beta")
+	alpha, _ = tt.Find("alpha")
+	if !tablePixelMatches(tt, int(beta.X)-10, int(beta.Y+beta.H/2), pal.Accent) {
+		t.Fatal("beta should stay selected after sorting descending")
+	}
+	if tablePixelMatches(tt, int(alpha.X)-10, int(alpha.Y+alpha.H/2), pal.Accent) {
+		t.Fatal("alpha should not become selected after sorting")
+	}
+
+	// Choosing a different record updates SelectedKey and stays keyed on the next sort.
+	if err := tt.Click("alpha"); err != nil {
+		t.Fatalf("click alpha: %v", err)
+	}
+	tt.Frame()
+	if selectedKey != "alpha" {
+		t.Fatalf("clicking alpha should set SelectedKey alpha, got %q", selectedKey)
+	}
+	if err := tt.Click("Name"); err != nil {
+		t.Fatalf("click Name header to sort ascending: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if sortOrder.Descending || selectedKey != "alpha" {
+		t.Fatalf("ascending sort should keep SelectedKey alpha, got sort=%+v key=%q", sortOrder, selectedKey)
+	}
+	alpha, _ = tt.Find("alpha")
+	beta, _ = tt.Find("beta")
+	if !tablePixelMatches(tt, int(alpha.X)-10, int(alpha.Y+alpha.H/2), pal.Accent) {
+		t.Fatal("alpha should stay selected after sorting back ascending")
+	}
+	if tablePixelMatches(tt, int(beta.X)-10, int(beta.Y+beta.H/2), pal.Accent) {
+		t.Fatal("beta should not be selected after choosing alpha")
 	}
 }
 

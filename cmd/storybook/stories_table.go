@@ -74,6 +74,15 @@ func tableFileColumns() []data.TableColumn {
 	}
 }
 
+func findTableFileName(rows []tableFile, name string) (int, bool) {
+	for i := range rows {
+		if rows[i].Name == name {
+			return i, true
+		}
+	}
+	return -1, false
+}
+
 func tableFileCells(c *ui.Context, rows []tableFile) func(row, col int) {
 	return func(row, col int) {
 		r := rows[row]
@@ -90,14 +99,14 @@ func tableFileCells(c *ui.Context, rows []tableFile) func(row, col int) {
 
 func tableStory() storyModule {
 	tableSort := data.TableSort{Column: "Name"}
-	tableSelected := 0
+	tableSelectedKey := "README.md"
 	tableKeys := []string{"index.go", "notes.txt"}
 	tableMulti := true
 	tableEmpty := false
 	tableHeight := float32(220)
 	tableActivated := ""
 
-	matSingle := 1
+	matSingleKey := "specimen.png"
 	matMultiKeys := []string{"specimen.png", "index.go"}
 	matDisabled := 0
 
@@ -113,7 +122,7 @@ func tableStory() storyModule {
 		if tableMulti {
 			fields = append(fields, "Multi: true", "SelectedKeys: &keys")
 		} else {
-			fields = append(fields, "Selected: &selected")
+			fields = append(fields, "SelectedKey: &selectedKey")
 		}
 		if tableEmpty {
 			fields = append(fields, `Empty: data.EmptyStateProps{Title: "No files", Description: "Drop a file to get started."}`)
@@ -152,7 +161,7 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 			}
 			prelude += "keys := []string{" + quoted + "}\n"
 		} else {
-			prelude += fmt.Sprintf("selected := %d\n", tableSelected)
+			prelude += fmt.Sprintf("selectedKey := %q\n", tableSelectedKey)
 		}
 		call := `data.Table(c, "files", cols, len(rows), func(row, col int) {
 	// cells from rows[row]
@@ -195,10 +204,13 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 					props.Multi = true
 					props.SelectedKeys = &tableKeys
 				} else {
-					props.Selected = &tableSelected
+					if _, ok := findTableFileName(rows, tableSelectedKey); !ok && len(rows) > 0 {
+						tableSelectedKey = rows[0].Name
+					}
+					props.SelectedKey = &tableSelectedKey
 				}
 				data.Table(c, "files", tableFileColumns(), n, tableFileCells(c, rows), props).Width(520)
-				status := "点击行或按 Enter 激活；点击表头切换排序"
+				status := "点击行或按 Enter 激活；点击表头切换排序，选中行按 RowKey 跟随记录"
 				if tableActivated != "" {
 					status = "已激活：" + tableActivated
 				}
@@ -211,7 +223,7 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 			sectionTitle(c, t, "Usage")
 			host.usageCard(c, t, "table-usage", code, func() {
 				tableSort = data.TableSort{Column: "Name"}
-				tableSelected = 0
+				tableSelectedKey = "README.md"
 				tableKeys = []string{"index.go", "notes.txt"}
 				tableMulti = true
 				tableEmpty = false
@@ -227,15 +239,16 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 
 			sectionTitle(c, t, "Examples")
 			matRows := tableFileRows()[:3]
-			host.matrixCard(c, t, "table-matrix", `data.Table(c, "single", cols, len(rows), cell, data.TableProps{Label: "Files", Selected: &selected})
+			host.matrixCard(c, t, "table-matrix", `data.Table(c, "single", cols, len(rows), cell, data.TableProps{Label: "Files", RowKey: key, SelectedKey: &selectedKey})
 data.Table(c, "multi", cols, len(rows), cell, data.TableProps{Label: "Files", Multi: true, SelectedKeys: &keys, RowKey: key})
 data.Table(c, "empty", cols, 0, cell, data.TableProps{Empty: data.EmptyStateProps{Title: "No files"}})
 data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true, Selected: &selected})`, 2, []matrixCell{
 				{"Single · 单选", func() {
 					data.Table(c, "mx-single", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
-						Label:    "Single select table",
-						Selected: &matSingle,
-						Height:   150,
+						Label:       "Single select table",
+						RowKey:      func(row int) string { return matRows[row].Name },
+						SelectedKey: &matSingleKey,
+						Height:      150,
 					}).FillWidth()
 				}},
 				{"Multi · 多选", func() {

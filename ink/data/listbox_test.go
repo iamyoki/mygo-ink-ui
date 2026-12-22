@@ -72,14 +72,16 @@ func TestListBoxSingleSelectClick(t *testing.T) {
 func TestListBoxKeyboardNavigationSkipsDisabled(t *testing.T) {
 	tok := theme.LightPaper()
 	value := ""
+	changes := [][]string{}
 
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Column(c).Fill().Padding(16).Children(func() {
 			ListBox(c, "keys", listboxOptions(), ListBoxProps{
-				Label:  "Keyboard list",
-				Value:  &value,
-				Height: 240,
+				Label:    "Keyboard list",
+				Value:    &value,
+				Height:   240,
+				OnChange: func(values []string) { changes = append(changes, append([]string(nil), values...)) },
 			}).Width(320)
 		})
 	}, 420, 360)
@@ -88,49 +90,79 @@ func TestListBoxKeyboardNavigationSkipsDisabled(t *testing.T) {
 	// Tab enters the single-strip list at the first enabled option; Space selects it.
 	tt.Key(0, ui.KeyTab)
 	tt.Frame()
+	if !tt.Focused("Alpha") {
+		t.Fatal("Tab should focus the first option Alpha")
+	}
 	tt.Key(0, ui.KeySpace)
 	tt.Frame()
 	if value != "a" {
 		t.Fatalf("Space on first option: value=%q, want a", value)
 	}
-
-	// Down moves to Beta and selection follows focus.
-	tt.Key(0, ui.KeyDown)
-	tt.Frame()
-	if value != "b" {
-		t.Fatalf("Down: value=%q, want b", value)
+	if len(changes) != 1 || !slices.Equal(changes[0], []string{"a"}) {
+		t.Fatalf("Space should report one selection change [a], got %v", changes)
 	}
 
-	// Down must skip the disabled Gamma option.
+	// Down moves focus to Beta without changing selection.
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
-	if value != "d" {
-		t.Fatalf("Down past disabled option: value=%q, want d", value)
+	if !tt.Focused("Beta") {
+		t.Fatal("Down should focus Beta")
+	}
+	if value != "a" {
+		t.Fatalf("Down should not select without Enter/Space: value=%q, want a", value)
+	}
+	if len(changes) != 1 {
+		t.Fatalf("Down should not fire OnChange, got %v", changes)
+	}
+
+	// Down skips the disabled Gamma option and moves focus to Delta.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if !tt.Focused("Delta") {
+		t.Fatal("Down past disabled option should focus Delta")
+	}
+	if value != "a" {
+		t.Fatalf("Down past disabled option changed selection: value=%q, want a", value)
 	}
 
 	tt.Key(0, ui.KeyHome)
 	tt.Frame()
+	if !tt.Focused("Alpha") {
+		t.Fatal("Home should focus Alpha")
+	}
 	if value != "a" {
-		t.Fatalf("Home: value=%q, want a", value)
+		t.Fatalf("Home changed selection: value=%q, want a", value)
 	}
 
 	tt.Key(0, ui.KeyEnd)
 	tt.Frame()
-	if value != "d" {
-		t.Fatalf("End: value=%q, want d", value)
+	if !tt.Focused("Delta") {
+		t.Fatal("End should focus Delta")
+	}
+	if value != "a" {
+		t.Fatalf("End changed selection: value=%q, want a", value)
 	}
 
 	tt.Key(0, ui.KeyUp)
 	tt.Frame()
-	if value != "b" {
-		t.Fatalf("Up past disabled option: value=%q, want b", value)
+	if !tt.Focused("Beta") {
+		t.Fatal("Up past disabled option should focus Beta")
+	}
+	if value != "a" {
+		t.Fatalf("Up changed selection: value=%q, want a", value)
+	}
+	if len(changes) != 1 {
+		t.Fatalf("arrow/Home/End navigation should not fire OnChange, got %v", changes)
 	}
 
-	// Enter selects the focused option.
+	// Enter selects the focused option without needing a second key press.
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if value != "b" {
-		t.Fatalf("Enter: value=%q, want b", value)
+		t.Fatalf("Enter should select focused Beta: value=%q, want b", value)
+	}
+	if len(changes) != 2 || !slices.Equal(changes[1], []string{"b"}) {
+		t.Fatalf("Enter should report selection change [b], got %v", changes)
 	}
 }
 

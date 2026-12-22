@@ -34,7 +34,7 @@ func CheckboxGroup(c *ui.Context, selected *[]string, options []CheckboxOption, 
 		p = props[0]
 	}
 	t := theme.Resolve(c, p.Tokens)
-	meta := fieldMeta{Description: p.Description, Error: p.Error, State: p.State, Width: p.Width}
+	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
 
 	build := func() ui.Element {
 		var group ui.Element
