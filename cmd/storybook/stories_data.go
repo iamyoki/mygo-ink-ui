@@ -194,7 +194,7 @@ func dataStories() []storyModule {
 		return snippetCall("data.DisplayBanner(c, \""+bannerTitle+"\"", "data.DisplayBannerProps", fields...)
 	}
 
-	return []storyModule{
+	return append([]storyModule{
 		{
 			ID:       "card",
 			Category: "DATA",
@@ -642,7 +642,8 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 				})
 			},
 		},
-	}
+		tagGroupStory(),
+	}, emptyStateStories()...)
 }
 
 func textColorForCard(v data.CardVariant, pal theme.Palette) ui.Color {

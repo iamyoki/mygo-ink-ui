@@ -62,8 +62,8 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 
 func TestAllStoriesRender(t *testing.T) {
 	app := newStorybookApp()
-	if len(app.stories) != 29 {
-		t.Fatalf("expected 29 registered stories, got %d", len(app.stories))
+	if len(app.stories) != 33 {
+		t.Fatalf("expected 33 registered stories, got %d", len(app.stories))
 	}
 	tt := ui.NewTester(app.view, 1260, 1180)
 	for i, st := range app.stories {
