@@ -60,16 +60,16 @@ func DisplayBanner(c *ui.Context, title string, props ...DisplayBannerProps) ui.
 		if over {
 			painter.Clip(r, 0, func() {
 				vfx.DrawRadialGlowAt(painter, r, t.Metrics.CellSize, px, py, 1.65, 0.56, false,
-					ui.RGBA(pal.Surface.R, pal.Surface.G, pal.Surface.B, 0.66), ui.Color{})
+					theme.WithAlpha(pal.Surface, 0.66), ui.Color{})
 			})
 		}
 	}).Children(func() {
 		ui.Column(c).Gap(2).Children(func() {
 			if title != "" {
-				haloText(c, title, t, pal.Surface, ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.88), 22, true, true)
+				haloText(c, title, t, pal.Surface, theme.WithAlpha(pal.Text, 0.88), 22, true, true)
 			}
 			if p.Subtitle != "" {
-				haloText(c, p.Subtitle, t, pal.Surface.Mix(pal.Text, 0.25), ui.RGBA(pal.Text.R, pal.Text.G, pal.Text.B, 0.80), 10, false, false)
+				haloText(c, p.Subtitle, t, pal.Surface.Mix(pal.Text, 0.25), theme.WithAlpha(pal.Text, 0.80), 10, false, false)
 			}
 		})
 
@@ -127,7 +127,7 @@ func haloText(c *ui.Context, label string, t theme.Tokens, fg, halo ui.Color, si
 		}
 	}
 	ui.Box(c).AlignItems(ui.Start).Justify(ui.Start).Children(func() {
-		style(ui.Text(c.Key("sz-"+label), label), ui.RGBA(0, 0, 0, 0))
+		style(ui.Text(c.Key("sz-"+label), label), ui.Transparent)
 		offsets := [][2]float32{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}
 		for i, off := range offsets {
 			style(ui.Text(c.Key(fmt.Sprintf("hl-%d-%s", i, label)), label).Absolute().Left(off[0]).Top(off[1]), halo)

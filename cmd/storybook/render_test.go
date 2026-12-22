@@ -4,10 +4,43 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 )
+
+func storyIndex(t *testing.T, id string) int {
+	t.Helper()
+	for i, s := range stories {
+		if s.id == id {
+			return i
+		}
+	}
+	t.Fatalf("story %q not found", id)
+	return -1
+}
+
+func parseStoryFilter(raw string) map[string]bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	filter := make(map[string]bool)
+	for _, part := range strings.Split(raw, ",") {
+		if id := strings.TrimSpace(part); id != "" {
+			filter[id] = true
+		}
+	}
+	if len(filter) == 0 {
+		return nil
+	}
+	return filter
+}
+
+func shouldCapture(filter map[string]bool, id string) bool {
+	return filter == nil || filter[id]
+}
 
 func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 	t.Helper()
@@ -29,87 +62,97 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 
 func TestStorybookRenders(t *testing.T) {
 	dir := os.Getenv("INK_SNAPSHOT_DIR")
+	filter := parseStoryFilter(os.Getenv("INK_SNAPSHOT_STORY"))
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)
 
-	// Default collapsed state (both Controls and Code hidden).
-	tt.Frame()
-	saveShot(t, dir, "sb-v8-button-collapsed.png", tt)
+	if shouldCapture(filter, "button") {
+		app.dark = false
+		app.active = storyIndex(t, "button")
+		// Default collapsed state (both Controls and Code hidden).
+		tt.Frame()
+		saveShot(t, dir, "button-collapsed.png", tt)
 
-	// Expanded Primary block (both Controls and Code visible, full-height Controls column).
-	app.openControls["btn-pri"] = true
-	app.openCode["btn-pri"] = true
-	tt.Frame()
-	saveShot(t, dir, "sb-v8-button-expanded-light.png", tt)
+		// Expanded Primary block (both Controls and Code visible, full-height Controls column).
+		app.openControls["btn-pri"] = true
+		app.openCode["btn-pri"] = true
+		tt.Frame()
+		saveShot(t, dir, "button-expanded-light.png", tt)
 
-	// Verify IconButton copy-code action copies snippet to clipboard.
-	if err := tt.Click("复制代码"); err != nil {
-		t.Fatalf("click copy code: %v", err)
+		// Verify IconButton copy-code action copies snippet to clipboard.
+		if err := tt.Click("复制代码"); err != nil {
+			t.Fatalf("click copy code: %v", err)
+		}
+		if got := tt.Clipboard(); got == "" {
+			t.Fatal("expected code snippet copied to clipboard")
+		}
+
+		// Dark mode with expanded Primary block.
+		app.dark = true
+		tt.Frame()
+		saveShot(t, dir, "button-expanded-dark.png", tt)
 	}
-	if got := tt.Clipboard(); got == "" {
-		t.Fatal("expected code snippet copied to clipboard")
+
+	if shouldCapture(filter, "input") {
+		app.dark = false
+		app.active = storyIndex(t, "input")
+		tt.Frame()
+		saveShot(t, dir, "input-light.png", tt)
 	}
 
-	// Dark mode with expanded Primary block.
-	app.dark = true
-	tt.Frame()
-	saveShot(t, dir, "sb-v8-button-expanded-dark.png", tt)
-
-	// Input page (light mode, verifying unified padding & clean border).
-	app.dark = false
-	app.active = 2 // input
-	tt.Frame()
-	saveShot(t, dir, "sb-v15-input-light.png", tt)
-
-	// Select page (light mode, verifying OPEN dropdown rendering & shadow layering).
-	app.active = 5 // select
-	tt.Frame()
-	if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
-		t.Fatalf("open select in snapshot test: %v", err)
+	if shouldCapture(filter, "select") {
+		// Verify OPEN dropdown rendering & shadow layering.
+		app.dark = false
+		app.active = storyIndex(t, "select")
+		tt.Frame()
+		if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
+			t.Fatalf("open select in snapshot test: %v", err)
+		}
+		tt.Frame()
+		saveShot(t, dir, "select-open-light.png", tt)
 	}
-	tt.Frame()
-	saveShot(t, dir, "sb-v16-select-open-light.png", tt)
 
-	// Accordion page.
-	app.active = 13 // accordion
-	tt.Frame()
-	saveShot(t, dir, "sb-v18-accordion-light.png", tt)
-
-	// Segmented page.
-	app.active = 15 // segmented
-	tt.Frame()
-	saveShot(t, dir, "sb-v18-segmented-light.png", tt)
-
-	// Menu page (OPEN state!).
-	app.active = 20 // menu
-	tt.Frame()
-	if err := tt.Click("更多操作"); err != nil {
-		t.Fatalf("open menu in snapshot test: %v", err)
+	if shouldCapture(filter, "accordion") {
+		app.dark = false
+		app.active = storyIndex(t, "accordion")
+		tt.Frame()
+		saveShot(t, dir, "accordion-light.png", tt)
 	}
-	tt.Frame()
-	saveShot(t, dir, "sb-v18-menu-open-light.png", tt)
 
-	// Surface page (light & dark, verifying global grain switch inside Surface component).
-	app.dark = false
-	app.active = len(stories) - 5 // surface
-	tt.Frame()
-	saveShot(t, dir, "sb-v19-surface-light.png", tt)
-	app.dark = true
-	tt.Frame()
-	saveShot(t, dir, "sb-v19-surface-dark.png", tt)
+	if shouldCapture(filter, "segmented") {
+		app.dark = false
+		app.active = storyIndex(t, "segmented")
+		tt.Frame()
+		saveShot(t, dir, "segmented-light.png", tt)
+	}
 
-	// VFX pages (light mode visual verification).
-	app.dark = false
-	app.active = len(stories) - 4 // vfx-texture
-	tt.Frame()
-	saveShot(t, dir, "sb-v20-vfx-texture.png", tt)
-	app.active = len(stories) - 3 // vfx-gradient
-	tt.Frame()
-	saveShot(t, dir, "sb-v20-vfx-gradient.png", tt)
-	app.active = len(stories) - 2 // vfx-shadow
-	tt.Frame()
-	saveShot(t, dir, "sb-v20-vfx-shadow.png", tt)
-	app.active = len(stories) - 1 // vfx-filter
-	tt.Frame()
-	saveShot(t, dir, "sb-v20-vfx-filter.png", tt)
+	if shouldCapture(filter, "menu") {
+		app.dark = false
+		app.active = storyIndex(t, "menu")
+		tt.Frame()
+		if err := tt.Click("更多操作"); err != nil {
+			t.Fatalf("open menu in snapshot test: %v", err)
+		}
+		tt.Frame()
+		saveShot(t, dir, "menu-open-light.png", tt)
+	}
+
+	if shouldCapture(filter, "surface") {
+		app.dark = false
+		app.active = storyIndex(t, "surface")
+		tt.Frame()
+		saveShot(t, dir, "surface-light.png", tt)
+		app.dark = true
+		tt.Frame()
+		saveShot(t, dir, "surface-dark.png", tt)
+	}
+
+	for _, id := range []string{"vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
+		if shouldCapture(filter, id) {
+			app.dark = false
+			app.active = storyIndex(t, id)
+			tt.Frame()
+			saveShot(t, dir, id+".png", tt)
+		}
+	}
 }

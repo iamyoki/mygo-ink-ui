@@ -79,7 +79,7 @@ func DrawPaperGrain(p *ui.Painter, r ui.Rect, dark bool, opacity float32) {
 		opacity = 0.14
 	}
 	opts := ui.ImageOptions{
-		Tint: ui.RGBA(255, 255, 255, opacity),
+		Tint: ui.RGBA(255, 255, 255, opacity), // guardrail:allow-color — white alpha-multiply tint for paper grain tile
 	}
 	tileSize := float32(paperTileSize)
 	p.Clip(r, 0, func() {

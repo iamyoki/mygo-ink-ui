@@ -49,7 +49,6 @@ func Toast(c *ui.Context, message string, props ...ToastProps) ui.Element {
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
 		Role(ui.RoleStatus).
-		Background(pal.Surface).
 		Draw(func(painter *ui.Painter, r ui.Rect) {
 			vfx.DrawElevationShadow(painter, r, theme.ElevationMD, t)
 			painter.Fill(r, pal.Surface, 0)

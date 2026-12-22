@@ -1,7 +1,7 @@
 # Design System — `mygo-ink` v2.0
 
 > Status: **v2.0 Locked Visual Contract** — Updated after Texture Lab v1–v6 sign-off (`1.5px` global default, flat paper-stack hierarchy, 3-tier overlay-only downward IGN Bloom shadows, vertical dither-beam progress bar, dual-track `ink/vfx/` architecture).
-> Existing v1.0 semantic components (`ink/actions`, `ink/data`, `ink/forms`, `ink/navigation`, `ink/overlay`, `ink/feedback`) are scheduled to migrate to this contract (see Audit findings).
+> Core semantic packages (`ink/actions`, `ink/data`, `ink/forms`, `ink/navigation`, `ink/overlay`, `ink/feedback`), `ink/vfx`, and `ink/lucide` are migrated to v2.0.
 
 ## 1. Visual Identity
 
@@ -38,7 +38,7 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 | `Selection` | `#1E4FE0` @ `16%` | `#3465F2` @ `28%` | Text selection highlight |
 | `Inverse` / `InverseText` | `#17181B` / `#F9F9F6` | `#ECECE8` / `#161616` | High-contrast chips, active ghost toggle |
 | `HalftoneInk` | `#1A1C20` @ `30%` | `#000000` @ `55%` | Header fade bands, ghost hover washes |
-| `HatchInk` | `#56585E` @ `25%` | `#9B9B96` @ `25%` | `45°` diagonal hatch for disabled controls |
+| `HatchInk` | `#56585E` @ `25%` | `#9B9B96` @ `25%` | Optional `45°` diagonal hatch utility ink (never used on disabled controls; see §6) |
 | `ShadowSM` / `ShadowLG` | `#1A1C20` @ `42%` / `48%` | `#000000` @ `68%` / `72%` | Overlay-only IGN Bloom shadow core inks |
 
 ## 3. Geometry, Flatness & 3-Tier Overlay-Only Elevation
@@ -106,13 +106,13 @@ Visual signal-processing primitives are organized by **mechanism**, not UI widge
 ## 7. New Component Authoring Checklist
 
 Every component under `ink/` MUST:
-1. Accept `t theme.Tokens` and use **zero hardcoded palette colors** (`ui.Hex`/`ui.RGB`/`ui.RGBA`).
+1. Default to `theme.FromUI(c)` with optional `Tokens *theme.Tokens` on `XxxProps`, and use **zero hardcoded palette colors** (`ui.Hex`/`ui.RGB`/`ui.RGBA`; use `theme.WithAlpha` for opacity adjustments).
 2. Use `0px` corners and assign an explicit overlay-only `theme.Elevation` tier (`None` for cards/buttons/inputs; `SM`/`MD`/`LG` for overlays only).
 3. Use element-local shader coordinates (`p := pos`, zero window-space anchor pinning).
 4. Include dark-mode `BorderSubtle` / `ControlRim` discipline (never glaring white outer borders).
 5. Set MyGo accessibility `Role(...)`, `Label(...)`, `Disabled(...)`, and `FocusRingColor(pal.Accent)`.
-6. Handle `Hovered`, `Pressed`, `Focused`, `Disabled` (diagonal hatch), and `Empty` states cleanly.
-7. Draw icons via crisp `ui.Path` geometry in `ink/icon` — zero emoji or Unicode glyph substitutes.
+6. Handle `Hovered`, `Pressed`, `Focused`, `Disabled` (desaturated gray, no hatch), and `Empty` states cleanly.
+7. Accept `*ui.SVG` icons from `ink/lucide` rendered via native `ui.Icon` — zero emoji or Unicode glyph substitutes.
 8. Ship interactive unit tests using `ui.NewTester`.
 
 ## 8. Anti-Patterns (Refused)

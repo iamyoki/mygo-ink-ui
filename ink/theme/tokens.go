@@ -419,6 +419,17 @@ func (t Tokens) ToUITheme() ui.Theme {
 	}
 }
 
+// WithAlpha returns c with its alpha channel replaced by alpha (clamped to [0, 1]).
+func WithAlpha(c ui.Color, alpha float32) ui.Color {
+	if alpha < 0 {
+		alpha = 0
+	}
+	if alpha > 1 {
+		alpha = 1
+	}
+	return ui.RGBA(c.R, c.G, c.B, alpha)
+}
+
 // ContrastRatio returns the WCAG 2.1 contrast ratio between two opaque colors.
 func ContrastRatio(a, b ui.Color) float64 {
 	la := relativeLuminance(a)

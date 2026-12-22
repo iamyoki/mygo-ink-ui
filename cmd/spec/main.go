@@ -1,4 +1,4 @@
-// Command spec opens the visual Design System Specification long-page synced with DESIGN.md v1.0.
+// Command spec opens the visual Design System Specification long-page synced with DESIGN.md v2.0.
 //
 //	go run ./cmd/spec
 package main
@@ -136,7 +136,7 @@ func (a *specApp) view(c *ui.Context) {
 						}
 					})
 
-					// Section 2: 4-tier shadow ladder.
+					// Section 2: 3-tier overlay-only shadow ladder.
 					ui.Column(c).FillWidth().Gap(t.Space(3)).Children(func() {
 						ui.Text(c, "扁平 + 三档浮层投影阶梯").Font(t.Typography.Serif).FontSize(22).Bold().TextColor(pal.Text)
 						ui.Text(c, "v2.0 扁平纸张堆叠原则：卡片/按钮/输入框均无投影；仅浮层使用垂直向下 (dx=0) 3 档 0.85px IGN 渐隐投影。").FontSize(13).TextColor(pal.TextMuted)
@@ -195,11 +195,10 @@ func (a *specApp) view(c *ui.Context) {
 									})
 								}
 							})
-							ui.Text(c, "禁用态 45° 斜向排线（pal.HatchInk）：").FontSize(12).TextColor(pal.TextMuted)
-							ui.Box(c).FillWidth().Height(28).Draw(func(p *ui.Painter, r ui.Rect) {
-								p.Fill(r, pal.SurfaceSunken, 0)
-								vfx.DiagonalHatch(p, r, 0, 5.5, pal.HatchInk)
-								p.Stroke(r, pal.Divider, 0, 1)
+							ui.Text(c, "禁用态（安静去饱和灰化，无斜纹）：").FontSize(12).TextColor(pal.TextMuted)
+							ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+								actions.Button(c.Key("sp-dis-pri"), "主要按钮", actions.ButtonProps{Variant: actions.Primary, Disabled: true})
+								actions.Button(c.Key("sp-dis-sec"), "次要按钮", actions.ButtonProps{Variant: actions.Secondary, Disabled: true})
 							})
 						}, data.CardProps{Variant: data.CardFlat, IndexLabel: "HALFTONE & GRAIN"}).Grow(1)
 					})
