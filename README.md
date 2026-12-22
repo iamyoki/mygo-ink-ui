@@ -71,14 +71,14 @@ func main() {
 
 | 子包 | 内容 | 说明 |
 | --- | --- | --- |
-| `ink/theme` | `Tokens`, `Palette`, `LightPaper`, `DarkCarbon`, `Elevation`, `WithAlpha`, `ContrastRatio` | 双模式 Token、3 档浮层投影、透明度工具与对比度校验 |
-| `ink/vfx` | `Texture`, `Shadow`, `Gradient`, `Image`, `Filter`, `DrawHalftone`, `DrawFusedHalftone`, `DrawElevationShadow`, `DrawPaperGrain`, `DrawScanProgress`, `NewFilterEffect` | 双轨制视效原语（高频直绘 Shader + 按需 FBO 后处理） |
+| `ink/theme` | `Tokens`, `Palette`, `LightPaper`, `DarkCarbon`, `Elevation`, `Resolve`, `WithAlpha`, `ContrastRatio` | 双模式 Token、3 档浮层投影、透明度工具与对比度校验 |
+| `ink/vfx` | `Texture`, `Shadow`, `Gradient`, `Image`, `Filter`, `DrawHalftone`, `DrawFusedHalftone`, `DrawShadow`, `DrawPaperGrain`, `DrawScanProgress`, `NewFilterEffect` | 无状态、不依赖 Token 的双轨制视效原语（高频直绘 Shader + 按需 FBO 后处理） |
 | `ink/lucide` | `Sun()`, `Moon()`, `Search()`, `Check()`, `ArrowRight()`, ... | 由 `//go:generate` 从 `lucide-static` 生成的 `*ui.SVG` 图标包 |
 | `ink/actions` | `Button`, `IconButton`, `ToggleButton` | Primary / Secondary / Ghost / Danger / Link |
 | `ink/forms` | `Input`, `Checkbox`, `Switch`, `Slider`, `Select`, `RadioGroup`, `Textarea` | 表单控件（`Disabled` / `Warning` / `Error` 状态） |
 | `ink/data` | `Surface`, `Card`, `Badge`, `Progress`, `DisplayBanner`, `Divider`, `Accordion` | 全局纸纹底面、扁平卡片、印章、扫描进度条、折叠面板 |
 | `ink/navigation` | `Tabs`, `Segmented` | 索引卡页签与分段切换 |
-| `ink/overlay` | `Modal`, `Drawer`, `Tooltip`, `TooltipCard`, `Popover`, `Menu` | 浮层容器与菜单（使用 `ElevationSM` / `ElevationLG`） |
+| `ink/overlay` | `Modal`, `Drawer`, `TooltipCard`, `Popover`, `Menu` | 浮层容器与菜单（使用 `ElevationSM` / `ElevationLG`） |
 | `ink/feedback` | `Alert`, `Toast` | 行内语义提醒与浮动通知（`ElevationMD`） |
 
 ## 主题切换

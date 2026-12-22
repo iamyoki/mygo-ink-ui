@@ -20,17 +20,11 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 
-	cur := ui.CursorPointer
-	if p.Disabled {
-		cur = ui.CursorDefault
-	}
+	fc := resolveFieldChrome(t, p.Disabled, StateDefault, false)
 	el := ui.ButtonBase(c).
 		Role(ui.RoleCheckBox).
 		Label(label).
@@ -39,7 +33,7 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
 		AlignSelf(ui.Start).
-		Cursor(cur).
+		Cursor(fc.Cursor).
 		FocusRingColor(pal.Accent).
 		FocusRingOffset(3)
 
@@ -78,14 +72,10 @@ func Checkbox(c *ui.Context, label string, checked *bool, props ...CheckProps) u
 			}
 		})
 		if label != "" {
-			fg := pal.Text
-			if p.Disabled {
-				fg = pal.TextMuted
-			}
 			ui.Text(c, label).
 				Font(t.Typography.Sans).
 				FontSize(t.Typography.ControlSize).
-				TextColor(fg)
+				TextColor(fc.Text)
 		}
 	})
 	return el
@@ -97,17 +87,11 @@ func Switch(c *ui.Context, label string, on *bool, props ...CheckProps) ui.Eleme
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 
-	cur := ui.CursorPointer
-	if p.Disabled {
-		cur = ui.CursorDefault
-	}
+	fc := resolveFieldChrome(t, p.Disabled, StateDefault, false)
 	el := ui.ButtonBase(c).
 		Role(ui.RoleSwitch).
 		Label(label).
@@ -116,7 +100,7 @@ func Switch(c *ui.Context, label string, on *bool, props ...CheckProps) ui.Eleme
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
 		AlignSelf(ui.Start).
-		Cursor(cur).
+		Cursor(fc.Cursor).
 		FocusRingColor(pal.Accent).
 		FocusRingOffset(3)
 
@@ -168,14 +152,10 @@ func Switch(c *ui.Context, label string, on *bool, props ...CheckProps) ui.Eleme
 			painter.Stroke(thumb, border, 0, 1.5)
 		})
 		if label != "" {
-			fg := pal.Text
-			if p.Disabled {
-				fg = pal.TextMuted
-			}
 			ui.Text(c, label).
 				Font(t.Typography.Sans).
 				FontSize(t.Typography.ControlSize).
-				TextColor(fg)
+				TextColor(fc.Text)
 		}
 	})
 	return el

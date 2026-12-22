@@ -36,59 +36,35 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
+	fc := resolveFieldChrome(t, p.Disabled, p.State, false)
 
-	bg := pal.Surface
-	if p.Disabled {
-		bg = pal.SurfaceSunken
-	}
-	box := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Padding(6, 10).Background(bg)
+	box := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Padding(6, 10).Background(fc.Bg)
 	if p.Width > 0 {
 		box.Width(p.Width)
 	} else {
 		box.FillWidth()
 	}
 
-	border := pal.Border
-	bw := m.BorderDefault
-	if p.Disabled {
-		border = pal.Divider
-	} else if p.State == StateError {
-		border = pal.Danger
-	} else if p.State == StateWarning {
-		border = pal.Warning
-	} else if pal.Dark {
-		border = pal.BorderSubtle
-	}
 	focused := false
 
 	box.Children(func() {
 		if p.ShowSearch {
-			ui.Icon(c, lucide.Search()).Size(14, 14).TextColor(pal.TextMuted)
+			ui.Icon(c, lucide.Search()).Size(14, 14).TextColor(fc.Muted)
 		}
 		if p.Prefix != "" {
-			ui.Text(c, p.Prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(pal.TextMuted)
+			ui.Text(c, p.Prefix).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).FontWeight(600).LetterSpacing(0.6).TextColor(fc.Muted)
 		}
-		a11y := p.Label
-		if a11y == "" {
-			a11y = p.Placeholder
-		}
-		if a11y == "" {
-			a11y = p.Prefix
-		}
+		a11y := resolveA11yLabel(p.Label, p.Placeholder, p.Prefix)
 		inp := ui.TextInputBase(c, value).
 			Grow(1).
 			Label(a11y).
 			Font(t.Typography.Sans).
 			FontSize(t.Typography.ControlSize).
-			TextColor(pal.Text).
+			TextColor(fc.Text).
 			Placeholder(p.Placeholder).
-			PlaceholderColor(pal.TextMuted).
+			PlaceholderColor(fc.Muted).
 			Disabled(p.Disabled).
 			FocusRing(false)
 
@@ -120,9 +96,7 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 		}
 	})
 
-	if focused && p.State == StateDefault {
-		border = pal.Accent
-	}
-	box.Border(bw, border)
+	fc = resolveFieldChrome(t, p.Disabled, p.State, focused)
+	box.Border(fc.BorderWidth, fc.Border)
 	return box
 }

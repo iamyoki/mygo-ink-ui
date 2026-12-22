@@ -23,41 +23,15 @@ func Textarea(c *ui.Context, value *string, props ...TextareaProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
-	pal := t.Palette
-	m := t.Metrics
-
+	t := theme.Resolve(c, p.Tokens)
 	minH := p.MinHeight
 	if minH <= 0 {
 		minH = 96
 	}
-	bg := pal.Surface
-	if p.Disabled {
-		bg = pal.SurfaceSunken
-	}
-	border := pal.Border
-	if p.Disabled {
-		border = pal.Divider
-	} else if p.State == StateError {
-		border = pal.Danger
-	} else if p.State == StateWarning {
-		border = pal.Warning
-	} else if pal.Dark {
-		border = pal.BorderSubtle
-	}
+	fc := resolveFieldChrome(t, p.Disabled, p.State, false)
+	a11y := resolveA11yLabel(p.Label, p.Placeholder, "Textarea")
 
-	a11y := p.Label
-	if a11y == "" {
-		a11y = p.Placeholder
-	}
-	if a11y == "" {
-		a11y = "Textarea"
-	}
-
-	box := ui.Box(c).MinHeight(minH).Padding(8, 10).Background(bg)
+	box := ui.Box(c).MinHeight(minH).Padding(8, 10).Background(fc.Bg)
 	if p.Width > 0 {
 		box.Width(p.Width)
 	} else {
@@ -73,17 +47,15 @@ func Textarea(c *ui.Context, value *string, props ...TextareaProps) ui.Element {
 			Font(t.Typography.Sans).
 			FontSize(t.Typography.ControlSize).
 			LineHeight(1.55).
-			TextColor(pal.Text).
+			TextColor(fc.Text).
 			Placeholder(p.Placeholder).
-			PlaceholderColor(pal.TextMuted).
+			PlaceholderColor(fc.Muted).
 			Disabled(p.Disabled).
 			FocusRing(false)
 		focused = ta.Focused() && !p.Disabled
 	})
 
-	if focused && p.State == StateDefault {
-		border = pal.Accent
-	}
-	box.Border(m.BorderDefault, border)
+	fc = resolveFieldChrome(t, p.Disabled, p.State, focused)
+	box.Border(fc.BorderWidth, fc.Border)
 	return box
 }

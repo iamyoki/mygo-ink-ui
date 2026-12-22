@@ -27,10 +27,7 @@ func Surface(c *ui.Context, fn func(), props ...SurfaceProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 
 	bg := pal.Background

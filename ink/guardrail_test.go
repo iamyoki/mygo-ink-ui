@@ -103,11 +103,11 @@ func callBodyDrawsShadow(call *ast.CallExpr) bool {
 			}
 			switch fun := c.Fun.(type) {
 			case *ast.SelectorExpr:
-				if fun.Sel.Name == "DrawElevationShadow" || fun.Sel.Name == "DrawShadow" {
+				if fun.Sel.Name == "DrawElevationShadow" || fun.Sel.Name == "DrawShadow" || fun.Sel.Name == "PaintFloating" {
 					found = true
 				}
 			case *ast.Ident:
-				if fun.Name == "DrawElevationShadow" || fun.Name == "DrawShadow" {
+				if fun.Name == "DrawElevationShadow" || fun.Name == "DrawShadow" || fun.Name == "PaintFloating" {
 					found = true
 				}
 			}
@@ -215,6 +215,17 @@ func TestNoDeprecatedV1References(t *testing.T) {
 	walkGoFiles(t, []string{"ink", "cmd"}, func(rel string, _ *token.FileSet, _ *ast.File, lines []string) {
 		for i, line := range lines {
 			checkLine(rel, i+1, line, allTerms)
+		}
+	})
+}
+
+func TestVfxTokenAgnostic(t *testing.T) {
+	walkGoFiles(t, []string{"ink/vfx"}, func(rel string, fset *token.FileSet, file *ast.File, _ []string) {
+		for _, imp := range file.Imports {
+			if strings.Contains(imp.Path.Value, "ink/theme") {
+				pos := fset.Position(imp.Pos())
+				t.Errorf("%s:%d: ink/vfx must stay token-agnostic and must not import %s", rel, pos.Line, imp.Path.Value)
+			}
 		}
 	})
 }

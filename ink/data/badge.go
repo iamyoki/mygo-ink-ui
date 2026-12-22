@@ -30,10 +30,7 @@ func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 
 	bg := pal.SurfaceSunken

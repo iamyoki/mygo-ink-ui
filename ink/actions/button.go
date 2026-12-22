@@ -164,10 +164,7 @@ func buttonColors(t theme.Tokens, p ButtonProps, hovered, pressed bool) (bg, fg,
 }
 
 func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.Element {
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 

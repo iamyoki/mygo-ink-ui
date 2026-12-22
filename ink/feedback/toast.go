@@ -2,9 +2,9 @@ package feedback
 
 import (
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -24,12 +24,8 @@ func Toast(c *ui.Context, message string, props ...ToastProps) ui.Element {
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
 
 	accent := pal.Accent
 	switch p.Tone {
@@ -41,23 +37,17 @@ func Toast(c *ui.Context, message string, props ...ToastProps) ui.Element {
 		accent = pal.Danger
 	}
 
-	return ui.Row(c).
+	el := ui.Row(c).
 		Width(340).
 		MaxWidthPercent(92).
 		Margin(0, 8, 16, 0).
 		Padding(t.Space(2.5), t.Space(3.5)).
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
-		Role(ui.RoleStatus).
-		Draw(func(painter *ui.Painter, r ui.Rect) {
-			vfx.DrawElevationShadow(painter, r, theme.ElevationMD, t)
-			painter.Fill(r, pal.Surface, 0)
-			if pal.Dark {
-				painter.Stroke(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, pal.BorderSubtle, 0, 1)
-			}
-			painter.Stroke(r, pal.Border, 0, m.BorderDefault)
-		}).
-		Children(func() {
+		Role(ui.RoleStatus)
+	return chrome.ApplyFloating(el, t, chrome.FloatingOptions{
+		Elevation: theme.ElevationMD,
+	}).Children(func() {
 			ui.Box(c).Size(7, 7).Background(accent)
 			ui.Row(c).Grow(1).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 				if p.Code != "" {

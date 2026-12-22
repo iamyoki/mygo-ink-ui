@@ -9,6 +9,7 @@ import (
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
@@ -155,12 +156,9 @@ func (a *specApp) view(c *ui.Context) {
 							for _, lv := range levels {
 								l := lv
 								ui.Column(c).Grow(1).Height(108).Margin(0, 10, 26, 0).Center().Gap(4).Draw(func(p *ui.Painter, r ui.Rect) {
-									vfx.DrawElevationShadow(p, r, l.ev, t)
-									p.Fill(r, pal.Surface, 0)
-									if pal.Dark {
-										p.Stroke(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, pal.BorderSubtle, 0, 1)
-									}
-									p.Stroke(r, pal.Border, 0, t.Metrics.BorderDefault)
+									chrome.PaintFloating(p, r, t, chrome.FloatingOptions{
+										Elevation: l.ev,
+									})
 								}).Children(func() {
 									ui.Text(c, l.title).Font(t.Typography.Sans).FontWeight(600).FontSize(14).TextColor(pal.Text)
 									ui.Text(c, l.spec).Font(t.Typography.Mono).FontSize(10).FontFeatures("tnum").TextColor(pal.TextMuted)

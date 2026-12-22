@@ -46,10 +46,7 @@ func Progress(c *ui.Context, value float32, props ...ProgressProps) ui.Element {
 	if value > 1 {
 		value = 1
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 	h := p.Height

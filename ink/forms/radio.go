@@ -26,12 +26,8 @@ func RadioGroup(c *ui.Context, selected *string, options []RadioOption, props ..
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
 
 	group := ui.Column(c).Role(ui.RoleRadioGroup).Gap(t.Space(2))
 	if p.Horizontal {
@@ -43,52 +39,37 @@ func RadioGroup(c *ui.Context, selected *string, options []RadioOption, props ..
 			o := opt
 			dis := p.Disabled || o.Disabled
 			isOn := selected != nil && *selected == o.Value
-			cur := ui.CursorPointer
-			if dis {
-				cur = ui.CursorDefault
-			}
+			fc := resolveFieldChrome(t, dis, StateDefault, isOn)
 			el := ui.RadioBase(c.Key("ink-radio-"+o.Value), selected, o.Value).
 				Label(o.Label).
 				Disabled(dis).
 				Gap(t.Space(2)).
 				AlignItems(ui.Center).
-				Cursor(cur).
+				Cursor(fc.Cursor).
 				FocusRingColor(pal.Accent).
 				FocusRingOffset(2)
 
 			el.Children(func() {
 				ui.Box(c).Size(16, 16).Draw(func(painter *ui.Painter, r ui.Rect) {
 					hov := el.Hovered() && !dis
-					bg := pal.Surface
-					border := pal.Border
-					if dis {
-						bg = pal.SurfaceSunken
-						border = pal.Divider
-					} else if isOn {
-						border = pal.Accent
-					} else if hov {
+					bg := fc.Bg
+					if hov && !isOn {
 						bg = pal.SurfaceHover
-					} else if pal.Dark {
-						border = pal.BorderSubtle
 					}
 					painter.Fill(r, bg, 0)
-					painter.Stroke(r, border, 0, m.BorderDefault)
+					painter.Stroke(r, fc.Border, 0, fc.BorderWidth)
 					if isOn {
 						dotCol := pal.Accent
 						if dis {
-							dotCol = pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+							dotCol = disabledInk(pal)
 						}
 						painter.Fill(ui.Rect{X: r.X + 4, Y: r.Y + 4, W: r.W - 8, H: r.H - 8}, dotCol, 0)
 					}
 				})
-				fg := pal.Text
-				if dis {
-					fg = pal.TextMuted
-				}
 				ui.Text(c, o.Label).
 					Font(t.Typography.Sans).
 					FontSize(t.Typography.ControlSize).
-					TextColor(fg).
+					TextColor(fc.Text).
 					SingleLine()
 			})
 		}

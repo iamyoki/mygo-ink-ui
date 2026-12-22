@@ -25,10 +25,7 @@ func DisplayBanner(c *ui.Context, title string, props ...DisplayBannerProps) ui.
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	h := p.Height
 	if h <= 0 {

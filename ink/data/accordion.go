@@ -1,6 +1,7 @@
 package data
 
 import (
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
@@ -28,10 +29,7 @@ func Accordion(c *ui.Context, items []AccordionItem, props ...AccordionProps) ui
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 
@@ -39,11 +37,7 @@ func Accordion(c *ui.Context, items []AccordionItem, props ...AccordionProps) ui
 	root := acc.Root.FillWidth().Background(pal.Surface)
 	if !p.Borderless {
 		root.Border(m.BorderDefault, pal.Border)
-		if pal.Dark {
-			root.DrawOver(func(painter *ui.Painter, r ui.Rect) {
-				painter.Stroke(ui.Rect{X: r.X + m.BorderDefault, Y: r.Y + m.BorderDefault, W: max(0, r.W-m.BorderDefault*2), H: max(0, r.H-m.BorderDefault*2)}, pal.BorderSubtle, 0, 1)
-			})
-		}
+		chrome.ApplyDarkInnerRim(root, t, m.BorderDefault)
 	}
 
 	root.Children(func() {

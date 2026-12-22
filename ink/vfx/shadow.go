@@ -1,8 +1,6 @@
 package vfx
 
 import (
-	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/shader"
 )
@@ -181,42 +179,4 @@ func DrawShadow(p *ui.Painter, cardRect ui.Rect, opts ShadowOptions) {
 		Vec2(uSInset, pad, pad).
 		Vec2(uSCardSize, cardRect.W, cardRect.H)
 	shadowShader.Draw(p, env, shader.Options{Values: v})
-}
-
-// DrawElevationShadow renders the v2.0 3-tier overlay-only vertical IGN Bloom shadow.
-// ElevationNone draws nothing (standard cards, buttons, and inputs stay flat).
-func DrawElevationShadow(p *ui.Painter, cardRect ui.Rect, elev theme.Elevation, t theme.Tokens) {
-	if elev == theme.ElevationNone {
-		return
-	}
-	pal := t.Palette
-	dx, dy := t.ShadowOffset(elev)
-	micro := pal.Divider
-	if pal.Dark {
-		micro = pal.ShadowLG
-	}
-	var spread, density float32
-	col := pal.ShadowSM
-	switch elev {
-	case theme.ElevationSM:
-		spread = t.Metrics.ShadowSpreadSM
-		density = 0.90
-	case theme.ElevationMD:
-		spread = t.Metrics.ShadowSpreadMD
-		density = 0.84
-	case theme.ElevationLG:
-		spread = t.Metrics.ShadowSpreadLG
-		density = 0.78
-		col = pal.ShadowLG
-	}
-	DrawShadow(p, cardRect, ShadowOptions{
-		Variant:    ShadowBloom,
-		OffsetX:    dx,
-		OffsetY:    dy,
-		Spread:     spread,
-		CellSize:   t.Metrics.ShadowCellSize,
-		Density:    density,
-		Color:      col,
-		MicroColor: micro,
-	})
 }

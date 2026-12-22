@@ -1,9 +1,9 @@
 package forms
 
 import (
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -32,12 +32,8 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
 
 	sel := ui.SelectBase(c.Key("ink-select-"+key), value)
 	trigger := sel.Trigger
@@ -59,35 +55,8 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 		isPlaceholder = true
 	}
 
-	a11y := p.Label
-	if a11y == "" {
-		a11y = p.Placeholder
-	}
-	if a11y == "" {
-		a11y = "Select"
-	}
-
-	bg := pal.Surface
-	if p.Disabled {
-		bg = pal.SurfaceSunken
-	}
-	border := pal.Border
-	if p.Disabled {
-		border = pal.Divider
-	} else if p.State == StateError {
-		border = pal.Danger
-	} else if p.State == StateWarning {
-		border = pal.Warning
-	} else if trigger.Focused() {
-		border = pal.Accent
-	} else if pal.Dark {
-		border = pal.BorderSubtle
-	}
-
-	cur := ui.CursorPointer
-	if p.Disabled {
-		cur = ui.CursorDefault
-	}
+	a11y := resolveA11yLabel(p.Label, p.Placeholder, "Select")
+	fc := resolveFieldChrome(t, p.Disabled, p.State, trigger.Focused() && !p.Disabled)
 
 	trigger.
 		Label(a11y).
@@ -96,9 +65,9 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 		Gap(t.Space(2)).
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
-		Cursor(cur).
-		Background(bg).
-		Border(m.BorderDefault, border).
+		Cursor(fc.Cursor).
+		Background(fc.Bg).
+		Border(fc.BorderWidth, fc.Border).
 		FocusRing(false)
 
 	if p.Width > 0 {
@@ -108,9 +77,9 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 	}
 
 	trigger.Children(func() {
-		fg := pal.Text
-		if p.Disabled || isPlaceholder {
-			fg = pal.TextMuted
+		fg := fc.Text
+		if isPlaceholder && !p.Disabled {
+			fg = fc.Muted
 		}
 		ui.Text(c, display).
 			Font(t.Typography.Sans).
@@ -119,22 +88,14 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 			SingleLine().
 			Grow(1)
 
-		iconCol := pal.TextMuted
-		if p.Disabled {
-			iconCol = pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
-		}
-		ui.Icon(c, lucide.ChevronDown()).Size(14, 14).TextColor(iconCol)
+		ui.Icon(c, lucide.ChevronDown()).Size(14, 14).TextColor(fc.Muted)
 	})
 
 	if !p.Disabled {
 		sel.Popup(func(panel ui.Element) {
-			panel.Padding(4, 0).Draw(func(painter *ui.Painter, r ui.Rect) {
-				vfx.DrawElevationShadow(painter, r, theme.ElevationSM, t)
-				painter.Fill(r, pal.Surface, 0)
-				if pal.Dark {
-					painter.Stroke(ui.Rect{X: r.X + m.BorderDefault, Y: r.Y + m.BorderDefault, W: max(0, r.W-m.BorderDefault*2), H: max(0, r.H-m.BorderDefault*2)}, pal.BorderSubtle, 0, 1)
-				}
-				painter.Stroke(r, pal.Border, 0, m.BorderDefault)
+			panel.Padding(4, 0)
+			chrome.ApplyFloating(panel, t, chrome.FloatingOptions{
+				Elevation: theme.ElevationSM,
 			})
 
 			for _, opt := range options {
@@ -162,7 +123,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 					fg := pal.Text
 					fw := 400
 					if o.Disabled {
-						fg = pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+						fg = disabledInk(pal)
 					} else if isSelected {
 						fg = pal.Accent
 						fw = 600

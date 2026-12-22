@@ -27,11 +27,9 @@ func Slider(c *ui.Context, key string, value *float32, props ...SliderProps) ui.
 	if value == nil {
 		return ui.Box(c)
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
+	fc := resolveFieldChrome(t, p.Disabled, StateDefault, false)
 	minV, maxV := p.Min, p.Max
 	if maxV <= minV {
 		maxV = minV + 1
@@ -46,28 +44,17 @@ func Slider(c *ui.Context, key string, value *float32, props ...SliderProps) ui.
 
 	return ui.Row(c).FillWidth().Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
 		if p.Label != "" {
-			fg := pal.TextMuted
-			if p.Disabled {
-				fg = pal.TextMuted.Mix(pal.Background, 0.4)
-			}
-			ui.Text(c, p.Label).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).TextColor(fg)
+			ui.Text(c, p.Label).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).TextColor(fc.Muted)
 		}
 
-		a11y := p.Label
-		if a11y == "" {
-			a11y = "Slider"
-		}
-		cur := ui.CursorPointer
-		if p.Disabled {
-			cur = ui.CursorDefault
-		}
+		a11y := resolveA11yLabel(p.Label, "", "Slider")
 		track := ui.Box(c.Key("ink-slider-"+key)).
 			Role(ui.RoleSlider).
 			Label(a11y).
 			Disabled(p.Disabled).
 			Grow(1).
 			Height(20).
-			Cursor(cur)
+			Cursor(fc.Cursor)
 
 		// Persist actual rendered track width across frames.
 		trackW := ui.Local(track, "track-w", func() float32 { return 0 })

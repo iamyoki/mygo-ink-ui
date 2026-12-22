@@ -1,8 +1,8 @@
 package overlay
 
 import (
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -31,10 +31,7 @@ func Menu(c *ui.Context, open *bool, triggerLabel string, items []MenuItem, prop
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
 	minW := p.MinWidth
@@ -63,13 +60,9 @@ func Menu(c *ui.Context, open *bool, triggerLabel string, items []MenuItem, prop
 	})
 
 	menu.Popup(func(panel ui.Element) {
-		panel.MinWidth(minW).Padding(4, 0).Draw(func(painter *ui.Painter, r ui.Rect) {
-			vfx.DrawElevationShadow(painter, r, theme.ElevationSM, t)
-			painter.Fill(r, pal.Surface, 0)
-			if pal.Dark {
-				painter.Stroke(ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}, pal.BorderSubtle, 0, 1)
-			}
-			painter.Stroke(r, pal.Border, 0, m.BorderDefault)
+		panel.MinWidth(minW).Padding(4, 0)
+		chrome.ApplyFloating(panel, t, chrome.FloatingOptions{
+			Elevation: theme.ElevationSM,
 		})
 
 		for _, it := range items {

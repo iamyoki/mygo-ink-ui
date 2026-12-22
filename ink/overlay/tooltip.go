@@ -1,16 +1,11 @@
 package overlay
 
 import (
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
-	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
 
 	"github.com/egoist/mygo/ui"
 )
-
-// Tooltip attaches a native tooltip label to elem using MyGo's native placement.
-func Tooltip(elem ui.Element, text string) ui.Element {
-	return elem.Tooltip(text)
-}
 
 // TooltipCardProps configures optional properties for TooltipCard.
 type TooltipCardProps struct {
@@ -23,20 +18,17 @@ func TooltipCard(c *ui.Context, text string, props ...TooltipCardProps) ui.Eleme
 	if len(props) > 0 {
 		p = props[0]
 	}
-	t := theme.FromUI(c)
-	if p.Tokens != nil {
-		t = *p.Tokens
-	}
+	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	return ui.Row(c).
+	el := ui.Row(c).
 		Padding(5, 9).
-		Margin(0, 4, 8, 0).
-		Draw(func(painter *ui.Painter, r ui.Rect) {
-			vfx.DrawElevationShadow(painter, r, theme.ElevationSM, t)
-			painter.Fill(r, pal.Inverse, 0)
-			painter.Stroke(r, pal.Border, 0, 1)
-		}).
-		Children(func() {
-			ui.Text(c, text).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).SingleLine().TextColor(pal.InverseText)
-		})
+		Margin(0, 4, 8, 0)
+	return chrome.ApplyFloating(el, t, chrome.FloatingOptions{
+		Elevation:   theme.ElevationSM,
+		Fill:        pal.Inverse,
+		BorderWidth: 1,
+		SkipDarkRim: true,
+	}).Children(func() {
+		ui.Text(c, text).Font(t.Typography.Mono).FontSize(t.Typography.MicroSize).SingleLine().TextColor(pal.InverseText)
+	})
 }
