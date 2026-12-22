@@ -88,4 +88,12 @@ func TestStorybookRenders(t *testing.T) {
 	}
 	tt.Frame()
 	saveShot(t, dir, "sb-v18-menu-open-light.png", tt)
+
+	// Surface page (light & dark, verifying global grain switch inside Surface component).
+	app.active = len(stories) - 1 // surface
+	tt.Frame()
+	saveShot(t, dir, "sb-v19-surface-light.png", tt)
+	app.dark = true
+	tt.Frame()
+	saveShot(t, dir, "sb-v19-surface-dark.png", tt)
 }

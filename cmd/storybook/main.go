@@ -57,6 +57,7 @@ var stories = []story{
 	{"alert", "FEEDBACK", "Alert", "ink/feedback", "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。"},
 	{"toast", "FEEDBACK", "Toast", "ink/feedback", "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。"},
 	{"poster", "VFX", "DotMatrix Poster", "ink/vfx", "动态着色器海报效果（StylizeDotMatrix），传入任意 *ui.Bitmap 即可实时生成圆点矩阵/半调/抖动。"},
+	{"surface", "VFX", "Surface", "ink/data", "全局纸纹底纹容器（默认开启纸纹），集中控制整站背景的纸质感开关与透明度。"},
 }
 
 type storybookApp struct {
@@ -167,13 +168,7 @@ func (a *storybookApp) view(c *ui.Context) {
 	theme.Apply(c, t)
 	pal := t.Palette
 
-	root := ui.Column(c).Fill().Background(pal.Background)
-	grainOp := t.GrainOpacity
-	root.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		vfx.DrawPaperGrain(p, r, pal.Dark, grainOp)
-	})
-
-	root.Children(func() {
+	root := data.Surface(c, func() {
 		a.topBar(c, t)
 
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
@@ -234,7 +229,8 @@ func (a *storybookApp) view(c *ui.Context) {
 				}
 			},
 		})
-	})
+	}, data.SurfaceProps{Tokens: &t})
+	root.Fill()
 }
 
 func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
@@ -248,24 +244,20 @@ func (a *storybookApp) topBar(c *ui.Context, t theme.Tokens) {
 		BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
 		BorderColor(pal.Border).
 		Children(func() {
-			ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Size(18, 18).Draw(func(p *ui.Painter, r ui.Rect) {
-					vfx.DrawRisographWash(p, r, 0, pal.Accent, 0.032, true)
-					p.Stroke(r, pal.Border, 0, 1.5)
-					p.Fill(ui.Rect{X: r.X + 5, Y: r.Y + 5, W: 8, H: 8}, pal.AccentText, 0)
-				})
-				ui.Text(c, "mygo-ink").Font(t.Typography.Serif).FontSize(17).Bold().TextColor(pal.Text)
-				data.Badge(c, "STORYBOOK v2.0")
+			ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "mygo-ink").Font(t.Typography.Serif).FontSize(18).Bold().LetterSpacing(-0.2).TextColor(pal.Text)
+				data.Badge(c, "v2.0")
 			})
 
-			ui.Row(c).Gap(t.Space(2.5)).AlignItems(ui.Center).Children(func() {
-				if actions.Button(c.Key("sb-grain"), map[bool]string{true: "纸纹开", false: "纸纹关"}[a.grainOn], actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: a.grainOn}).Clicked() {
-					a.grainOn = !a.grainOn
-				}
-				if actions.Button(c.Key("sb-theme"), map[bool]string{true: "亮色", false: "暗色"}[a.dark], actions.ButtonProps{Variant: actions.Primary, Compact: true, Icon: map[bool]*ui.SVG{true: lucide.Sun(), false: lucide.Moon()}[a.dark]}).Clicked() {
-					a.dark = !a.dark
-				}
-			})
+			themeIcon := lucide.Moon()
+			themeLabel := "切换暗色主题"
+			if a.dark {
+				themeIcon = lucide.Sun()
+				themeLabel = "切换亮色主题"
+			}
+			if actions.IconButton(c.Key("sb-theme"), themeIcon, themeLabel, actions.ButtonProps{Variant: actions.Ghost}).Clicked() {
+				a.dark = !a.dark
+			}
 		})
 }
 
@@ -982,6 +974,41 @@ func (a *storybookApp) renderStory(c *ui.Context, t theme.Tokens, st story) {
 			feedback.Alert(c.Key("a-w"), "请勿在暗色模式下使用纯白外边框", feedback.AlertProps{Tone: feedback.ToneWarning})
 			feedback.Alert(c.Key("a-d"), "连接远程索引服务失败", feedback.AlertProps{Tone: feedback.ToneDanger})
 		}, nil)
+
+	case "surface":
+		grainOn := true
+		grainOff := false
+		statusLabel := "全局纸纹已开启（默认）"
+		if !a.grainOn {
+			statusLabel = "全局纸纹已关闭"
+		}
+		a.variantBlockBind(c, t, "surf-global", "SURFACE · 全局纸纹开关", "data.Surface(c, func() {\n\t// 应用主内容\n}, data.SurfaceProps{Tokens: &t})", func() {
+			data.Surface(c, func() {
+				ui.Row(c).FillWidth().Justify(ui.SpaceBetween).AlignItems(ui.Center).Padding(t.Space(4)).Children(func() {
+					ui.Column(c).Gap(t.Space(1)).Children(func() {
+						ui.Text(c, "纸纹背景（Surface）").FontSize(14).Bold().TextColor(pal.Text)
+						ui.Text(c, statusLabel).Font(t.Typography.Mono).FontSize(11).TextColor(pal.TextMuted)
+					})
+					forms.Switch(c.Key("surf-global-grain"), "", &a.grainOn)
+				})
+			}, data.SurfaceProps{Tokens: &t}).FillWidth().BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+			ui.Row(c).FillWidth().Gap(t.Space(3)).Children(func() {
+				data.Surface(c, func() {
+					ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).Children(func() {
+						ui.Text(c, "GRAIN · ON").Font(t.Typography.Mono).FontSize(11).Bold().TextColor(pal.Text)
+						ui.Text(c, "局部强制开启纸纹底纹").FontSize(12).TextColor(pal.TextMuted)
+					})
+				}, data.SurfaceProps{Grain: &grainOn, Opacity: 0.08, Tokens: &t}).Grow(1).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+				data.Surface(c, func() {
+					ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).Children(func() {
+						ui.Text(c, "GRAIN · OFF").Font(t.Typography.Mono).FontSize(11).Bold().TextColor(pal.Text)
+						ui.Text(c, "局部关闭纸纹纯色底").FontSize(12).TextColor(pal.TextMuted)
+					})
+				}, data.SurfaceProps{Grain: &grainOff, Tokens: &t}).Grow(1).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
+			})
+		}, func() {
+			controlRow(c, t, "全局纸纹", func() { forms.Switch(c.Key("surf-ctl-grain"), "", &a.grainOn) })
+		})
 
 	case "toast":
 		a.variantBlockBind(c, t, "tst-main", "TOAST · ElevationMD 浮层通知", `feedback.Toast(c, "已写入工作区", feedback.ToastProps{Code: "SAVED", Tone: feedback.ToneSuccess, Closable: true})`, func() {
