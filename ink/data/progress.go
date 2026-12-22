@@ -58,7 +58,7 @@ func Progress(c *ui.Context, value float32, props ...ProgressProps) ui.Element {
 		scanPhase = *p.ScanPhase
 	} else if p.Scan {
 		const periodMs = 2200
-		scanPhase = float32(time.Now().UnixMilli()%periodMs) / float32(periodMs)
+		scanPhase = float32(c.Now().UnixMilli()%periodMs) / float32(periodMs)
 		c.After(16 * time.Millisecond)
 	}
 	fillColor := pal.Accent

@@ -10,10 +10,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func storyIndex(t *testing.T, id string) int {
+func storyIndex(t *testing.T, app *storybookApp, id string) int {
 	t.Helper()
-	for i, s := range stories {
-		if s.id == id {
+	for i, s := range app.stories {
+		if s.ID == id {
 			return i
 		}
 	}
@@ -60,6 +60,22 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 	}
 }
 
+func TestAllStoriesRender(t *testing.T) {
+	app := newStorybookApp()
+	if len(app.stories) != 29 {
+		t.Fatalf("expected 29 registered stories, got %d", len(app.stories))
+	}
+	tt := ui.NewTester(app.view, 1260, 1180)
+	for i, st := range app.stories {
+		app.active = i
+		app.dark = false
+		tt.Frame()
+		if !tt.HasText(st.Name) {
+			t.Errorf("story %q (%s): expected header %q rendered", st.ID, st.Pkg, st.Name)
+		}
+	}
+}
+
 func TestStorybookRenders(t *testing.T) {
 	dir := os.Getenv("INK_SNAPSHOT_DIR")
 	filter := parseStoryFilter(os.Getenv("INK_SNAPSHOT_STORY"))
@@ -68,7 +84,7 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "button") {
 		app.dark = false
-		app.active = storyIndex(t, "button")
+		app.active = storyIndex(t, app, "button")
 		// Default collapsed state (both Controls and Code hidden).
 		tt.Frame()
 		saveShot(t, dir, "button-collapsed.png", tt)
@@ -95,7 +111,7 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "input") {
 		app.dark = false
-		app.active = storyIndex(t, "input")
+		app.active = storyIndex(t, app, "input")
 		tt.Frame()
 		saveShot(t, dir, "input-light.png", tt)
 	}
@@ -103,7 +119,7 @@ func TestStorybookRenders(t *testing.T) {
 	if shouldCapture(filter, "select") {
 		// Verify OPEN dropdown rendering & shadow layering.
 		app.dark = false
-		app.active = storyIndex(t, "select")
+		app.active = storyIndex(t, app, "select")
 		tt.Frame()
 		if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
 			t.Fatalf("open select in snapshot test: %v", err)
@@ -114,21 +130,21 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "accordion") {
 		app.dark = false
-		app.active = storyIndex(t, "accordion")
+		app.active = storyIndex(t, app, "accordion")
 		tt.Frame()
 		saveShot(t, dir, "accordion-light.png", tt)
 	}
 
 	if shouldCapture(filter, "segmented") {
 		app.dark = false
-		app.active = storyIndex(t, "segmented")
+		app.active = storyIndex(t, app, "segmented")
 		tt.Frame()
 		saveShot(t, dir, "segmented-light.png", tt)
 	}
 
 	if shouldCapture(filter, "menu") {
 		app.dark = false
-		app.active = storyIndex(t, "menu")
+		app.active = storyIndex(t, app, "menu")
 		tt.Frame()
 		if err := tt.Click("更多操作"); err != nil {
 			t.Fatalf("open menu in snapshot test: %v", err)
@@ -139,7 +155,7 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "surface") {
 		app.dark = false
-		app.active = storyIndex(t, "surface")
+		app.active = storyIndex(t, app, "surface")
 		tt.Frame()
 		saveShot(t, dir, "surface-light.png", tt)
 		app.dark = true
@@ -150,7 +166,7 @@ func TestStorybookRenders(t *testing.T) {
 	for _, id := range []string{"vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
 		if shouldCapture(filter, id) {
 			app.dark = false
-			app.active = storyIndex(t, id)
+			app.active = storyIndex(t, app, id)
 			tt.Frame()
 			saveShot(t, dir, id+".png", tt)
 		}

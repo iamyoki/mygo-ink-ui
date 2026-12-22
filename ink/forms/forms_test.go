@@ -37,6 +37,83 @@ func TestCheckboxAndToggle(t *testing.T) {
 	}
 }
 
+func TestDisabledControlsIgnoreInput(t *testing.T) {
+	tok := theme.LightPaper()
+	chk := false
+	sw := false
+	choice := "opt1"
+	selVal := "a"
+	sliderVal := float32(0.25)
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Column(c).Fill().Padding(12).Gap(8).Children(func() {
+			Checkbox(c, "DisChk", &chk, CheckProps{Disabled: true})
+			Switch(c, "DisSw", &sw, CheckProps{Disabled: true})
+			RadioGroup(c, &choice, []RadioOption{
+				{Value: "opt1", Label: "DisR1"},
+				{Value: "opt2", Label: "DisR2"},
+			}, RadioGroupProps{Disabled: true})
+			Select(c, "dis-sel", &selVal, []SelectOption{
+				{Value: "a", Label: "Alpha"},
+				{Value: "b", Label: "Beta"},
+			}, SelectProps{Label: "DisSel", Disabled: true})
+			Slider(c, "dis-sl", &sliderVal, SliderProps{Label: "DisSl", Disabled: true})
+		})
+	}, 360, 260)
+	tt.Frame()
+
+	_ = tt.Click("DisChk")
+	_ = tt.Click("DisSw")
+	_ = tt.Click("DisR2")
+	_ = tt.Click("DisSel")
+	tt.Frame()
+	if tt.HasText("Beta") {
+		t.Fatal("disabled Select should not open popup")
+	}
+	if chk || sw || choice != "opt1" {
+		t.Fatalf("disabled controls mutated state: chk=%v sw=%v choice=%q", chk, sw, choice)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleSlider, "DisSl"); ok {
+		x := info.Bounds.X + info.Bounds.W*0.9
+		y := info.Bounds.Y + info.Bounds.H*0.5
+		tt.Press(x, y)
+		tt.Move(x, y)
+		tt.Release(x, y)
+		if sliderVal != 0.25 {
+			t.Fatalf("disabled Slider should stay 0.25, got %v", sliderVal)
+		}
+	}
+}
+
+func TestSliderPointerDrag(t *testing.T) {
+	tok := theme.LightPaper()
+	val := float32(0.1)
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Slider(c, "gain", &val, SliderProps{Label: "GAIN", Min: 0, Max: 1})
+		})
+	}, 360, 90)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleSlider, "GAIN")
+	if !ok {
+		t.Fatal("could not locate slider accessibility node GAIN")
+	}
+	cy := info.Bounds.Y + info.Bounds.H*0.5
+	startX := info.Bounds.X + info.Bounds.W*0.2
+	endX := info.Bounds.X + info.Bounds.W*0.8
+	tt.Press(startX, cy)
+	tt.Move(endX, cy)
+	tt.Frame()
+	tt.Release(endX, cy)
+	if val < 0.65 {
+		t.Fatalf("expected Slider drag to move value near 0.8, got %v", val)
+	}
+}
+
 func TestInputSelectAllOnFocus(t *testing.T) {
 	tok := theme.LightPaper()
 	val := "确认提交"
@@ -56,6 +133,40 @@ func TestInputSelectAllOnFocus(t *testing.T) {
 	tt.Type("新文案")
 	if val != "新文案" {
 		t.Fatalf("expected typing after focus to replace selected text, got %q", val)
+	}
+}
+
+func TestInputAndTextareaDisabledDimmedChrome(t *testing.T) {
+	tok := theme.LightPaper()
+	vDis := "Disabled text"
+	vErr := "Error text"
+	wantDisabled := disabledInk(tok.Palette)
+
+	fc := resolveFieldChrome(tok, true, StateError, true)
+	if fc.Text != wantDisabled {
+		t.Fatalf("expected disabled field chrome text %v, got %v", wantDisabled, fc.Text)
+	}
+	if fc.Border != tok.Palette.Divider {
+		t.Fatalf("expected disabled border to override error/focus with Divider, got %v", fc.Border)
+	}
+	if errChrome := resolveFieldChrome(tok, false, StateError, true); errChrome.Border != tok.Palette.Danger {
+		t.Fatalf("expected error border to override focus accent, got %v", errChrome.Border)
+	}
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Column(c).Fill().Padding(12).Gap(8).Children(func() {
+			Input(c, &vDis, InputProps{Label: "DisInput", Disabled: true})
+			Input(c, &vErr, InputProps{Label: "ErrInput", State: StateError})
+			Textarea(c, &vDis, TextareaProps{Label: "DisArea", Disabled: true})
+		})
+	}, 320, 240)
+	tt.Frame()
+	// Confirm disabled Input/Textarea do not accept typing.
+	_ = tt.Click("DisInput")
+	tt.Type("nope")
+	if vDis != "Disabled text" {
+		t.Fatalf("disabled input should ignore typing, got %q", vDis)
 	}
 }
 
