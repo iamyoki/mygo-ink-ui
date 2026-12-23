@@ -110,7 +110,7 @@ func designSystemPalette(c *ui.Context, t theme.Tokens) {
 					ui.Row(c).
 						FillWidth().
 						Height(48).
-						Padding(0, 10).
+						Padding(0, t.Space(3)).
 						AlignItems(ui.Center).
 						Justify(ui.SpaceBetween).
 						BorderWidth(0, 0, t.Metrics.BorderThin, 0).
@@ -128,7 +128,7 @@ func designSystemPalette(c *ui.Context, t theme.Tokens) {
 								FontFeatures("tnum").
 								TextColor(fg)
 						})
-					ui.Row(c).FillWidth().Padding(6, 10).Children(func() {
+					ui.Row(c).FillWidth().Padding(t.Space(2), t.Space(3)).Children(func() {
 						ui.Text(c, name).
 							Font(t.Typography.Sans).
 							FontSize(t.Typography.CaptionSize).
@@ -161,19 +161,19 @@ func designSystemElevation(c *ui.Context, t theme.Tokens) {
 		},
 		{
 			ev:    theme.ElevationSM,
-			title: tr(c, "SM · Subtle", "sm · 轻浮"),
+			title: tr(c, "SM · Subtle", "SM · 轻浮"),
 			spec:  "y+3 · spr 7",
 			use:   "Tooltip / Popover",
 		},
 		{
 			ev:    theme.ElevationMD,
-			title: tr(c, "MD · Medium", "md · 中浮"),
+			title: tr(c, "MD · Medium", "MD · 中浮"),
 			spec:  "y+6 · spr 14",
 			use:   tr(c, "Toast / Notification", "Toast / 通知"),
 		},
 		{
 			ev:    theme.ElevationLG,
-			title: tr(c, "LG · High", "lg · 高浮"),
+			title: tr(c, "LG · High", "LG · 高浮"),
 			spec:  "y+10 · spr 24",
 			use:   "Modal / Drawer",
 		},
@@ -199,9 +199,9 @@ func designSystemElevation(c *ui.Context, t theme.Tokens) {
 				ui.Column(c).
 					Grow(1).
 					Height(108).
-					Margin(0, 10, 26, 0).
+					Margin(0, t.Space(3), t.Space(6), 0).
 					Center().
-					Gap(4).
+					Gap(t.Space(1)).
 					Draw(func(p *ui.Painter, r ui.Rect) {
 						chrome.PaintFloating(p, r, t, chrome.FloatingOptions{
 							Elevation: l.ev,

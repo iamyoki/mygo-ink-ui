@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"sort"
-	"time"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
@@ -106,63 +105,56 @@ func (a *storybookApp) overviewHero(c *ui.Context, t theme.Tokens) {
 				TextColor(pal.TextMuted)
 		})
 
-		// Copyable go get install bar.
-		bw := t.Metrics.BorderDefault
-		bar := ui.Row(c.Key("ov-install-bar")).
-			FillWidth().
-			MaxWidth(620).
-			Padding(t.Space(2), t.Space(2.5), t.Space(2), t.Space(3.5)).
-			Gap(t.Space(3)).
-			AlignItems(ui.Center).
-			Justify(ui.SpaceBetween).
-			Background(pal.SurfaceSunken).
-			Border(bw, pal.Border)
-		chrome.ApplyDarkInnerRim(bar, t, bw)
+		// Copyable go get install bar composed from CardSunken.
+		bar := data.Card(c.Key("ov-install-bar"), func() {
+			row := ui.Row(c).
+				FillWidth().
+				Padding(t.Space(2), t.Space(2.5), t.Space(2), t.Space(3.5)).
+				Gap(t.Space(3)).
+				AlignItems(ui.Center).
+				Justify(ui.SpaceBetween)
 
-		copiedAt := ui.Local(bar, "copied-at", func() time.Time { return time.Time{} })
-		now := c.Now()
-		copied := !copiedAt.IsZero() && now.Sub(*copiedAt) < 1600*time.Millisecond
-		if copied {
-			c.After(250 * time.Millisecond)
-		}
+			cf := ui.Local(row, "copy-feedback", func() copyFeedback { return copyFeedback{} })
+			copied := cf.active(c, overviewInstallCmd)
 
-		bar.Children(func() {
-			ui.Row(c).Grow(1).MinWidth(0).Gap(t.Space(2)).AlignItems(ui.Center).Selectable().Children(func() {
-				ui.Text(c, "$").
-					Font(t.Typography.Mono).
-					FontSize(t.Typography.BodySize).
-					FontWeight(600).
-					TextColor(pal.Accent)
-				ui.Text(c, overviewInstallCmd).
-					Font(t.Typography.Mono).
-					FontSize(t.Typography.BodySize).
-					TextColor(pal.Text).
-					SingleLine()
-			})
-
-			lbl := tr(c, "Copy", "复制")
-			ic := lucide.Copy()
-			if copied {
-				lbl = tr(c, "Copied", "已复制")
-				ic = lucide.Check()
-			}
-			if actions.Button(c.Key("ov-install-copy"), lbl, actions.ButtonProps{
-				Variant: actions.Ghost,
-				Compact: true,
-				Active:  copied,
-				Icon:    ic,
-				Label:   tr(c, "Copy install command", "复制安装命令"),
-				Tokens:  &t,
-			}).Clicked() {
-				c.WriteClipboardThen(overviewInstallCmd, func(err error) {
-					if err == nil {
-						*copiedAt = now
-					} else {
-						*copiedAt = time.Time{}
-					}
+			row.Children(func() {
+				ui.Row(c).Grow(1).MinWidth(0).Gap(t.Space(2)).AlignItems(ui.Center).Selectable().Children(func() {
+					ui.Text(c, "$").
+						Font(t.Typography.Mono).
+						FontSize(t.Typography.BodySize).
+						FontWeight(600).
+						TextColor(pal.Accent)
+					ui.Text(c, overviewInstallCmd).
+						Font(t.Typography.Mono).
+						FontSize(t.Typography.BodySize).
+						TextColor(pal.Text).
+						SingleLine()
 				})
-			}
+
+				lbl := tr(c, "Copy", "复制")
+				ic := lucide.Copy()
+				if copied {
+					lbl = tr(c, "Copied", "已复制")
+					ic = lucide.Check()
+				}
+				if actions.Button(c.Key("ov-install-copy"), lbl, actions.ButtonProps{
+					Variant: actions.Ghost,
+					Compact: true,
+					Active:  copied,
+					Icon:    ic,
+					Label:   tr(c, "Copy install command", "复制安装命令"),
+					Tokens:  &t,
+				}).Clicked() {
+					cf.write(c, overviewInstallCmd, overviewInstallCmd)
+				}
+			})
+		}, data.CardProps{
+			Variant: data.CardSunken,
+			Padding: data.Float(0),
+			Gap:     data.Float(0),
+			Tokens:  &t,
 		})
+		bar.MaxWidth(620)
 
 		// Quick navigation CTAs.
 		ui.Row(c).FillWidth().Gap(t.Space(3)).AlignItems(ui.Center).Wrap().Children(func() {
@@ -343,8 +335,8 @@ func (a *storybookApp) bentoDataCard(c *ui.Context, t theme.Tokens) {
 	tags := ui.Local(card, "tags", func() []string { return []string{"0px", "e-ink", "pure-go"} })
 
 	counts := map[string]int{}
-	for _, st := range a.stories {
-		counts[st.Pkg]++
+	for _, s := range packageSummaries(a.stories) {
+		counts[s.Pkg] = s.Count
 	}
 	rows := []ovTableRow{
 		{Key: "actions", Pkg: "ink/actions", Status: "Stable", Count: counts["ink/actions"]},
@@ -594,6 +586,7 @@ func (a *storybookApp) bentoVFXCard(c *ui.Context, t theme.Tokens) {
 				Height(88).
 				Border(t.Metrics.BorderDefault, pal.Border).
 				Background(pal.SurfaceSunken)
+			chrome.ApplyDarkInnerRim(preview, t, t.Metrics.BorderDefault)
 
 			preview.Children(func() {
 				switch *mode {

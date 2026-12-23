@@ -91,7 +91,7 @@ data.TagGroup(c, "empty", &empty)`, 2, []matrixCell{
 				{"Empty", func() {
 					ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(1.5)).Children(func() {
 						data.TagGroup(c, "mx-empty", &matEmpty).FillWidth()
-						ui.Text(c, "空集合安全渲染").
+						ui.Text(c, tr(c, "Empty collection renders safely", "空集合安全渲染")).
 							Font(t.Typography.Sans).
 							FontSize(t.Typography.CaptionSize).
 							TextColor(t.Palette.TextMuted)

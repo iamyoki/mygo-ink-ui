@@ -18,6 +18,10 @@ type sidebarSearch struct {
 	focus         ui.Handle
 }
 
+func newSidebarSearch() sidebarSearch {
+	return sidebarSearch{highlight: -1}
+}
+
 func (s *sidebarSearch) clear() {
 	s.query = ""
 	s.lastQuery = ""
@@ -229,8 +233,8 @@ func (s *sidebarSearch) renderInput(c *ui.Context, t theme.Tokens, stories []sto
 					if clr.Hovered() {
 						clr.Background(pal.SurfaceHover)
 					}
-					clr.Draw(func(painter *ui.Painter, r ui.Rect) {
-						painter.Icon(lucide.X(), ui.Rect{X: r.X + 4, Y: r.Y + 4, W: r.W - 8, H: r.H - 8}, pal.TextMuted)
+					clr.Children(func() {
+						ui.Icon(c, lucide.X()).Size(12, 12).TextColor(pal.TextMuted)
 					})
 					if clr.Clicked() {
 						s.clear()
@@ -246,8 +250,11 @@ func (s *sidebarSearch) renderInput(c *ui.Context, t theme.Tokens, stories []sto
 			})
 
 			border := pal.Border
-			if focused {
+			switch {
+			case focused:
 				border = pal.Accent
+			case pal.Dark:
+				border = pal.BorderSubtle
 			}
 			box.Border(t.Metrics.BorderDefault, border)
 		})

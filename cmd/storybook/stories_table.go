@@ -211,9 +211,9 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 					props.SelectedKey = &tableSelectedKey
 				}
 				data.Table(c, "files", tableFileColumns(), n, tableFileCells(c, rows), props).Width(520)
-				status := "点击行或按 Enter 激活；点击表头切换排序，选中行按 RowKey 跟随记录"
+				status := tr(c, "Click a row or press Enter to activate; click headers to sort; selection tracks RowKey", "点击行或按 Enter 激活；点击表头切换排序，选中行按 RowKey 跟随记录")
 				if tableActivated != "" {
-					status = "已激活：" + tableActivated
+					status = tr(c, "Activated: ", "已激活：") + tableActivated
 				}
 				ui.Text(c, status).
 					Font(t.Typography.Mono).
@@ -244,7 +244,7 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 data.Table(c, "multi", cols, len(rows), cell, data.TableProps{Label: "Files", Multi: true, SelectedKeys: &keys, RowKey: key})
 data.Table(c, "empty", cols, 0, cell, data.TableProps{Empty: data.EmptyStateProps{Title: "No files"}})
 data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true, Selected: &selected})`, 2, []matrixCell{
-				{"Single · 单选", func() {
+				{tr(c, "Single", "单选"), func() {
 					data.Table(c, "mx-single", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:       "Single select table",
 						RowKey:      func(row int) string { return matRows[row].Name },
@@ -252,7 +252,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						Height:      150,
 					}).FillWidth()
 				}},
-				{"Multi · 多选", func() {
+				{tr(c, "Multi", "多选"), func() {
 					data.Table(c, "mx-multi", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:        "Multi select table",
 						Multi:        true,
@@ -261,7 +261,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						Height:       150,
 					}).FillWidth()
 				}},
-				{"Empty · 空态", func() {
+				{tr(c, "Empty", "空态"), func() {
 					data.Table(c, "mx-empty", tableFileColumns(), 0, func(row, col int) {}, data.TableProps{
 						Label: "Empty table",
 						Empty: data.EmptyStateProps{
@@ -271,7 +271,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						},
 					}).FillWidth()
 				}},
-				{"Disabled · 禁用", func() {
+				{tr(c, "Disabled", "禁用"), func() {
 					data.Table(c, "mx-disabled", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:    "Disabled table",
 						Selected: &matDisabled,
@@ -308,7 +308,7 @@ data.Table(c, "files", cols, len(rows), cell, data.TableProps{
 					},
 				}).Width(520)
 				if exActivated != "" {
-					ui.Text(c, "已激活："+exActivated).
+					ui.Text(c, tr(c, "Activated: ", "已激活：")+exActivated).
 						Font(t.Typography.Mono).
 						FontSize(t.Typography.CaptionSize).
 						TextColor(pal.TextMuted)

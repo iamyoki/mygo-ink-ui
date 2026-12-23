@@ -97,16 +97,16 @@ func halftoneModeName(m vfx.HalftoneMode) string {
 	}
 }
 
-func halftoneModeLabel(m vfx.HalftoneMode) string {
+func halftoneModeLabel(c *ui.Context, m vfx.HalftoneMode) string {
 	switch m {
 	case vfx.HalftoneFadeDown:
-		return "向下渐隐"
+		return tr(c, "Fade Down", "向下渐隐")
 	case vfx.HalftoneFadeUp:
-		return "向上渐隐"
+		return tr(c, "Fade Up", "向上渐隐")
 	case vfx.HalftoneFadeRight:
-		return "向右渐隐"
+		return tr(c, "Fade Right", "向右渐隐")
 	default:
-		return "均匀"
+		return tr(c, "Uniform", "均匀")
 	}
 }
 
@@ -123,38 +123,38 @@ func fusedModeName(m vfx.FusedMode) string {
 	}
 }
 
-func fusedModeLabel(m vfx.FusedMode) string {
+func fusedModeLabel(c *ui.Context, m vfx.FusedMode) string {
 	switch m {
 	case vfx.FusedLinearDown:
-		return "向下"
+		return tr(c, "Down", "向下")
 	case vfx.FusedLinearUp:
-		return "向上"
+		return tr(c, "Up", "向上")
 	case vfx.FusedInnerEdge:
-		return "内边缘"
+		return tr(c, "Inner Edge", "内边缘")
 	default:
-		return "向右"
+		return tr(c, "Right", "向右")
 	}
 }
 
-func stylizeModeLabel(m vfx.StylizeMode) string {
+func stylizeModeLabel(c *ui.Context, m vfx.StylizeMode) string {
 	switch m {
 	case vfx.StylizeHalftone:
-		return "半调"
+		return tr(c, "Halftone", "半调")
 	case vfx.StylizeBayer:
 		return "Bayer"
 	default:
-		return "原图"
+		return tr(c, "Original", "原图")
 	}
 }
 
-func halftoneStyleLabel(s vfx.HalftoneStyle) string {
+func halftoneStyleLabel(c *ui.Context, s vfx.HalftoneStyle) string {
 	switch s {
 	case vfx.HalftoneFused:
-		return "融合"
+		return tr(c, "Fused", "融合")
 	case vfx.HalftoneStipple:
-		return "星点"
+		return tr(c, "Stipple", "星点")
 	default:
-		return "网点"
+		return tr(c, "Lattice", "网点")
 	}
 }
 
@@ -669,7 +669,7 @@ func vfxStories() []storyModule {
 					label string
 					props vfx.ImageProps
 				}{
-					{"原图", vfx.ImageProps{Mode: vfx.StylizeOriginal, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
+					{tr(c, "Original", "原图"), vfx.ImageProps{Mode: vfx.StylizeOriginal, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
 					{"Bayer", vfx.ImageProps{Mode: vfx.StylizeBayer, CellSize: 1.5, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
 					{"Halftone · Lattice", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneLattice, AngleDeg: 45, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
 					{"Halftone · Fused", vfx.ImageProps{Mode: vfx.StylizeHalftone, HalftoneStyle: vfx.HalftoneFused, AngleDeg: 10, Levels: 6, Contrast: 1.35, PaperColor: imagePaper, InkColor: imageInk}},
@@ -784,7 +784,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 								InkColor:      bondSilver,
 							}).Absolute().Left(60).Top(92).Width(520).Height(520)
 
-							// 全画面随机稀疏圆点，叠在肖像与底色之上。
+							// Random sparse round dots overlaid across the portrait and background.
 							vfx.Texture(c, nil, vfx.TextureProps{
 								Variant:  vfx.TextureDotField,
 								Color:    bondSparse,
@@ -884,7 +884,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							items := []choiceItem{}
 							for _, m := range []vfx.HalftoneMode{vfx.HalftoneUniform, vfx.HalftoneFadeDown, vfx.HalftoneFadeUp, vfx.HalftoneFadeRight} {
 								mode := m
-								items = append(items, choiceItem{halftoneModeLabel(mode), texHMode == mode, func() { texHMode = mode }})
+								items = append(items, choiceItem{halftoneModeLabel(c, mode), texHMode == mode, func() { texHMode = mode }})
 							}
 							choiceButtons(c, "tex-hmode", items)
 						})
@@ -908,7 +908,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							items := []choiceItem{}
 							for _, m := range []vfx.FusedMode{vfx.FusedLinearRight, vfx.FusedLinearDown, vfx.FusedLinearUp, vfx.FusedInnerEdge} {
 								mode := m
-								items = append(items, choiceItem{fusedModeLabel(mode), texFMode == mode, func() { texFMode = mode }})
+								items = append(items, choiceItem{fusedModeLabel(c, mode), texFMode == mode, func() { texFMode = mode }})
 							}
 							choiceButtons(c, "tex-fmode", items)
 						})
@@ -1009,8 +1009,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 })`, func() {
 					vfx.Texture(c, func() {
 						ui.Column(c).Fill().Padding(t.Space(4)).Gap(t.Space(1)).Children(func() {
-							ui.Text(c, "纸纹背景（Surface）").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-							ui.Text(c, "TextureSurface 统一承载全局纸纹颗粒").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+							ui.Text(c, tr(c, "Paper grain (Surface)", "纸纹背景（Surface）")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, tr(c, "TextureSurface carries the global paper grain", "TextureSurface 统一承载全局纸纹颗粒")).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 						})
 					}, vfx.TextureProps{
 						Variant:     vfx.TextureSurface,
@@ -1105,7 +1105,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					for _, mode := range []vfx.GradientMode{vfx.GradientLinearRight, vfx.GradientLinearDown, vfx.GradientLinearDiagonal, vfx.GradientRadial} {
 						eff, m := effect, mode
 						mat = append(mat, matrixCell{
-							Label: stylizeModeLabel(eff) + " · " + gradientModeName(m),
+							Label: stylizeModeLabel(c, eff) + " · " + gradientModeName(m),
 							Preview: func() {
 								vfx.Gradient(c, nil, vfx.GradientProps{
 									Mode:          m,
@@ -1228,7 +1228,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					p, _ := shadowProps(pal)
 					vfx.Shadow(c, func() {
 						ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1.5)).AlignItems(ui.Start).Children(func() {
-							ui.Text(c, "单遍阴影容器").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, tr(c, "Single-pass shadow container", "单遍阴影容器")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
 							ui.Text(c, shadowVariantName(shVariant)).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 						})
 					}, p).Width(300).Height(104)
@@ -1281,8 +1281,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 })`, func() {
 					vfx.Shadow(c, func() {
 						ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).AlignItems(ui.Start).Children(func() {
-							ui.Text(c, "浮层阴影").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-							ui.Text(c, "Halftone · 0.85px 亚像素点径").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+							ui.Text(c, tr(c, "Overlay shadow", "浮层阴影")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, tr(c, "Halftone · 0.85px sub-DIP dots", "Halftone · 0.85px 亚像素点径")).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 						})
 					}, vfx.ShadowProps{
 						Variant:     vfx.ShadowHalftone,
@@ -1311,8 +1311,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 })`, func() {
 					vfx.Shadow(c, func() {
 						ui.Column(c).Padding(t.Space(4)).Gap(t.Space(1)).AlignItems(ui.Start).Children(func() {
-							ui.Text(c, "均匀点阵柔影").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-							ui.Text(c, "Bayer · 四周 Blur 衰减").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+							ui.Text(c, tr(c, "Uniform lattice drop shadow", "均匀点阵柔影")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+							ui.Text(c, tr(c, "Bayer · omni-edge Blur falloff", "Bayer · 四周 Blur 衰减")).Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 						})
 					}, vfx.ShadowProps{
 						Variant:     vfx.ShadowBayer,
@@ -1423,10 +1423,10 @@ vfx.Image(c, bmp, vfx.ImageProps{
 									Levels: 16,
 								}).Size(112, 52).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 								ui.Column(c).Grow(1).Gap(t.Space(1.5)).Children(func() {
-									ui.Text(c, "实时后处理子树").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-									ui.Text(c, "12px 中文小字保持清晰可读").Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+									ui.Text(c, tr(c, "Real-time post-processed subtree", "实时后处理子树")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
+									ui.Text(c, tr(c, "12px small text remains crisp and legible", "12px 中文小字保持清晰可读")).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 								})
-								actions.Button(c.Key("vfx-fil-btn"), "操作", actions.ButtonProps{Variant: actions.Primary})
+								actions.Button(c.Key("vfx-fil-btn"), tr(c, "Action", "操作"), actions.ButtonProps{Variant: actions.Primary})
 							})
 						}, data.CardProps{IndexLabel: "FILTERED SUBTREE"})
 					}, filterProps(pal)).FillWidth()
@@ -1438,7 +1438,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						data.Card(c, func() {
 							ui.Column(c).FillWidth().Gap(t.Space(1.5)).Children(func() {
 								ui.Text(c, title).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).FontWeight(600).TextColor(pal.Text)
-								ui.Text(c, "中文小字 12px · 清晰可读").Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
+								ui.Text(c, tr(c, "12px small text · crisp & legible", "中文小字 12px · 清晰可读")).Font(t.Typography.Sans).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 							})
 						}, data.CardProps{Padding: data.Float(t.Space(3))})
 					}, props).FillWidth()
@@ -1461,14 +1461,14 @@ vfx.Image(c, bmp, vfx.ImageProps{
 				}
 				host.matrixCard(c, t, "vfx-filter-matrix", `// Original / Bayer / Halftone (Lattice · Fused · Stipple)
 // Mode: vfx.StylizeOriginal / vfx.StylizeBayer / vfx.StylizeHalftone`, 2, []matrixCell{
-					{"原图", func() { filterDemo(baseFil(vfx.StylizeOriginal, vfx.HalftoneLattice), "原图") }},
+					{tr(c, "Original", "原图"), func() { filterDemo(baseFil(vfx.StylizeOriginal, vfx.HalftoneLattice), tr(c, "Original", "原图")) }},
 					{"Bayer", func() { filterDemo(baseFil(vfx.StylizeBayer, vfx.HalftoneLattice), "Bayer") }},
-					{"Halftone · 网点", func() { filterDemo(baseFil(vfx.StylizeHalftone, vfx.HalftoneLattice), "半调网点") }},
-					{"Halftone · 融合", func() { filterDemo(baseFil(vfx.StylizeHalftone, vfx.HalftoneFused), "半调融合") }},
-					{"Halftone · 星点", func() {
+					{tr(c, "Halftone · Lattice", "Halftone · 网点"), func() { filterDemo(baseFil(vfx.StylizeHalftone, vfx.HalftoneLattice), tr(c, "Halftone Lattice", "半调网点")) }},
+					{tr(c, "Halftone · Fused", "Halftone · 融合"), func() { filterDemo(baseFil(vfx.StylizeHalftone, vfx.HalftoneFused), tr(c, "Halftone Fused", "半调融合")) }},
+					{tr(c, "Halftone · Stipple", "Halftone · 星点"), func() {
 						pr := baseFil(vfx.StylizeHalftone, vfx.HalftoneStipple)
 						pr.Jitter = 0.82
-						filterDemo(pr, "半调星点")
+						filterDemo(pr, tr(c, "Halftone Stipple", "半调星点"))
 					}},
 				})
 
@@ -1491,7 +1491,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						Contrast:   1.1,
 						DarkColor:  pal.Text,
 						LightColor: pal.Surface,
-					}, "Bayer 双色印刷")
+					}, tr(c, "Bayer Duotone Print", "Bayer 双色印刷"))
 				})
 
 				host.exampleCard(c, t, "fil-fig7", tr(c, "FILTER · fig-7 noise-glow preset", "FILTER · fig-7 噪点辉光预设"), `vfx.Filter(c, fn, vfx.FilterProps{
@@ -1517,7 +1517,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						Contrast:      1.12,
 						DarkColor:     pal.Text,
 						LightColor:    pal.Surface,
-					}, "fig-7 噪点辉光")
+					}, tr(c, "fig-7 Noise Glow", "fig-7 噪点辉光"))
 				})
 			},
 		},

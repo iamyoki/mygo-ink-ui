@@ -83,7 +83,7 @@ func emptyStateStories() []storyModule {
 						props.OnAction = func() { esClicks++ }
 					}
 					if esClicks > 0 {
-						props.Description = fmt.Sprintf("%s · 已触发 %d 次", esDesc, esClicks)
+						props.Description = fmt.Sprintf(tr(c, "%s · triggered %d times", "%s · 已触发 %d 次"), esDesc, esClicks)
 					}
 					data.EmptyState(c, props).Width(420)
 				})
@@ -103,7 +103,7 @@ data.EmptyState(c, data.EmptyStateProps{
 	Compact:     true,
 	OnAction:    func() { clear() },
 })`, 2, []matrixCell{
-					{"Regular · 图标 + 操作", func() {
+					{tr(c, "Regular · Icon + action", "常规 · 图标 + 操作"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Inbox(),
 							Title:       "No documents",
@@ -112,7 +112,7 @@ data.EmptyState(c, data.EmptyStateProps{
 							OnAction:    func() {},
 						}).FillWidth()
 					}},
-					{"Compact · 浮层 / 下拉", func() {
+					{tr(c, "Compact · Overlay / dropdown", "紧凑 · 浮层 / 下拉"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Search(),
 							Title:       "No results",
@@ -122,14 +122,14 @@ data.EmptyState(c, data.EmptyStateProps{
 							OnAction:    func() {},
 						}).FillWidth()
 					}},
-					{"No action · 仅说明", func() {
+					{tr(c, "No action · Description only", "无操作 · 仅说明"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Inbox(),
 							Title:       "Nothing synced",
 							Description: "Rows will appear once your device connects.",
 						}).FillWidth()
 					}},
-					{"Minimal · 仅标题", func() {
+					{tr(c, "Minimal · Title only", "极简 · 仅标题"), func() {
 						data.EmptyState(c, data.EmptyStateProps{Title: "Empty"}).FillWidth()
 					}},
 				})
