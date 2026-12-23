@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"strings"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
@@ -48,8 +49,8 @@ const (
 )
 
 type storybookApp struct {
-	active    int
-	mode      viewMode
+	router    *ui.Router
+	storyByID map[string]int
 	dark      bool
 	grainOn   bool
 	openCode  map[string]bool
@@ -59,28 +60,48 @@ type storybookApp struct {
 	setLocale func(tag string)
 }
 
+func (a *storybookApp) storyIndexByID(id string) (int, bool) {
+	i, ok := a.storyByID[id]
+	return i, ok
+}
+
+func (a *storybookApp) routeState() (viewMode, int) {
+	if a.router == nil {
+		return viewOverview, -1
+	}
+	p := a.router.Path()
+	switch {
+	case p == "/":
+		return viewOverview, -1
+	case p == "/design-system":
+		return viewDesignSystem, -1
+	}
+	if id, ok := strings.CutPrefix(p, "/components/"); ok && !strings.Contains(id, "/") {
+		if i, found := a.storyIndexByID(id); found {
+			return viewStory, i
+		}
+	}
+	return viewOverview, -1
+}
+
 func (a *storybookApp) openOverview() {
-	a.mode = viewOverview
+	a.router.Push("/")
 }
 
 func (a *storybookApp) openDesignSystem() {
-	a.mode = viewDesignSystem
+	a.router.Push("/design-system")
 }
 
 func (a *storybookApp) openStoryByIndex(i int) {
 	if i < 0 || i >= len(a.stories) {
 		return
 	}
-	a.active = i
-	a.mode = viewStory
+	a.router.Push("/components/" + a.stories[i].ID)
 }
 
 func (a *storybookApp) openStoryByID(id string) {
-	for i, st := range a.stories {
-		if st.ID == id {
-			a.openStoryByIndex(i)
-			return
-		}
+	if i, ok := a.storyIndexByID(id); ok {
+		a.openStoryByIndex(i)
 	}
 }
 
@@ -93,11 +114,15 @@ func (a *storybookApp) applyLocale(tag string) {
 }
 
 func newStorybookApp() *storybookApp {
+	router := ui.NewRouter("/")
+	// E-Ink instant page turns avoid blurred slide shadows and keep snapshots deterministic.
+	router.Transition = ui.TransitionNone
 	app := &storybookApp{
-		mode:     viewOverview,
-		grainOn:  true,
-		openCode: map[string]bool{},
-		search:   newSidebarSearch(),
+		router:    router,
+		storyByID: map[string]int{},
+		grainOn:   true,
+		openCode:  map[string]bool{},
+		search:    newSidebarSearch(),
 	}
 	app.stories = append(app.stories, actionsStories()...)
 	app.stories = append(app.stories, formsStories()...)
@@ -109,6 +134,9 @@ func newStorybookApp() *storybookApp {
 	app.stories = append(app.stories, overlayStories()...)
 	app.stories = append(app.stories, feedbackStories()...)
 	app.stories = append(app.stories, vfxStories()...)
+	for i, st := range app.stories {
+		app.storyByID[st.ID] = i
+	}
 	return app
 }
 
@@ -123,44 +151,68 @@ func (a *storybookApp) tokens() theme.Tokens {
 	return t
 }
 
+func (a *storybookApp) mainPage(c *ui.Context, t theme.Tokens, body func()) {
+	ui.Scroll(c).Grow(1).FillWidth().FillHeight().Children(func() {
+		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+			ui.Column(c).
+				Grow(1).
+				MaxWidth(980).
+				Padding(t.Space(8), t.Space(7), t.Space(10), t.Space(7)).
+				Gap(t.Space(6)).
+				Children(body)
+		})
+	})
+}
+
 func (a *storybookApp) view(c *ui.Context) {
 	t := a.tokens()
 	theme.Apply(c, t)
 	a.search.registerShortcuts(c)
 
 	root := data.Surface(c, func() {
-		ui.Row(c).Grow(1).FillWidth().Children(func() {
+		ui.Row(c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
 			a.sidebar(c, t)
 
-			ui.Scroll(c).Grow(1).FillHeight().Children(func() {
-				ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-					ui.Column(c).
-						Grow(1).
-						MaxWidth(980).
-						Padding(t.Space(8), t.Space(7), t.Space(10), t.Space(7)).
-						Gap(t.Space(6)).
-						Children(func() {
-							switch a.mode {
-							case viewOverview:
-								a.overviewView(c, t)
-								return
-							case viewDesignSystem:
-								a.designSystemView(c, t)
-								return
-							}
-							st := a.stories[a.active]
+			a.router.View(c, func(r *ui.Route) {
+				switch {
+				case r.Match("/"):
+					r.Title(tr(c, "Overview", "概览"))
+					a.mainPage(c, t, func() {
+						a.overviewView(c, t)
+					})
+				case r.Match("/design-system"):
+					r.Title(tr(c, "Design System", "设计系统"))
+					a.mainPage(c, t, func() {
+						a.designSystemView(c, t)
+					})
+				case r.Match("/components/{id}"):
+					if idx, ok := a.storyIndexByID(r.Param("id")); ok {
+						st := a.stories[idx]
+						r.Title(st.Name)
+						a.mainPage(c, t, func() {
 							a.storyHeader(c, t, st)
 							ui.Column(c).FillWidth().Gap(t.Space(5)).Children(func() {
 								st.Render(c, a, t)
 							})
 						})
-				})
+						return
+					}
+					r.Title(tr(c, "Overview", "概览"))
+					a.mainPage(c, t, func() {
+						a.overviewView(c, t)
+					})
+				default:
+					r.Title(tr(c, "Overview", "概览"))
+					a.mainPage(c, t, func() {
+						a.overviewView(c, t)
+					})
+				}
 			})
 		})
 
 		a.utilityCluster(c, t)
 
-		if a.mode == viewStory {
+		if mode, _ := a.routeState(); mode == viewStory {
 			for _, st := range a.stories {
 				if st.RenderOverlay != nil {
 					st.RenderOverlay(c, a, t)
@@ -172,8 +224,8 @@ func (a *storybookApp) view(c *ui.Context) {
 }
 
 // utilityCluster is fixed at the window's top-right corner, above the scroll
-// region, holding the EN / 中 locale toggle and theme toggle without adding a
-// full-width top bar.
+// region, holding Back/Forward history controls, the EN / 中 locale toggle,
+// and theme toggle without adding a full-width top bar.
 func (a *storybookApp) utilityCluster(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
 	zh := isZH(c)
@@ -193,6 +245,25 @@ func (a *storybookApp) utilityCluster(c *ui.Context, t theme.Tokens) {
 		AlignItems(ui.Center).
 		Background(pal.Background)
 	cluster.Children(func() {
+		ui.Row(c.Key("sb-history")).Gap(t.Space(0.5)).AlignItems(ui.Center).Children(func() {
+			if actions.IconButton(c.Key("sb-back"), lucide.ChevronLeft(), tr(c, "Back", "后退"), actions.ButtonProps{
+				Variant:  actions.Ghost,
+				Compact:  true,
+				Disabled: !a.router.CanGoBack(),
+				Tokens:   &t,
+			}).Clicked() {
+				a.router.Back()
+			}
+			if actions.IconButton(c.Key("sb-forward"), lucide.ChevronRight(), tr(c, "Forward", "前进"), actions.ButtonProps{
+				Variant:  actions.Ghost,
+				Compact:  true,
+				Disabled: !a.router.CanGoForward(),
+				Tokens:   &t,
+			}).Clicked() {
+				a.router.Forward()
+			}
+		})
+
 		actions.ButtonGroup(c.Key("sb-lang"), []actions.ButtonGroupItem{
 			{
 				ID:      "en",
@@ -260,6 +331,7 @@ func sidebarNavRow(c *ui.Context, t theme.Tokens, key, label string, active bool
 
 func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
+	mode, active := a.routeState()
 
 	ui.Column(c).
 		Width(232).
@@ -310,8 +382,8 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 				BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
 				BorderColor(pal.Border).
 				Children(func() {
-					sidebarNavRow(c, t, "nav-overview", tr(c, "Overview", "概览"), a.mode == viewOverview, a.openOverview)
-					sidebarNavRow(c, t, "nav-design-system", tr(c, "Design System", "设计系统"), a.mode == viewDesignSystem, a.openDesignSystem)
+					sidebarNavRow(c, t, "nav-overview", tr(c, "Overview", "概览"), mode == viewOverview, a.openOverview)
+					sidebarNavRow(c, t, "nav-design-system", tr(c, "Design System", "设计系统"), mode == viewDesignSystem, a.openDesignSystem)
 				})
 
 			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
@@ -337,7 +409,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 								TextColor(pal.TextMuted)
 							lastCat = st.Category
 						}
-						selected := a.mode == viewStory && i == a.active
+						selected := mode == viewStory && i == active
 						highlighted := a.search.isHighlighted(c, pos)
 						row := ui.ButtonBase(c.Key("story-"+st.ID)).
 							Role(ui.RoleButton).

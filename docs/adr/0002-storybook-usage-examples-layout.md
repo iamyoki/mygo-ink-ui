@@ -1,6 +1,6 @@
 # Storybook uses a two-column shell and Usage above Examples
 
-The Storybook shell is two columns: a full-height **Sidebar** on the left with the brand header, an inline search filter (`Ctrl/Cmd+K` / `/`), and pinned **Overview** and **Design System** entries above component categories, and the scrollable **Main** column on the right. There is no full-width top bar; a compact floating utility cluster (language toggle and theme toggle) is fixed at the window's top-right corner.
+The Storybook shell is two columns: a full-height **Sidebar** on the left with the brand header, an inline search filter (`Ctrl/Cmd+K` / `/`), and pinned **Overview** and **Design System** entries above component categories, and the scrollable **Main** column on the right backed by `ui.Router` for native and web (`#/...`) history navigation. There is no full-width top bar; a compact floating utility cluster (back/forward history buttons, language toggle, and theme toggle) is fixed at the window's top-right corner.
 
 **Overview** serves as the default landing view in **Main** instead of a separate full-bleed landing page, keeping repeat navigation one click away. **Design System** replaces the standalone `cmd/spec` executable so visual documentation lives in a single place alongside live stories.
 

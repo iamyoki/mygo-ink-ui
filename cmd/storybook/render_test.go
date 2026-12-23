@@ -5,6 +5,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -539,7 +540,7 @@ func TestDesignSystemView(t *testing.T) {
 		t.Fatalf("click Button story from Design System: %v", err)
 	}
 	tt.Frame()
-	if app.mode == viewDesignSystem {
+	if mode, _ := app.routeState(); mode == viewDesignSystem {
 		t.Fatal("expected clicking a story to exit Design System view")
 	}
 	if !tt.HasText("CONTROLS") {
@@ -549,7 +550,7 @@ func TestDesignSystemView(t *testing.T) {
 
 func TestOverviewDefaultLandingAndNav(t *testing.T) {
 	app := newStorybookApp()
-	if app.mode != viewOverview {
+	if mode, _ := app.routeState(); mode != viewOverview {
 		t.Fatal("expected Storybook to default to Overview view")
 	}
 	tt := ui.NewTester(app.view, 1260, 1180)
@@ -592,15 +593,15 @@ func TestOverviewDefaultLandingAndNav(t *testing.T) {
 		t.Fatalf("click Design System: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewDesignSystem {
-		t.Fatalf("expected clicking Design System to enter viewDesignSystem, got %v", app.mode)
+	if mode, _ := app.routeState(); mode != viewDesignSystem {
+		t.Fatalf("expected clicking Design System to enter viewDesignSystem, got %v", mode)
 	}
 	if err := tt.Click("Overview"); err != nil {
 		t.Fatalf("click pinned Overview entry: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewOverview {
-		t.Fatalf("expected clicking pinned Overview to return to viewOverview, got %v", app.mode)
+	if mode, _ := app.routeState(); mode != viewOverview {
+		t.Fatalf("expected clicking pinned Overview to return to viewOverview, got %v", mode)
 	}
 
 	// Clicking a story leaves Overview; clicking the Sidebar brand header returns.
@@ -608,15 +609,15 @@ func TestOverviewDefaultLandingAndNav(t *testing.T) {
 		t.Fatalf("click Button story: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewStory {
-		t.Fatalf("expected clicking Button story to enter viewStory, got %v", app.mode)
+	if mode, _ := app.routeState(); mode != viewStory {
+		t.Fatalf("expected clicking Button story to enter viewStory, got %v", mode)
 	}
 	if err := tt.Click("mygo-ink Overview"); err != nil {
 		t.Fatalf("click Sidebar brand header: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewOverview {
-		t.Fatalf("expected clicking Sidebar brand header to return to viewOverview, got %v", app.mode)
+	if mode, _ := app.routeState(); mode != viewOverview {
+		t.Fatalf("expected clicking Sidebar brand header to return to viewOverview, got %v", mode)
 	}
 }
 
@@ -672,8 +673,8 @@ func TestOverviewHeroCopyAndCTAs(t *testing.T) {
 		t.Fatalf("click Browse components CTA: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewStory || app.active != 0 {
-		t.Fatalf("expected Browse components CTA to open story 0, got mode=%v active=%d", app.mode, app.active)
+	if mode, active := app.routeState(); mode != viewStory || active != 0 {
+		t.Fatalf("expected Browse components CTA to open story 0, got mode=%v active=%d", mode, active)
 	}
 
 	// Return and click Hero CTA: View Design System.
@@ -685,8 +686,8 @@ func TestOverviewHeroCopyAndCTAs(t *testing.T) {
 		t.Fatalf("click View Design System CTA: %v", err)
 	}
 	tt.Frame()
-	if app.mode != viewDesignSystem {
-		t.Fatalf("expected View Design System CTA to open viewDesignSystem, got %v", app.mode)
+	if mode, _ := app.routeState(); mode != viewDesignSystem {
+		t.Fatalf("expected View Design System CTA to open viewDesignSystem, got %v", mode)
 	}
 }
 
@@ -783,9 +784,13 @@ func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
 			t.Fatalf("click Bento jump %q: %v", j.label, err)
 		}
 		tt.Frame()
-		got := app.stories[app.active].ID
-		if app.mode != viewStory || got != j.storyID {
-			t.Fatalf("Bento jump %q opened story %q (mode=%v), want %q", j.label, got, app.mode, j.storyID)
+		mode, active := app.routeState()
+		got := ""
+		if active >= 0 {
+			got = app.stories[active].ID
+		}
+		if mode != viewStory || got != j.storyID {
+			t.Fatalf("Bento jump %q opened story %q (mode=%v), want %q", j.label, got, mode, j.storyID)
 		}
 		if err := tt.Click("Overview"); err != nil {
 			t.Fatalf("return to Overview after %q: %v", j.label, err)
@@ -816,8 +821,13 @@ func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
 		t.Fatalf("click package index jump for ink/vfx: %v", err)
 	}
 	tt.Frame()
-	if got := app.stories[app.active].ID; app.mode != viewStory || got != firstStory["ink/vfx"] {
-		t.Fatalf("package index jump for ink/vfx opened %q (mode=%v), want %q", got, app.mode, firstStory["ink/vfx"])
+	mode, active := app.routeState()
+	got := ""
+	if active >= 0 {
+		got = app.stories[active].ID
+	}
+	if mode != viewStory || got != firstStory["ink/vfx"] {
+		t.Fatalf("package index jump for ink/vfx opened %q (mode=%v), want %q", got, mode, firstStory["ink/vfx"])
 	}
 }
 
@@ -902,8 +912,8 @@ func TestSidebarSearchFiltersLive(t *testing.T) {
 	if !containsName(names, "Combobox") || containsName(names, "Table") {
 		t.Fatalf("query 'combobox': got sidebar stories %v", names)
 	}
-	if got := app.stories[app.active].ID; got != "button" {
-		t.Fatalf("typing changed active story to %q, want 'button'", got)
+	if _, active := app.routeState(); active < 0 || app.stories[active].ID != "button" {
+		t.Fatalf("typing changed active story index to %d, want 'button'", active)
 	}
 
 	// Filter by package name.
@@ -951,8 +961,8 @@ func TestSidebarSearchFiltersLive(t *testing.T) {
 	}
 
 	// Active story still unchanged throughout filtering.
-	if got := app.stories[app.active].ID; got != "button" {
-		t.Fatalf("filtering changed active story to %q, want 'button'", got)
+	if _, active := app.routeState(); active < 0 || app.stories[active].ID != "button" {
+		t.Fatalf("filtering changed active story index to %d, want 'button'", active)
 	}
 }
 
@@ -1011,21 +1021,15 @@ func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	// Filter to ink/navigation (Tabs, Segmented) while active story stays button.
 	tt.Key(ui.Cmd, ui.KeyK)
 	tt.Type("ink/navigation")
-	if got := app.stories[app.active].ID; got != "button" {
-		t.Fatalf("typing changed active story to %q, want 'button'", got)
-	}
-	if app.mode != viewDesignSystem {
-		t.Fatal("typing should keep Design System open until a result is selected")
+	if app.router.Path() != "/design-system" {
+		t.Fatalf("typing should keep Design System open until a result is selected, got %q", app.router.Path())
 	}
 
 	// Highlight starts at first match (Tabs); ArrowDown moves to Segmented; Enter opens it and exits Design System.
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
-	if got := app.stories[app.active].ID; got != "segmented" {
-		t.Fatalf("ArrowDown+Enter opened %q, want 'segmented'", got)
-	}
-	if app.mode != viewStory {
-		t.Fatal("expected Enter on a search result to exit Design System view")
+	if mode, active := app.routeState(); mode != viewStory || active < 0 || app.stories[active].ID != "segmented" {
+		t.Fatalf("ArrowDown+Enter opened mode=%v active=%d (path=%q), want 'segmented'", mode, active, app.router.Path())
 	}
 
 	// Escape clears query and restores full sidebar list.
@@ -1042,15 +1046,15 @@ func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyUp)
 	tt.Key(0, ui.KeyEnter)
-	if got := app.stories[app.active].ID; got != "tabs" {
-		t.Fatalf("ArrowDown+ArrowUp+Enter opened %q, want 'tabs'", got)
+	if _, active := app.routeState(); active < 0 || app.stories[active].ID != "tabs" {
+		t.Fatalf("ArrowDown+ArrowUp+Enter opened active=%d (path=%q), want 'tabs'", active, app.router.Path())
 	}
 
 	// ArrowUp from first match wraps to last match (Segmented).
 	tt.Key(0, ui.KeyUp)
 	tt.Key(0, ui.KeyEnter)
-	if got := app.stories[app.active].ID; got != "segmented" {
-		t.Fatalf("ArrowUp wrap + Enter opened %q, want 'segmented'", got)
+	if _, active := app.routeState(); active < 0 || app.stories[active].ID != "segmented" {
+		t.Fatalf("ArrowUp wrap + Enter opened active=%d (path=%q), want 'segmented'", active, app.router.Path())
 	}
 
 	// Clicking the inline clear button also clears query and restores all stories.
@@ -1080,8 +1084,8 @@ func TestSidebarSearchEmptyStateAndClear(t *testing.T) {
 	if !tt.HasText("Clear search") {
 		t.Fatal("expected EN empty state action 'Clear search'")
 	}
-	if got := app.stories[app.active].ID; got != "button" {
-		t.Fatalf("empty search changed active story to %q, want 'button'", got)
+	if _, active := app.routeState(); active < 0 || app.stories[active].ID != "button" {
+		t.Fatalf("empty search changed active story index to %d, want 'button'", active)
 	}
 
 	// Zero matches in ZH renders localized EmptyState.
@@ -1116,5 +1120,109 @@ func TestSidebarSearchEmptyStateAndClear(t *testing.T) {
 	}
 	if got := len(sidebarStoryNames(tt)); got != 40 {
 		t.Fatalf("after EmptyState clear, expected 40 sidebar stories, got %d", got)
+	}
+}
+
+func TestRouterNavigationHistoryAndDeepLinks(t *testing.T) {
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Initial state: Overview at "/", no history in either direction.
+	if app.router.Path() != "/" || app.router.CanGoBack() || app.router.CanGoForward() {
+		t.Fatalf("initial route = %q (back=%v fwd=%v), want '/' with empty history", app.router.Path(), app.router.CanGoBack(), app.router.CanGoForward())
+	}
+	if app.router.Title() != "Overview" {
+		t.Fatalf("initial title = %q, want 'Overview'", app.router.Title())
+	}
+	if !hasAccess(tt, "Back") || !hasAccess(tt, "Forward") {
+		t.Fatal("expected EN utility cluster Back/Forward buttons")
+	}
+
+	// Navigate Overview -> Design System -> Button.
+	if err := tt.Click("Design System"); err != nil {
+		t.Fatalf("click Design System: %v", err)
+	}
+	tt.Frame()
+	if app.router.Path() != "/design-system" || app.router.Title() != "Design System" {
+		t.Fatalf("after Design System: path=%q title=%q", app.router.Path(), app.router.Title())
+	}
+	if err := tt.Click("Button"); err != nil {
+		t.Fatalf("click Button: %v", err)
+	}
+	tt.Frame()
+	if app.router.Path() != "/components/button" || app.router.Title() != "Button" {
+		t.Fatalf("after Button: path=%q title=%q", app.router.Path(), app.router.Title())
+	}
+
+	// Click Back / Forward utility buttons.
+	if err := tt.Click("Back"); err != nil {
+		t.Fatalf("click Back: %v", err)
+	}
+	tt.Frame()
+	if app.router.Path() != "/design-system" || !app.router.CanGoBack() || !app.router.CanGoForward() {
+		t.Fatalf("after Back click: path=%q back=%v fwd=%v", app.router.Path(), app.router.CanGoBack(), app.router.CanGoForward())
+	}
+	if err := tt.Click("Forward"); err != nil {
+		t.Fatalf("click Forward: %v", err)
+	}
+	tt.Frame()
+	if app.router.Path() != "/components/button" || app.router.CanGoForward() {
+		t.Fatalf("after Forward click: path=%q fwd=%v", app.router.Path(), app.router.CanGoForward())
+	}
+
+	// Platform shortcuts: Cmd+[/] on macOS, Alt+Left/Right elsewhere.
+	backMod, backKey := ui.Alt, ui.KeyLeft
+	fwdMod, fwdKey := ui.Alt, ui.KeyRight
+	if runtime.GOOS == "darwin" {
+		backMod, backKey = ui.Super, ui.KeyBracketLeft
+		fwdMod, fwdKey = ui.Super, ui.KeyBracketRight
+	}
+	tt.Key(backMod, backKey)
+	if app.router.Path() != "/design-system" {
+		t.Fatalf("back shortcut landed at %q, want '/design-system'", app.router.Path())
+	}
+	tt.Key(fwdMod, fwdKey)
+	if app.router.Path() != "/components/button" {
+		t.Fatalf("forward shortcut landed at %q, want '/components/button'", app.router.Path())
+	}
+
+	// Hardware / mouse side keys.
+	tt.Key(0, ui.KeyBack)
+	tt.Key(0, ui.KeyBack)
+	if app.router.Path() != "/" || app.router.CanGoBack() {
+		t.Fatalf("two KeyBack landed at %q (back=%v), want '/'", app.router.Path(), app.router.CanGoBack())
+	}
+	tt.Key(0, ui.KeyForward)
+	if app.router.Path() != "/design-system" {
+		t.Fatalf("KeyForward landed at %q, want '/design-system'", app.router.Path())
+	}
+
+	// Pushing a new route from the middle truncates forward history.
+	if err := tt.Click("Table"); err != nil {
+		t.Fatalf("click Table: %v", err)
+	}
+	tt.Frame()
+	if app.router.Path() != "/components/table" || app.router.CanGoForward() {
+		t.Fatalf("branching to Table: path=%q fwd=%v, want '/components/table' and no forward history", app.router.Path(), app.router.CanGoForward())
+	}
+
+	// Localized labels in ZH mode.
+	tt.SetLocale("zh-Hans")
+	if !hasAccess(tt, "后退") || !hasAccess(tt, "前进") {
+		t.Fatal("expected ZH utility cluster 后退/前进 buttons")
+	}
+	tt.SetLocale("en")
+
+	// Deep link and unknown route fallback.
+	app.router.Replace("/components/combobox")
+	tt.Frame()
+	if mode, active := app.routeState(); mode != viewStory || active < 0 || app.stories[active].ID != "combobox" || !tt.HasText("Combobox") {
+		t.Fatalf("deep link /components/combobox got mode=%v active=%d", mode, active)
+	}
+	app.router.Replace("/components/nonexistent")
+	tt.Frame()
+	if mode, _ := app.routeState(); mode != viewOverview || !tt.HasText("Sharp Print Brutalism × Restrained E-Ink for Go.") {
+		t.Fatalf("unknown route should fall back to Overview, got mode=%v", mode)
 	}
 }
