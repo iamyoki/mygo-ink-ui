@@ -9,6 +9,12 @@
 >
 > 为方便 AI Agent 与纯 HTML 阅读器访问，站点同时发布同源 Markdown 文档（[`README.md`](https://iamyoki.github.io/mygo-ink-ui/README.md)、[`README.zh-CN.md`](https://iamyoki.github.io/mygo-ink-ui/README.zh-CN.md)、[`DESIGN.md`](https://iamyoki.github.io/mygo-ink-ui/DESIGN.md)）和 [`llms.txt`](https://iamyoki.github.io/mygo-ink-ui/llms.txt)。
 
+[![mygo-ink Storybook 概览（LightPaper 亮色）](docs/screenshots/overview-zh-light.png)](https://iamyoki.github.io/mygo-ink-ui/)
+
+| DarkCarbon 暗色模式 | VFX Image — 半色调与 Bayer 抖动 |
+| :---: | :---: |
+| [![mygo-ink Storybook 概览（DarkCarbon 暗色）](docs/screenshots/overview-dark.png)](https://iamyoki.github.io/mygo-ink-ui/) | [![vfx.Image 半色调与 Bayer 抖动示例](docs/screenshots/vfx-image.png)](https://iamyoki.github.io/mygo-ink-ui/#/components/vfx-image) |
+
 ## 特性亮点
 
 - **纯 Go GPU 渲染** — 零 WebView、HTML 或 CSS 依赖。半调网点、有序 Bayer 抖动、Risograph 洗底、渐变、阴影与纸纹均由 `ink/vfx` 着色器与无缝缓存纹理绘制。

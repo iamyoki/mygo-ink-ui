@@ -9,6 +9,12 @@ A pure Go desktop UI component library for **[MyGo (`mygo.run`)](https://mygo.ru
 >
 > For AI agents and HTML-only readers, the published site also serves same-origin Markdown docs ([`README.md`](https://iamyoki.github.io/mygo-ink-ui/README.md), [`README.zh-CN.md`](https://iamyoki.github.io/mygo-ink-ui/README.zh-CN.md), [`DESIGN.md`](https://iamyoki.github.io/mygo-ink-ui/DESIGN.md)) and [`llms.txt`](https://iamyoki.github.io/mygo-ink-ui/llms.txt).
 
+[![mygo-ink Storybook Overview (LightPaper)](docs/screenshots/overview-light.png)](https://iamyoki.github.io/mygo-ink-ui/)
+
+| DarkCarbon Polarity | VFX Image — Halftone & Bayer Dither |
+| :---: | :---: |
+| [![mygo-ink Storybook Overview (DarkCarbon)](docs/screenshots/overview-dark.png)](https://iamyoki.github.io/mygo-ink-ui/) | [![vfx.Image Halftone and Bayer Dither showcase](docs/screenshots/vfx-image.png)](https://iamyoki.github.io/mygo-ink-ui/#/components/vfx-image) |
+
 ## Highlights
 
 - **Pure Go GPU rendering** — Zero WebView, HTML, or CSS dependencies. Halftones, ordered Bayer dithering, Risograph washes, gradients, shadows, and paper grain render through `ink/vfx` shaders and seamless cached textures.
