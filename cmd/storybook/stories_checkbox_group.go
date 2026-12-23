@@ -55,7 +55,8 @@ func checkboxGroupStories() []storyModule {
 			Category: "FORMS",
 			Name:     "CheckboxGroup",
 			Pkg:      "ink/forms",
-			Summary:  "0px 多选复选框组，绑定 *[]string，支持纵向/横向排布、组级禁用以及 Form Frame 的 Label / Description / Error 字段配套。",
+			Summary:   "0px multi-select checkbox group bound to *[]string with vertical/horizontal layout, group-level disable, and Form Frame Label/Description/Error chrome.",
+			SummaryZH: "0px 多选复选框组，绑定 *[]string，支持纵向/横向排布、组级禁用以及 Form Frame 的 Label / Description / Error 字段配套。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "checkbox-group-usage", code, func() {
@@ -68,26 +69,26 @@ func checkboxGroupStories() []storyModule {
 					state = forms.StateDefault
 					width = 0
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &label, forms.InputProps{Placeholder: "主题偏好"})
 					})
-					controlRow(c, t, "说明 Description", func() {
+					controlRow(c, t, "Description", func() {
 						forms.Input(c, &desc, forms.InputProps{Placeholder: "辅助说明文案"})
 					})
-					controlRow(c, t, "错误 Error", func() {
+					controlRow(c, t, "Error", func() {
 						forms.Input(c, &errText, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
-					controlSwitch(c, t, "横向排布 Horizontal", "cg-hor", &horizontal)
-					controlSwitch(c, t, "禁用状态 Disabled", "cg-dis", &disabled)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "Horizontal", "cg-hor", &horizontal)
+					controlSwitch(c, t, "Disabled", "cg-dis", &disabled)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "cg-state", []choiceItem{
-							{"默认", state == forms.StateDefault, func() { state = forms.StateDefault }},
-							{"警告", state == forms.StateWarning, func() { state = forms.StateWarning }},
-							{"错误", state == forms.StateError, func() { state = forms.StateError }},
+							{"Default", state == forms.StateDefault, func() { state = forms.StateDefault }},
+							{"Warning", state == forms.StateWarning, func() { state = forms.StateWarning }},
+							{"Error", state == forms.StateError, func() { state = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if width > 0 {
 							vt = snippetFloat(width) + "px"
 						}
@@ -152,7 +153,7 @@ forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
 					}},
 				})
 
-				host.exampleCard(c, t, "checkbox-group-error", "CHECKBOXGROUP · 字段错误态", `forms.CheckboxGroup(c, &topics, options, forms.CheckboxGroupProps{
+				host.exampleCard(c, t, "checkbox-group-error", tr(c, "CHECKBOXGROUP · Error state", "CHECKBOXGROUP · 字段错误态"), `forms.CheckboxGroup(c, &topics, options, forms.CheckboxGroupProps{
 	Label:       "订阅主题",
 	Description: "至少选择一项，可多选",
 	Error:       "请至少选择一项主题",
@@ -169,7 +170,7 @@ forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
 					})
 				})
 
-				host.exampleCard(c, t, "checkbox-group-horizontal", "CHECKBOXGROUP · 横向排布", `forms.CheckboxGroup(c, &formats, formats, forms.CheckboxGroupProps{
+				host.exampleCard(c, t, "checkbox-group-horizontal", tr(c, "CHECKBOXGROUP · Horizontal layout", "CHECKBOXGROUP · 横向排布"), `forms.CheckboxGroup(c, &formats, formats, forms.CheckboxGroupProps{
 	Label:      "导出格式",
 	Horizontal: true,
 })`, func() {

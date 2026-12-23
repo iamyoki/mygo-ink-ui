@@ -174,7 +174,8 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 		Category: "DATA",
 		Name:     "Table",
 		Pkg:      "ink/data",
-		Summary:  "数据表格（基于 ui.Table / ListState）：列标题/宽度/对齐/排序、单选与多选、行激活回调、数字列 tabular-nums，0 行时显示 EmptyState。",
+		Summary:   "Data table backed by ui.Table and ListState with sortable columns, keyed single/multi selection, row activation, tabular-nums, and EmptyState.",
+		SummaryZH: "数据表格（基于 ui.Table / ListState）：列标题/宽度/对齐/排序、单选与多选、行激活回调、数字列 tabular-nums，0 行时显示 EmptyState。",
 		Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 			pal := t.Palette
 			preview := func() {
@@ -230,9 +231,9 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 				tableHeight = 220
 				tableActivated = ""
 			}, func() {
-				controlSwitch(c, t, "多选 Multi", "tb-multi", &tableMulti)
-				controlSwitch(c, t, "空数据 Empty", "tb-empty", &tableEmpty)
-				controlRow(c, t, "高度 Height", func() {
+				controlSwitch(c, t, "Multi", "tb-multi", &tableMulti)
+				controlSwitch(c, t, "Empty", "tb-empty", &tableEmpty)
+				controlRow(c, t, "Height", func() {
 					forms.Slider(c, "tb-height", &tableHeight, forms.SliderProps{Min: 200, Max: 320, ValueText: snippetFloat(tableHeight) + "px"})
 				})
 			}, preview)
@@ -280,7 +281,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 				}},
 			})
 
-			host.exampleCard(c, t, "table-multisort", "TABLE · 可排序 + 多选", `sort := data.TableSort{Column: "Size", Descending: true}
+			host.exampleCard(c, t, "table-multisort", tr(c, "TABLE · Sortable + multi-select", "TABLE · 可排序 + 多选"), `sort := data.TableSort{Column: "Size", Descending: true}
 keys := []string{"design.md"}
 data.Table(c, "files", cols, len(rows), cell, data.TableProps{
 	Label:        "Design files",

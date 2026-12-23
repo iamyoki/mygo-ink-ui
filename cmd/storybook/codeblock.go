@@ -33,7 +33,8 @@ type codeBlockCache struct {
 func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) {
 	pal := t.Palette
 
-	copied := cb.copiedKey == key && time.Since(cb.copiedAt) < 1600*time.Millisecond
+	now := c.Now()
+	copied := cb.copiedKey == key && now.Sub(cb.copiedAt) < 1600*time.Millisecond
 	if copied {
 		c.After(250 * time.Millisecond)
 	}
@@ -86,10 +87,10 @@ func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) 
 				editor.View(c, entry.st).FillWidth()
 			})
 
-			lbl := "复制代码"
+			lbl := tr(c, "Copy code", "复制代码")
 			ic := lucide.Copy()
 			if copied {
-				lbl = "已复制"
+				lbl = tr(c, "Copied", "已复制")
 				ic = lucide.Check()
 			}
 			if actions.IconButton(c.Key("cp-"+key), ic, lbl, actions.ButtonProps{
@@ -98,9 +99,14 @@ func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) 
 				Compact: true,
 				Tokens:  &t,
 			}).Clicked() {
-				c.WriteClipboard(code)
-				cb.copiedKey = key
-				cb.copiedAt = time.Now()
+				c.WriteClipboardThen(code, func(err error) {
+					if err == nil {
+						cb.copiedKey = key
+						cb.copiedAt = now
+					} else {
+						cb.copiedKey = ""
+					}
+				})
 			}
 		})
 }
@@ -161,10 +167,10 @@ func (cb *codeBlockCache) panel(c *ui.Context, t theme.Tokens, key, code string,
 				})
 		}
 
-		lbl := "查看代码"
+		lbl := tr(c, "View code", "查看代码")
 		ic := lucide.ChevronDown()
 		if open {
-			lbl = "收起代码"
+			lbl = tr(c, "Hide code", "收起代码")
 			ic = lucide.ChevronUp()
 		}
 		ui.Row(c).

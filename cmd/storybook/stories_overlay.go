@@ -116,7 +116,8 @@ func overlayStories() []storyModule {
 			Category: "OVERLAY",
 			Name:     "Modal",
 			Pkg:      "ink/overlay",
-			Summary:  "居中模态对话框，使用浮层最高档 ElevationLG（y+10, spr 24），支持 Esc 与遮罩点击关闭。",
+			Summary:   "Centered modal dialog using the highest overlay tier ElevationLG (y+10, spread 24) with Escape and backdrop dismissal.",
+			SummaryZH: "居中模态对话框，使用浮层最高档 ElevationLG（y+10, spr 24），支持 Esc 与遮罩点击关闭。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -127,17 +128,17 @@ func overlayStories() []storyModule {
 					modalShowClose = true
 					modalClearCache = true
 				}, func() {
-					controlRow(c, t, "标题 Title", func() {
-						forms.Input(c, &modalTitle, forms.InputProps{Placeholder: "确认归档当前校样"})
+					controlRow(c, t, "Title", func() {
+						forms.Input(c, &modalTitle, forms.InputProps{Placeholder: "Dialog title"})
 					})
-					controlRow(c, t, "索引 IndexLabel", func() {
+					controlRow(c, t, "IndexLabel", func() {
 						forms.Input(c, &modalIndex, forms.InputProps{Placeholder: "DIALOG · ELEVATION LG"})
 					})
-					controlRow(c, t, "宽度 Width", func() {
+					controlRow(c, t, "Width", func() {
 						forms.Slider(c, "md-w", &modalWidth, forms.SliderProps{Min: 320, Max: 720, ValueText: snippetFloat(modalWidth) + "px"})
 					})
-					controlSwitch(c, t, "显示关闭 ShowClose", "md-sc", &modalShowClose)
-					controlRow(c, t, "浮层内容勾选", func() {
+					controlSwitch(c, t, "ShowClose", "md-sc", &modalShowClose)
+					controlRow(c, t, "Body Checkbox", func() {
 						forms.Checkbox(c.Key("m-chk"), "同时清空本地临时缓存", &modalClearCache)
 					})
 				}, func() {
@@ -171,7 +172,7 @@ func overlayStories() []storyModule {
 					}},
 				})
 
-				host.exampleCard(c, t, "modal-confirm", "MODAL · 确认归档", `overlay.Modal(c, &open, func() {
+				host.exampleCard(c, t, "modal-confirm", tr(c, "MODAL · Archive confirmation", "MODAL · 确认归档"), `overlay.Modal(c, &open, func() {
 	ui.Text(c, "使用 ElevationLG 垂直 IGN 渐隐阴影").TextColor(pal.TextMuted)
 	forms.Checkbox(c, "同时清空本地临时缓存", &clearCache)
 }, overlay.ModalProps{
@@ -217,7 +218,8 @@ func overlayStories() []storyModule {
 			Category: "OVERLAY",
 			Name:     "Drawer",
 			Pkg:      "ink/overlay",
-			Summary:  "贴边抽屉浮层（支持左右），使用 ElevationLG 垂直 IGN 渐隐阴影。",
+			Summary:   "Edge-docked drawer sheet (left or right) using ElevationLG vertical IGN fading shadow.",
+			SummaryZH: "贴边抽屉浮层（支持左右），使用 ElevationLG 垂直 IGN 渐隐阴影。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -228,22 +230,22 @@ func overlayStories() []storyModule {
 					drawerWidth = 380
 					drawerProgress = 0.66
 				}, func() {
-					controlRow(c, t, "标题 Title", func() {
-						forms.Input(c, &drawerTitle, forms.InputProps{Placeholder: "组件检查抽屉"})
+					controlRow(c, t, "Title", func() {
+						forms.Input(c, &drawerTitle, forms.InputProps{Placeholder: "Drawer title"})
 					})
-					controlRow(c, t, "索引 IndexLabel", func() {
+					controlRow(c, t, "IndexLabel", func() {
 						forms.Input(c, &drawerIndex, forms.InputProps{Placeholder: "DRAWER · ELEVATION LG"})
 					})
-					controlRow(c, t, "宽度 Width", func() {
+					controlRow(c, t, "Width", func() {
 						forms.Slider(c, "drw-w", &drawerWidth, forms.SliderProps{Min: 280, Max: 560, ValueText: snippetFloat(drawerWidth) + "px"})
 					})
-					controlRow(c, t, "贴边方向 Side", func() {
+					controlRow(c, t, "Side", func() {
 						choiceButtons(c, "drw-side", []choiceItem{
 							{"Right", !drawerLeft, func() { drawerLeft = false }},
 							{"Left", drawerLeft, func() { drawerLeft = true }},
 						})
 					})
-					controlRow(c, t, "示例进度", func() {
+					controlRow(c, t, "Progress", func() {
 						forms.Slider(c, "drw-prog", &drawerProgress, forms.SliderProps{Min: 0, Max: 1, ValueText: snippetFloat(drawerProgress)})
 					})
 				}, func() {
@@ -279,7 +281,7 @@ func overlayStories() []storyModule {
 					}},
 				})
 
-				host.exampleCard(c, t, "drawer-inspect", "DRAWER · 组件检查", `overlay.Drawer(c, &open, func() {
+				host.exampleCard(c, t, "drawer-inspect", tr(c, "DRAWER · Component inspector", "DRAWER · 组件检查"), `overlay.Drawer(c, &open, func() {
 	ui.Text(c, "抽屉从窗口边缘贴靠滑出").TextColor(pal.TextMuted)
 	data.Divider(c, data.DividerProps{Style: data.DividerPerforated})
 	data.Progress(c, 0.66, data.ProgressProps{Label: "示例进度", ShowPercent: true, ShowTicks: true, Scan: true})
@@ -326,13 +328,14 @@ func overlayStories() []storyModule {
 			Category: "OVERLAY",
 			Name:     "Tooltip",
 			Pkg:      "ink/overlay",
-			Summary:  "高对比反相提示签（ElevationSM 浮层阴影）。",
+			Summary:   "High-contrast inverted tooltip card using ElevationSM overlay shadow.",
+			SummaryZH: "高对比反相提示签（ElevationSM 浮层阴影）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "tip-main", tipCode, func() {
 					tipText = "⌘K · Command Palette"
 				}, func() {
-					controlRow(c, t, "提示文案 Text", func() {
+					controlRow(c, t, "Text", func() {
 						forms.Input(c, &tipText, forms.InputProps{Placeholder: "⌘K · Command Palette"})
 					})
 				}, func() {
@@ -346,7 +349,7 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 					{"Status", func() { overlay.TooltipCard(c, "复制成功") }},
 				})
 
-				host.exampleCard(c, t, "tooltip-shortcut", "TOOLTIP · 快捷键提示", `overlay.TooltipCard(c, "⌘K · Command Palette")`, func() {
+				host.exampleCard(c, t, "tooltip-shortcut", tr(c, "TOOLTIP · Shortcut hint", "TOOLTIP · 快捷键提示"), `overlay.TooltipCard(c, "⌘K · Command Palette")`, func() {
 					overlay.TooltipCard(c, "⌘K · Command Palette")
 				})
 			},
@@ -356,14 +359,15 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 			Category: "OVERLAY",
 			Name:     "Popover",
 			Pkg:      "ink/overlay",
-			Summary:  "锚点悬浮面板（基于原生 ui.PopoverBase），使用 ElevationSM 阴影与 Esc 关闭。",
+			Summary:   "Anchored floating panel built on ui.PopoverBase with ElevationSM shadow and Escape dismissal.",
+			SummaryZH: "锚点悬浮面板（基于原生 ui.PopoverBase），使用 ElevationSM 阴影与 Esc 关闭。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "pop-main", popCode, func() {
 					popWidth = 260
 				}, func() {
-					controlRow(c, t, "面板宽度 Width", func() {
+					controlRow(c, t, "Width", func() {
 						forms.Slider(c, "pop-w", &popWidth, forms.SliderProps{Min: 180, Max: 420, ValueText: snippetFloat(popWidth) + "px"})
 					})
 				}, func() {
@@ -401,7 +405,7 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 					}},
 				})
 
-				host.exampleCard(c, t, "popover-anchor", "POPOVER · 锚点面板", `overlay.Popover(c, anchor, &open, func() {
+				host.exampleCard(c, t, "popover-anchor", tr(c, "POPOVER · Anchored panel", "POPOVER · 锚点面板"), `overlay.Popover(c, anchor, &open, func() {
 	ui.Text(c, "悬浮面板").TextColor(pal.Text)
 	ui.Text(c, "自动锚点定位与 Esc 关闭").TextColor(pal.TextMuted)
 }, overlay.PopoverProps{Width: 260})`, func() {
@@ -420,7 +424,8 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 			Category: "OVERLAY",
 			Name:     "Menu",
 			Pkg:      "ink/overlay",
-			Summary:  "动作下拉菜单（基于原生 ui.MenuBase），支持 Lucide 图标、等宽快捷键与危险项。",
+			Summary:   "Action dropdown menu built on ui.MenuBase with Lucide icons, monospace shortcuts, and danger items.",
+			SummaryZH: "动作下拉菜单（基于原生 ui.MenuBase），支持 Lucide 图标、等宽快捷键与危险项。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -428,10 +433,10 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 					menuTrigger = "更多操作"
 					menuMinWidth = 200
 				}, func() {
-					controlRow(c, t, "触发文案", func() {
-						forms.Input(c, &menuTrigger, forms.InputProps{Placeholder: "更多操作"})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &menuTrigger, forms.InputProps{Placeholder: "Actions"})
 					})
-					controlRow(c, t, "最小宽度 MinWidth", func() {
+					controlRow(c, t, "MinWidth", func() {
 						forms.Slider(c, "menu-mw", &menuMinWidth, forms.SliderProps{Min: 140, Max: 320, ValueText: snippetFloat(menuMinWidth) + "px"})
 					})
 				}, func() {
@@ -456,7 +461,7 @@ overlay.TooltipCard(c, "复制成功")`, 2, []matrixCell{
 					}},
 				})
 
-				host.exampleCard(c, t, "menu-actions", "MENU · 动作下拉菜单", `overlay.Menu(c, &open, "更多操作", []overlay.MenuItem{
+				host.exampleCard(c, t, "menu-actions", tr(c, "MENU · Action dropdown", "MENU · 动作下拉菜单"), `overlay.Menu(c, &open, "更多操作", []overlay.MenuItem{
 	{Label: "复制", Icon: lucide.Copy(), Shortcut: "⌘C"},
 	{Label: "设置", Icon: lucide.Settings(), Shortcut: "⌘,"},
 	{Separator: true},

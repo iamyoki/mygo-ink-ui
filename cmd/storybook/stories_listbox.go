@@ -93,7 +93,8 @@ func listboxStory() storyModule {
 		Category: "DATA",
 		Name:     "ListBox",
 		Pkg:      "ink/data",
-		Summary:  "可选择列表：单选/多选、方向键与 Home/End/Enter/Space 导航、图标描述与禁用项、超出高度滚动；选中行抬升 Surface 纸面并配 5px 钴蓝方点。",
+		Summary:   "Selectable list with single/multi selection, Arrow/Home/End/Enter/Space navigation, icons, descriptions, disabled items, scrolling, and raised selected plate with a 5px cobalt square dot.",
+		SummaryZH: "可选择列表：单选/多选、方向键与 Home/End/Enter/Space 导航、图标描述与禁用项、超出高度滚动；选中行抬升 Surface 纸面并配 5px 钴蓝方点。",
 		Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 			pal := t.Palette
 
@@ -150,9 +151,9 @@ func listboxStory() storyModule {
 				lbHeight = 232
 				lbDesc = true
 			}, func() {
-				controlSwitch(c, t, "多选 Multiple", "lb-multi", &lbMultiple)
-				controlSwitch(c, t, "显示描述 Description", "lb-desc", &lbDesc)
-				controlRow(c, t, "最大高度 Height", func() {
+				controlSwitch(c, t, "Multiple", "lb-multi", &lbMultiple)
+				controlSwitch(c, t, "Description", "lb-desc", &lbDesc)
+				controlRow(c, t, "Height", func() {
 					forms.Slider(c, "lb-height", &lbHeight, forms.SliderProps{
 						Min:       120,
 						Max:       360,
@@ -218,7 +219,7 @@ data.ListBox(c, "views", nil, data.ListBoxProps{Label: "Views", EmptyText: "暂�
 				}},
 			})
 
-			host.exampleCard(c, t, "listbox-desc", "LISTBOX · 图标与描述", `options := []data.ListBoxOption{
+			host.exampleCard(c, t, "listbox-desc", tr(c, "LISTBOX · Icons & descriptions", "LISTBOX · 图标与描述"), `options := []data.ListBoxOption{
 	{Value: "inbox", Label: "收件箱 Inbox", Description: "最近接收的文稿", Icon: lucide.Inbox()},
 	{Value: "drafts", Label: "草稿箱 Drafts", Description: "尚未发布的草稿", Icon: lucide.FileText()},
 	{Value: "archive", Label: "归档 Archive", Description: "已归档文稿（只读）", Icon: lucide.Folder(), Disabled: true},
@@ -237,7 +238,7 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 				}).Width(420)
 			})
 
-			host.exampleCard(c, t, "listbox-scroll", "LISTBOX · 超出高度滚动", `data.ListBox(c, "views", options, data.ListBoxProps{
+			host.exampleCard(c, t, "listbox-scroll", tr(c, "LISTBOX · Scrollable height", "LISTBOX · 超出高度滚动"), `data.ListBox(c, "views", options, data.ListBoxProps{
 	Label:  "Views",
 	Height: 172,
 	Value:  &value,
@@ -249,7 +250,7 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 				}).Width(420)
 			})
 
-			host.exampleCard(c, t, "listbox-empty", "LISTBOX · 空态组合", `data.ListBox(c, "views", nil, data.ListBoxProps{
+			host.exampleCard(c, t, "listbox-empty", tr(c, "LISTBOX · EmptyState composition", "LISTBOX · 空态组合"), `data.ListBox(c, "views", nil, data.ListBoxProps{
 	Label: "Views",
 	Empty: func() {
 		data.EmptyState(c, data.EmptyStateProps{
