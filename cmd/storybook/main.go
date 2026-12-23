@@ -39,27 +39,32 @@ func (s storyModule) summary(c *ui.Context) string {
 	return tr(c, s.Summary, s.SummaryZH)
 }
 
+type viewMode int
+
+const (
+	viewOverview viewMode = iota
+	viewDesignSystem
+	viewStory
+)
+
 type storybookApp struct {
-	active           int
-	showOverview     bool
-	showDesignSystem bool
-	dark             bool
-	grainOn          bool
-	openCode         map[string]bool
-	code             codeBlockCache
-	search           sidebarSearch
-	stories          []storyModule
-	setLocale        func(tag string)
+	active    int
+	mode      viewMode
+	dark      bool
+	grainOn   bool
+	openCode  map[string]bool
+	code      codeBlockCache
+	search    sidebarSearch
+	stories   []storyModule
+	setLocale func(tag string)
 }
 
 func (a *storybookApp) openOverview() {
-	a.showOverview = true
-	a.showDesignSystem = false
+	a.mode = viewOverview
 }
 
 func (a *storybookApp) openDesignSystem() {
-	a.showOverview = false
-	a.showDesignSystem = true
+	a.mode = viewDesignSystem
 }
 
 func (a *storybookApp) openStoryByIndex(i int) {
@@ -67,8 +72,7 @@ func (a *storybookApp) openStoryByIndex(i int) {
 		return
 	}
 	a.active = i
-	a.showOverview = false
-	a.showDesignSystem = false
+	a.mode = viewStory
 }
 
 func (a *storybookApp) openStoryByID(id string) {
@@ -90,9 +94,10 @@ func (a *storybookApp) applyLocale(tag string) {
 
 func newStorybookApp() *storybookApp {
 	app := &storybookApp{
-		showOverview: true,
-		grainOn:      true,
-		openCode:     map[string]bool{},
+		mode:     viewOverview,
+		grainOn:  true,
+		openCode: map[string]bool{},
+		search:   newSidebarSearch(),
 	}
 	app.stories = append(app.stories, actionsStories()...)
 	app.stories = append(app.stories, formsStories()...)
@@ -135,11 +140,11 @@ func (a *storybookApp) view(c *ui.Context) {
 						Padding(t.Space(8), t.Space(7), t.Space(10), t.Space(7)).
 						Gap(t.Space(6)).
 						Children(func() {
-							if a.showOverview {
+							switch a.mode {
+							case viewOverview:
 								a.overviewView(c, t)
 								return
-							}
-							if a.showDesignSystem {
+							case viewDesignSystem:
 								a.designSystemView(c, t)
 								return
 							}
@@ -155,7 +160,7 @@ func (a *storybookApp) view(c *ui.Context) {
 
 		a.utilityCluster(c, t)
 
-		if !a.showOverview && !a.showDesignSystem {
+		if a.mode == viewStory {
 			for _, st := range a.stories {
 				if st.RenderOverlay != nil {
 					st.RenderOverlay(c, a, t)
@@ -218,6 +223,41 @@ func (a *storybookApp) utilityCluster(c *ui.Context, t theme.Tokens) {
 	})
 }
 
+func sidebarNavRow(c *ui.Context, t theme.Tokens, key, label string, active bool, onClick func()) {
+	pal := t.Palette
+	row := ui.ButtonBase(c.Key(key)).
+		Role(ui.RoleButton).
+		Label(label).
+		FillWidth().
+		Justify(ui.Start).
+		AlignItems(ui.Center).
+		Padding(t.Space(2), t.Space(3)).
+		Cursor(ui.CursorPointer)
+	hovered := row.Hovered() && !active
+	if row.Clicked() && onClick != nil {
+		onClick()
+	}
+	row.Draw(func(p *ui.Painter, r ui.Rect) {
+		if hovered {
+			p.Fill(r, pal.SurfaceHover, 0)
+		}
+	})
+	row.Children(func() {
+		fg := pal.Text
+		fw := 500
+		if active {
+			fg = pal.Accent
+			fw = 600
+		}
+		ui.Text(c, label).
+			Font(t.Typography.Sans).
+			FontSize(t.Typography.BodySize).
+			FontWeight(fw).
+			SingleLine().
+			TextColor(fg)
+	})
+}
+
 func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 	pal := t.Palette
 
@@ -238,8 +278,8 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 				Justify(ui.Start).
 				AlignItems(ui.Center).
 				Cursor(ui.CursorPointer).
-				BorderWidth(0, 0, t.Metrics.BorderThin, 0).
-				BorderColor(pal.BorderSubtle)
+				BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
+				BorderColor(pal.Border)
 			brandHovered := brand.Hovered()
 			if brand.Clicked() {
 				a.openOverview()
@@ -267,74 +307,11 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 				FillWidth().
 				Padding(t.Space(2), t.Space(3)).
 				Gap(t.Space(0.5)).
-				BorderWidth(0, 0, t.Metrics.BorderThin, 0).
-				BorderColor(pal.BorderSubtle).
+				BorderWidth(0, 0, t.Metrics.BorderDefault, 0).
+				BorderColor(pal.Border).
 				Children(func() {
-					ovLabel := tr(c, "Overview", "概览")
-					ovRow := ui.ButtonBase(c.Key("nav-overview")).
-						Role(ui.RoleButton).
-						Label(ovLabel).
-						FillWidth().
-						Justify(ui.Start).
-						AlignItems(ui.Center).
-						Padding(7, 10).
-						Cursor(ui.CursorPointer)
-					ovHovered := ovRow.Hovered() && !a.showOverview
-					if ovRow.Clicked() {
-						a.openOverview()
-					}
-					ovRow.Draw(func(p *ui.Painter, r ui.Rect) {
-						if ovHovered {
-							p.Fill(r, pal.SurfaceHover, 0)
-						}
-					})
-					ovRow.Children(func() {
-						fg := pal.Text
-						fw := 500
-						if a.showOverview {
-							fg = pal.Accent
-							fw = 600
-						}
-						ui.Text(c, ovLabel).
-							Font(t.Typography.Sans).
-							FontSize(t.Typography.BodySize).
-							FontWeight(fw).
-							SingleLine().
-							TextColor(fg)
-					})
-
-					dsLabel := tr(c, "Design System", "设计系统")
-					dsRow := ui.ButtonBase(c.Key("nav-design-system")).
-						Role(ui.RoleButton).
-						Label(dsLabel).
-						FillWidth().
-						Justify(ui.Start).
-						AlignItems(ui.Center).
-						Padding(7, 10).
-						Cursor(ui.CursorPointer)
-					dsHovered := dsRow.Hovered() && !a.showDesignSystem
-					if dsRow.Clicked() {
-						a.openDesignSystem()
-					}
-					dsRow.Draw(func(p *ui.Painter, r ui.Rect) {
-						if dsHovered {
-							p.Fill(r, pal.SurfaceHover, 0)
-						}
-					})
-					dsRow.Children(func() {
-						fg := pal.Text
-						fw := 500
-						if a.showDesignSystem {
-							fg = pal.Accent
-							fw = 600
-						}
-						ui.Text(c, dsLabel).
-							Font(t.Typography.Sans).
-							FontSize(t.Typography.BodySize).
-							FontWeight(fw).
-							SingleLine().
-							TextColor(fg)
-					})
+					sidebarNavRow(c, t, "nav-overview", tr(c, "Overview", "概览"), a.mode == viewOverview, a.openOverview)
+					sidebarNavRow(c, t, "nav-design-system", tr(c, "Design System", "设计系统"), a.mode == viewDesignSystem, a.openDesignSystem)
 				})
 
 			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
@@ -356,11 +333,11 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 								FontSize(t.Typography.CaptionSize).
 								FontWeight(600).
 								LetterSpacing(0.9).
-								Padding(4, 10).
+								Padding(t.Space(1), t.Space(3)).
 								TextColor(pal.TextMuted)
 							lastCat = st.Category
 						}
-						selected := !a.showOverview && !a.showDesignSystem && i == a.active
+						selected := a.mode == viewStory && i == a.active
 						highlighted := a.search.isHighlighted(c, pos)
 						row := ui.ButtonBase(c.Key("story-"+st.ID)).
 							Role(ui.RoleButton).
@@ -368,7 +345,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 							FillWidth().
 							Justify(ui.Start).
 							AlignItems(ui.Center).
-							Padding(7, 10).
+							Padding(t.Space(2), t.Space(3)).
 							Cursor(ui.CursorPointer)
 						hovered := row.Hovered() && !selected
 						if row.Clicked() {

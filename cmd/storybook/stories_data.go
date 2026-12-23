@@ -109,7 +109,7 @@ func dataStories() []storyModule {
 	progPhase := float32(0.35)
 
 	bannerTitle := "MYGO-INK"
-	bannerSubtitle := "DECORATIVE PRINT PLATE · 点击右侧操作"
+	bannerSubtitle := "DECORATIVE PRINT PLATE · CLICK RIGHT ACTION"
 	bannerAction := "ENTER →"
 	bannerHeight := float32(84)
 	bannerAngle := float32(10)
@@ -291,8 +291,8 @@ func dataStories() []storyModule {
 						}
 					}
 					data.Card(c, func() {
-						ui.Text(c, "扁平纸张堆叠容器内容。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(textColorForCard(cardVariant, pal))
-						ui.Text(c, "固定 38px 页眉半调带 · 原生 Border()").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(mutedForCard(cardVariant, pal))
+						ui.Text(c, "Flat paper-stack container content.").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(textColorForCard(cardVariant, pal))
+						ui.Text(c, "Fixed 38px halftone header band · native Border()").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(mutedForCard(cardVariant, pal))
 					}, props).Width(420)
 				})
 
@@ -311,10 +311,10 @@ func dataStories() []storyModule {
 data.Card(c, body, data.CardProps{Variant: data.CardSunken, IndexLabel: "SUNKEN"})
 data.Card(c, body, data.CardProps{Variant: data.CardAccent, IndexLabel: "ACCENT"})
 data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, []matrixCell{
-					matrixCard("Flat", data.CardProps{IndexLabel: "FLAT"}, "扁平主卡（v2.0 零投影）"),
-					matrixCard("Sunken", data.CardProps{Variant: data.CardSunken, IndexLabel: "SUNKEN"}, "凹槽背景容器"),
-					matrixCard("Accent", data.CardProps{Variant: data.CardAccent, IndexLabel: "ACCENT"}, "钴蓝强调卡"),
-					matrixCard("Selected", data.CardProps{IndexLabel: "SELECTED", Selected: true}, "选中态 2px 钴蓝描边"),
+					matrixCard("Flat", data.CardProps{IndexLabel: "FLAT"}, tr(c, "Flat primary card (v2.0 zero shadow)", "扁平主卡（v2.0 零投影）")),
+					matrixCard("Sunken", data.CardProps{Variant: data.CardSunken, IndexLabel: "SUNKEN"}, tr(c, "Sunken tray container", "凹槽背景容器")),
+					matrixCard("Accent", data.CardProps{Variant: data.CardAccent, IndexLabel: "ACCENT"}, tr(c, "Cobalt accent card", "钴蓝强调卡")),
+					matrixCard("Selected", data.CardProps{IndexLabel: "SELECTED", Selected: true}, tr(c, "Selected 2px cobalt outline", "选中态 2px 钴蓝描边")),
 				})
 
 				host.exampleCard(c, t, "card-header", tr(c, "CARD · Header label & action", "CARD · 带页眉标签与动作"), `data.Card(c, body, data.CardProps{
@@ -325,7 +325,7 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 	},
 })`, func() {
 					data.Card(c, func() {
-						ui.Text(c, "选中态使用 2px 钴蓝实线描边。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.Text)
+						ui.Text(c, tr(c, "Selected cards use a solid 2px cobalt outline.", "选中态使用 2px 钴蓝实线描边。")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.Text)
 					}, data.CardProps{
 						IndexLabel: "DOC-01",
 						HeaderNote: "v2.0",
@@ -343,7 +343,7 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 })`, func() {
 					pad, gap := float32(12), float32(8)
 					data.Card(c, func() {
-						ui.Text(c, "用于分组次级内容的凹槽容器。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.Text)
+						ui.Text(c, tr(c, "Sunken container for secondary grouped content.", "用于分组次级内容的凹槽容器。")).Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.Text)
 						ui.Text(c, "BorderThin · SurfaceSunken").Font(t.Typography.Mono).FontSize(t.Typography.CaptionSize).TextColor(pal.TextMuted)
 					}, data.CardProps{Variant: data.CardSunken, IndexLabel: "GROUP", Padding: &pad, Gap: &gap}).Width(420)
 				})
@@ -519,7 +519,7 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "banner-usage", bannerCode, func() {
 					bannerTitle = "MYGO-INK"
-					bannerSubtitle = "DECORATIVE PRINT PLATE · 点击右侧操作"
+					bannerSubtitle = "DECORATIVE PRINT PLATE · CLICK RIGHT ACTION"
 					bannerAction = "ENTER →"
 					bannerHeight = 84
 					bannerAngle = 10
@@ -639,11 +639,11 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 				pal := t.Palette
 				accItems := func(openA, openB *bool) []data.AccordionItem {
 					return []data.AccordionItem{
-						{Title: "视觉原则 · Flat Paper Stack", Open: openA, Body: func() {
-							ui.Text(c, "普通卡片/按钮/输入框零投影；仅浮层使用垂直向下 IGN 渐隐阴影。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
+						{Title: "Visual Principles · Flat Paper Stack", Open: openA, Body: func() {
+							ui.Text(c, "Standard cards, buttons, and inputs carry zero shadow; only overlays cast downward IGN bloom shadows.").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
 						}},
-						{Title: "组件 API · Props 结构体", Open: openB, Body: func() {
-							ui.Text(c, "全库统一可选尾参 props ...XxxProps，直接返回原生 ui.Element。").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
+						{Title: "Component API · Props Struct", Open: openB, Body: func() {
+							ui.Text(c, "Every component accepts optional trailing props ...XxxProps and returns native ui.Element.").Font(t.Typography.Sans).FontSize(t.Typography.BodySize).TextColor(pal.TextMuted)
 						}},
 					}
 				}
@@ -653,7 +653,7 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 					if accBorderless {
 						fields = append(fields, "Borderless: true")
 					}
-					line := "openA, openB := true, false\nitems := []data.AccordionItem{\n\t{Title: \"视觉原则\", Open: &openA, Body: bodyA},\n\t{Title: \"组件 API\", Open: &openB, Body: bodyB},\n}\n"
+					line := "openA, openB := true, false\nitems := []data.AccordionItem{\n\t{Title: \"Visual Principles\", Open: &openA, Body: bodyA},\n\t{Title: \"Component API\", Open: &openB, Body: bodyB},\n}\n"
 					return line + snippetCall("data.Accordion(c, items", "data.AccordionProps", fields...)
 				}, func() {
 					accOpenA = true
@@ -780,24 +780,24 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image:
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: portrait, Shape: data.AvatarCircle, Size: 40})
 // Falls back to initials on first frame or load failure
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "unavailable", Size: 40})`, 4, []matrixCell{
-					{"Initials · 字母", func() {
+					{tr(c, "Initials · Square", "Initials · 字母"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
 					}},
-					{"Initials · 圆形", func() {
+					{tr(c, "Initials · Circle", "Initials · 圆形"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Shape: data.AvatarCircle, Size: 40})
 					}},
-					{"Lorelei · 矩形", func() { seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 40) }},
-					{"Bottts · 圆形", func() { seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 40) }},
-					{"Disabled · 禁用", func() {
+					{tr(c, "Lorelei · Square", "Lorelei · 矩形"), func() { seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 40) }},
+					{tr(c, "Bottts · Circle", "Bottts · 圆形"), func() { seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 40) }},
+					{tr(c, "Disabled", "禁用"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Disabled: true, Size: 40})
 					}},
-					{"Image · 矩形", func() {
+					{tr(c, "Image · Square", "Image · 矩形"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: getSamplePortraitBitmap(), Size: 40})
 					}},
-					{"Image · 圆形", func() {
+					{tr(c, "Image · Circle", "Image · 圆形"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: getSamplePortraitBitmap(), Shape: data.AvatarCircle, Size: 40})
 					}},
-					{"Fallback · 首帧 / 失败", func() {
+					{tr(c, "Fallback · First frame / error", "Fallback · 首帧 / 失败"), func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "unavailable", DiceBearBaseURL: "http://127.0.0.1:1", Size: 40})
 					}},
 				})

@@ -146,9 +146,14 @@ func TestAllStoriesRender(t *testing.T) {
 
 		if enSnippet == "" {
 			t.Errorf("story %q: expected non-empty usage Go snippet", st.ID)
+		} else if containsCJK(enSnippet) {
+			t.Errorf("story %q: usage Go snippet must not contain CJK runes:\n%s", st.ID, enSnippet)
 		}
 		if enSnippet != zhSnippet {
 			t.Errorf("story %q: usage Go snippet changed between EN and ZH locales", st.ID)
+		}
+		if containsCJK(zhSnippet) {
+			t.Errorf("story %q: ZH-mode usage Go snippet must not contain CJK runes:\n%s", st.ID, zhSnippet)
 		}
 	}
 }
@@ -189,7 +194,7 @@ func TestStorybookRenders(t *testing.T) {
 		app.dark = false
 		app.openStoryByID("select")
 		tt.Frame()
-		if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
+		if err := tt.Click("Cobalt Blue"); err != nil {
 			t.Fatalf("open select in snapshot test: %v", err)
 		}
 		tt.Frame()
@@ -225,7 +230,7 @@ func TestStorybookRenders(t *testing.T) {
 		app.dark = false
 		app.openStoryByID("menu")
 		tt.Frame()
-		if err := tt.Click("更多操作"); err != nil {
+		if err := tt.Click("Actions"); err != nil {
 			t.Fatalf("open menu in snapshot test: %v", err)
 		}
 		tt.Frame()
@@ -516,7 +521,9 @@ func TestDesignSystemView(t *testing.T) {
 		"色彩 Token 矩阵",
 		"扁平 + 三档浮层投影阶梯",
 		"none · 扁平",
-		"lg · 高浮",
+		"SM · 轻浮",
+		"MD · 中浮",
+		"LG · 高浮",
 		"TYPOGRAPHY SCALE",
 		"HALFTONE & GRAIN",
 		"全局纸纹",
@@ -532,7 +539,7 @@ func TestDesignSystemView(t *testing.T) {
 		t.Fatalf("click Button story from Design System: %v", err)
 	}
 	tt.Frame()
-	if app.showDesignSystem {
+	if app.mode == viewDesignSystem {
 		t.Fatal("expected clicking a story to exit Design System view")
 	}
 	if !tt.HasText("CONTROLS") {
@@ -542,7 +549,7 @@ func TestDesignSystemView(t *testing.T) {
 
 func TestOverviewDefaultLandingAndNav(t *testing.T) {
 	app := newStorybookApp()
-	if !app.showOverview {
+	if app.mode != viewOverview {
 		t.Fatal("expected Storybook to default to Overview view")
 	}
 	tt := ui.NewTester(app.view, 1260, 1180)
@@ -585,15 +592,15 @@ func TestOverviewDefaultLandingAndNav(t *testing.T) {
 		t.Fatalf("click Design System: %v", err)
 	}
 	tt.Frame()
-	if app.showOverview || !app.showDesignSystem {
-		t.Fatal("expected clicking Design System to leave Overview")
+	if app.mode != viewDesignSystem {
+		t.Fatalf("expected clicking Design System to enter viewDesignSystem, got %v", app.mode)
 	}
 	if err := tt.Click("Overview"); err != nil {
 		t.Fatalf("click pinned Overview entry: %v", err)
 	}
 	tt.Frame()
-	if !app.showOverview || app.showDesignSystem {
-		t.Fatal("expected clicking pinned Overview to return to Overview")
+	if app.mode != viewOverview {
+		t.Fatalf("expected clicking pinned Overview to return to viewOverview, got %v", app.mode)
 	}
 
 	// Clicking a story leaves Overview; clicking the Sidebar brand header returns.
@@ -601,15 +608,15 @@ func TestOverviewDefaultLandingAndNav(t *testing.T) {
 		t.Fatalf("click Button story: %v", err)
 	}
 	tt.Frame()
-	if app.showOverview || app.showDesignSystem {
-		t.Fatal("expected clicking Button story to leave Overview")
+	if app.mode != viewStory {
+		t.Fatalf("expected clicking Button story to enter viewStory, got %v", app.mode)
 	}
 	if err := tt.Click("mygo-ink Overview"); err != nil {
 		t.Fatalf("click Sidebar brand header: %v", err)
 	}
 	tt.Frame()
-	if !app.showOverview || app.showDesignSystem {
-		t.Fatal("expected clicking Sidebar brand header to return to Overview")
+	if app.mode != viewOverview {
+		t.Fatalf("expected clicking Sidebar brand header to return to viewOverview, got %v", app.mode)
 	}
 }
 
@@ -665,8 +672,8 @@ func TestOverviewHeroCopyAndCTAs(t *testing.T) {
 		t.Fatalf("click Browse components CTA: %v", err)
 	}
 	tt.Frame()
-	if app.showOverview || app.showDesignSystem || app.active != 0 {
-		t.Fatalf("expected Browse components CTA to open story 0, got overview=%v ds=%v active=%d", app.showOverview, app.showDesignSystem, app.active)
+	if app.mode != viewStory || app.active != 0 {
+		t.Fatalf("expected Browse components CTA to open story 0, got mode=%v active=%d", app.mode, app.active)
 	}
 
 	// Return and click Hero CTA: View Design System.
@@ -678,8 +685,8 @@ func TestOverviewHeroCopyAndCTAs(t *testing.T) {
 		t.Fatalf("click View Design System CTA: %v", err)
 	}
 	tt.Frame()
-	if app.showOverview || !app.showDesignSystem {
-		t.Fatal("expected View Design System CTA to open Design System view")
+	if app.mode != viewDesignSystem {
+		t.Fatalf("expected View Design System CTA to open viewDesignSystem, got %v", app.mode)
 	}
 }
 
@@ -777,8 +784,8 @@ func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
 		}
 		tt.Frame()
 		got := app.stories[app.active].ID
-		if app.showOverview || app.showDesignSystem || got != j.storyID {
-			t.Fatalf("Bento jump %q opened story %q (overview=%v ds=%v), want %q", j.label, got, app.showOverview, app.showDesignSystem, j.storyID)
+		if app.mode != viewStory || got != j.storyID {
+			t.Fatalf("Bento jump %q opened story %q (mode=%v), want %q", j.label, got, app.mode, j.storyID)
 		}
 		if err := tt.Click("Overview"); err != nil {
 			t.Fatalf("return to Overview after %q: %v", j.label, err)
@@ -809,8 +816,8 @@ func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
 		t.Fatalf("click package index jump for ink/vfx: %v", err)
 	}
 	tt.Frame()
-	if got := app.stories[app.active].ID; app.showOverview || got != firstStory["ink/vfx"] {
-		t.Fatalf("package index jump for ink/vfx opened %q, want %q", got, firstStory["ink/vfx"])
+	if got := app.stories[app.active].ID; app.mode != viewStory || got != firstStory["ink/vfx"] {
+		t.Fatalf("package index jump for ink/vfx opened %q (mode=%v), want %q", got, app.mode, firstStory["ink/vfx"])
 	}
 }
 
@@ -878,8 +885,15 @@ func TestSidebarSearchFiltersLive(t *testing.T) {
 	tt := ui.NewTester(app.view, 1260, 1180)
 	tt.SetLocale("en")
 
+	// Initial highlight must be -1 so focusing with an empty query does not highlight row 0.
+	if app.search.highlight != -1 {
+		t.Fatalf("initial sidebarSearch.highlight = %d, want -1", app.search.highlight)
+	}
 	if err := tt.Click("Search components"); err != nil {
 		t.Fatalf("focus search input: %v", err)
+	}
+	if app.search.highlight != -1 {
+		t.Fatalf("after focusing empty search, highlight = %d, want -1", app.search.highlight)
 	}
 
 	// Filter by EN component name; active story stays Button until selected.
@@ -969,10 +983,10 @@ func TestSidebarSearchFocusShortcuts(t *testing.T) {
 	// '/' must NOT steal focus from an editable text input.
 	app.openStoryByID("input")
 	tt.Frame()
-	if err := tt.Click("请输入内容..."); err != nil {
+	if err := tt.Click("Type something..."); err != nil {
 		t.Fatalf("focus editable input on input story: %v", err)
 	}
-	if !tt.Focused("请输入内容...") {
+	if !tt.Focused("Type something...") {
 		t.Fatal("expected editable input to hold focus")
 	}
 	tt.Key(0, ui.KeySlash)
@@ -990,7 +1004,7 @@ func TestSidebarSearchFocusShortcuts(t *testing.T) {
 func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	app := newStorybookApp()
 	app.openStoryByID("button")
-	app.showDesignSystem = true
+	app.openDesignSystem()
 	tt := ui.NewTester(app.view, 1260, 1180)
 	tt.SetLocale("en")
 
@@ -1000,7 +1014,7 @@ func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	if got := app.stories[app.active].ID; got != "button" {
 		t.Fatalf("typing changed active story to %q, want 'button'", got)
 	}
-	if !app.showDesignSystem {
+	if app.mode != viewDesignSystem {
 		t.Fatal("typing should keep Design System open until a result is selected")
 	}
 
@@ -1010,7 +1024,7 @@ func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	if got := app.stories[app.active].ID; got != "segmented" {
 		t.Fatalf("ArrowDown+Enter opened %q, want 'segmented'", got)
 	}
-	if app.showDesignSystem {
+	if app.mode != viewStory {
 		t.Fatal("expected Enter on a search result to exit Design System view")
 	}
 

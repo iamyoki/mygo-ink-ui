@@ -14,7 +14,40 @@ import (
 
 // collapsedCodeHeight shows two strong mono lines followed by a generous
 // gradient fade zone, so the collapsed snippet never ends in a hard cut.
-const collapsedCodeHeight = 76
+const (
+	collapsedCodeHeight = 76
+	copyConfirmDuration = 1600 * time.Millisecond
+	copyConfirmTick     = 250 * time.Millisecond
+)
+
+type copyFeedback struct {
+	key string
+	at  time.Time
+}
+
+func (cf *copyFeedback) active(c *ui.Context, key string) bool {
+	if cf.at.IsZero() || cf.key != key {
+		return false
+	}
+	if c.Now().Sub(cf.at) >= copyConfirmDuration {
+		return false
+	}
+	c.After(copyConfirmTick)
+	return true
+}
+
+func (cf *copyFeedback) write(c *ui.Context, key, text string) {
+	now := c.Now()
+	c.WriteClipboardThen(text, func(err error) {
+		if err == nil {
+			cf.key = key
+			cf.at = now
+		} else if cf.key == key {
+			cf.key = ""
+			cf.at = time.Time{}
+		}
+	})
+}
 
 type cachedEditor struct {
 	code string
@@ -23,21 +56,15 @@ type cachedEditor struct {
 
 // codeBlockCache owns editor state and copy-confirmation state independently of storybookApp.
 type codeBlockCache struct {
-	editors   map[string]*cachedEditor
-	copiedKey string
-	copiedAt  time.Time
+	editors map[string]*cachedEditor
+	copy    copyFeedback
 }
 
 // body renders the syntax-highlighted editor row and its copy action without
 // panel chrome, so callers can clip or mask it while collapsed.
 func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) {
 	pal := t.Palette
-
-	now := c.Now()
-	copied := cb.copiedKey == key && now.Sub(cb.copiedAt) < 1600*time.Millisecond
-	if copied {
-		c.After(250 * time.Millisecond)
-	}
+	copied := cb.copy.active(c, key)
 
 	if cb.editors == nil {
 		cb.editors = map[string]*cachedEditor{}
@@ -99,14 +126,7 @@ func (cb *codeBlockCache) body(c *ui.Context, t theme.Tokens, key, code string) 
 				Compact: true,
 				Tokens:  &t,
 			}).Clicked() {
-				c.WriteClipboardThen(code, func(err error) {
-					if err == nil {
-						cb.copiedKey = key
-						cb.copiedAt = now
-					} else {
-						cb.copiedKey = ""
-					}
-				})
+				cb.copy.write(c, key, code)
 			}
 		})
 }
