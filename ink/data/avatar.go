@@ -255,6 +255,33 @@ func diceBearURL(base, style, seed, format string) string {
 	return strings.TrimRight(base, "/") + "/" + url.PathEscape(style) + "/" + format + "?seed=" + url.QueryEscape(seed)
 }
 
+// RegisterAvatarSVG seeds the DiceBear URL cache for (base, style, seed) with
+// already-fetched SVG bytes, so Avatar/AvatarDiceBear resolve synchronously and
+// offline without a network request. base may be empty for the default public
+// API, and style may be empty for the default style. It is intended for apps
+// that bundle sample avatars or preload images fetched elsewhere.
+func RegisterAvatarSVG(base, style, seed string, data []byte) error {
+	svg, err := ui.ParseSVG(data)
+	if err != nil {
+		return err
+	}
+	if svg == nil {
+		return fmt.Errorf("avatar: parsed SVG is nil")
+	}
+	svgURL := diceBearURL(base, style, seed, "svg")
+	avatarCache.Lock()
+	entry := avatarCache.entries[svgURL]
+	if entry == nil {
+		entry = &avatarCacheEntry{waiters: map[*ui.Context]struct{}{}}
+		avatarCache.entries[svgURL] = entry
+	}
+	entry.failed = false
+	entry.src = &avatarSource{svg: svg}
+	entry.waiters = nil
+	avatarCache.Unlock()
+	return nil
+}
+
 func fetchSeedAvatar(svgURL, pngURL string) {
 	src, ok := loadSeedAvatar(svgURL, pngURL)
 

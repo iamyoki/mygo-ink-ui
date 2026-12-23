@@ -66,8 +66,8 @@ func emptyStateStories() []storyModule {
 					controlRow(c, t, "操作文字 ActionLabel", func() {
 						forms.Input(c, &esAction, forms.InputProps{Placeholder: "留空则无操作按钮"})
 					})
-					controlRow(c, t, "显示图标 Icon", func() { forms.Switch(c.Key("es-ico"), "", &esIcon) })
-					controlRow(c, t, "紧凑形态 Compact", func() { forms.Switch(c.Key("es-cmp"), "", &esCompact) })
+					controlSwitch(c, t, "显示图标 Icon", "es-ico", &esIcon)
+					controlSwitch(c, t, "紧凑形态 Compact", "es-cmp", &esCompact)
 				}, func() {
 					props := data.EmptyStateProps{
 						Title:       esTitle,

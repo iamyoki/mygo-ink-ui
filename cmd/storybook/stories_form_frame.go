@@ -9,6 +9,7 @@ import (
 
 func formFrameStories() []storyModule {
 	ffVal := "12"
+	ffLabel := "重量 Weight"
 	ffPlaceholder := "输入重量"
 	ffPrefix := "$"
 	ffSuffix := "kg"
@@ -20,11 +21,15 @@ func formFrameStories() []storyModule {
 	ffWidth := float32(0)
 
 	ffCode := func() string {
-		fields := []string{
+		fields := []string{}
+		if ffLabel != "" {
+			fields = append(fields, snippetField("Label", snippetQuote(ffLabel)))
+		}
+		fields = append(fields,
 			snippetField("Placeholder", snippetQuote(ffPlaceholder)),
 			snippetField("Prefix", snippetQuote(ffPrefix)),
 			snippetField("Suffix", snippetQuote(ffSuffix)),
-		}
+		)
 		if ffClearable {
 			fields = append(fields, "Clearable: true")
 		}
@@ -62,11 +67,12 @@ func formFrameStories() []storyModule {
 			Category: "FORMS",
 			Name:     "Form Frame",
 			Pkg:      "ink/forms",
-			Summary:  "字段配套并入 Form Frame：Description 以 muted caption、Error 以 Danger caption 渲染在控件下方，Error 非空自动切换错误边框；Input 支持对称 Suffix 单位提示。",
+			Summary:  "字段配套并入 Form Frame：Label 渲染在控件上方，Description 以 muted caption、Error 以 Danger caption 渲染在控件下方；禁用态整体安静灰化，Error 非空自动切换错误边框；Input 支持对称 Suffix 单位提示。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "form-frame-usage", ffCode, func() {
 					ffVal = "12"
+					ffLabel = "重量 Weight"
 					ffPlaceholder = "输入重量"
 					ffPrefix = "$"
 					ffSuffix = "kg"
@@ -77,6 +83,9 @@ func formFrameStories() []storyModule {
 					ffState = forms.StateDefault
 					ffWidth = 0
 				}, func() {
+					controlRow(c, t, "标签 Label", func() {
+						forms.Input(c, &ffLabel, forms.InputProps{Placeholder: "无标签"})
+					})
 					controlRow(c, t, "前缀 Prefix", func() {
 						forms.Input(c, &ffPrefix, forms.InputProps{Placeholder: "无前缀"})
 					})
@@ -96,12 +105,8 @@ func formFrameStories() []storyModule {
 							{"错误", ffState == forms.StateError, func() { ffState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "可清空 Clearable", func() {
-						forms.Switch(c.Key("ff-clr"), "", &ffClearable)
-					})
-					controlRow(c, t, "禁用状态 Disabled", func() {
-						forms.Switch(c.Key("ff-dis"), "", &ffDisabled)
-					})
+					controlSwitch(c, t, "可清空 Clearable", "ff-clr", &ffClearable)
+					controlSwitch(c, t, "禁用状态 Disabled", "ff-dis", &ffDisabled)
 					controlRow(c, t, "宽度 Width", func() {
 						vt := "自动"
 						if ffWidth > 0 {
@@ -111,6 +116,7 @@ func formFrameStories() []storyModule {
 					})
 				}, func() {
 					forms.Input(c, &ffVal, forms.InputProps{
+						Label:       ffLabel,
 						Placeholder: ffPlaceholder,
 						Prefix:      ffPrefix,
 						Suffix:      ffSuffix,
@@ -163,17 +169,17 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
 							Suffix:      "kg",
 							State:       forms.StateWarning,
 							Error:       "金额必须大于 0",
-							Description: "警告态在 Error 非空时自动让位于错误边框",
+							Description: "Error 优先于警告态",
 							Width:       180,
 						})
 					}},
 					{"Input · 禁用优先", func() {
 						v := "0"
 						forms.Input(c, &v, forms.InputProps{
-							Suffix:   "kg",
-							Disabled: true,
-							Error:    "禁用态保持安静灰化",
-							Width:    180,
+							Suffix:      "kg",
+							Disabled:    true,
+							Description: "禁用态保持安静灰化",
+							Width:       180,
 						})
 					}},
 					{"Textarea · 说明与错误", func() {

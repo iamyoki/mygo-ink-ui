@@ -65,7 +65,7 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
 	m := t.Metrics
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	step := p.Step
 	if step <= 0 {
@@ -130,7 +130,7 @@ func NumberField(c *ui.Context, key string, value *float64, props ...NumberField
 
 	build := func() ui.Element {
 		fc := resolveFieldChrome(t, p.Disabled, meta.state(), false)
-		box := ui.Row(c.Key("ink-number-"+key)).Background(fc.Bg)
+		box := ui.Row(c.Key("ink-number-" + key)).Background(fc.Bg)
 		if p.Width > 0 {
 			box.Width(p.Width)
 		} else {

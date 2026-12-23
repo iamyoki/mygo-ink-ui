@@ -936,7 +936,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							forms.Slider(c, "tex-grain", &texGrain, forms.SliderProps{Min: 0.01, Max: 0.16, ValueText: snippetFloat(texGrain)})
 						})
 						if texVariant == vfx.TextureSurface {
-							controlRow(c, t, "暗色纸纹", func() { forms.Switch(c.Key("tex-dark"), "", &texDark) })
+							controlSwitch(c, t, "暗色纸纹", "tex-dark", &texDark)
 						}
 					}
 				}, func() {
@@ -1394,9 +1394,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					controlRow(c, t, "饱和度 Saturation", func() {
 						forms.Slider(c, "fil-sat", &filSat, forms.SliderProps{Min: 0, Max: 1.6, ValueText: snippetFloat(filSat)})
 					})
-					controlRow(c, t, "去色 Desaturate", func() {
-						forms.Switch(c.Key("fil-desat"), "", &filDesat)
-					})
+					controlSwitch(c, t, "去色 Desaturate", "fil-desat", &filDesat)
 					if filMode == vfx.StylizeHalftone {
 						controlRow(c, t, "网角 AngleDeg", func() {
 							forms.Slider(c, "fil-ang", &filAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(filAngle) + "°"})

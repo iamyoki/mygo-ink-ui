@@ -41,7 +41,7 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		fc := resolveFieldChrome(t, p.Disabled, meta.state(), false)
@@ -98,12 +98,12 @@ func Input(c *ui.Context, value *string, props ...InputProps) ui.Element {
 			}
 
 			if p.Clearable && value != nil && *value != "" && !p.Disabled {
-				clr := ui.ButtonBase(c.Key("clear")).Role(ui.RoleButton).Label("Clear").Size(18, 18).Center().Cursor(ui.CursorPointer)
+				clr := ui.ButtonBase(c.Key("clear")).Role(ui.RoleButton).Label("Clear").Size(24, 24).Center().Cursor(ui.CursorPointer)
 				if clr.Hovered() {
 					clr.Background(pal.SurfaceHover)
 				}
 				clr.Draw(func(painter *ui.Painter, r ui.Rect) {
-					painter.Icon(lucide.X(), ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, pal.TextMuted)
+					painter.Icon(lucide.X(), ui.Rect{X: r.X + 5, Y: r.Y + 5, W: r.W - 10, H: r.H - 10}, pal.TextMuted)
 				})
 				if clr.Clicked() {
 					*value = ""

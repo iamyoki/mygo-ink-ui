@@ -62,8 +62,8 @@ func tagGroupStory() storyModule {
 				controlRow(c, t, "无障碍标签 Label", func() {
 					forms.Input(c, &tagLabel, forms.InputProps{Placeholder: "Document tags"})
 				})
-				controlRow(c, t, "只读 ReadOnly", func() { forms.Switch(c.Key("tg-ro"), "", &tagReadOnly) })
-				controlRow(c, t, "禁用 Disabled", func() { forms.Switch(c.Key("tg-dis"), "", &tagDisabled) })
+				controlSwitch(c, t, "只读 ReadOnly", "tg-ro", &tagReadOnly)
+				controlSwitch(c, t, "禁用 Disabled", "tg-dis", &tagDisabled)
 			}, func() {
 				data.TagGroup(c, "tags", &tagItems, data.TagGroupProps{
 					Label:    tagLabel,
@@ -88,11 +88,13 @@ data.TagGroup(c, "empty", &empty)`, 2, []matrixCell{
 					data.TagGroup(c, "mx-disabled", &matDisabled, data.TagGroupProps{Disabled: true}).FillWidth()
 				}},
 				{"Empty", func() {
-					data.TagGroup(c, "mx-empty", &matEmpty).FillWidth()
-					ui.Text(c, "空集合安全渲染").
-						Font(t.Typography.Sans).
-						FontSize(t.Typography.CaptionSize).
-						TextColor(t.Palette.TextMuted)
+					ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(1.5)).Children(func() {
+						data.TagGroup(c, "mx-empty", &matEmpty).FillWidth()
+						ui.Text(c, "空集合安全渲染").
+							Font(t.Typography.Sans).
+							FontSize(t.Typography.CaptionSize).
+							TextColor(t.Palette.TextMuted)
+					})
 				}},
 			})
 

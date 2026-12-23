@@ -26,7 +26,7 @@ func Textarea(c *ui.Context, value *string, props ...TextareaProps) ui.Element {
 		p = props[0]
 	}
 	t := theme.Resolve(c, p.Tokens)
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		minH := p.MinHeight

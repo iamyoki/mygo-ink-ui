@@ -96,6 +96,10 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 					painter.Fill(r, bg, 0)
 				}
 				painter.Stroke(r, tagBorder, 0, bw)
+				if pal.Dark && !p.Disabled && tagBorder == pal.Border {
+					inner := ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: max(0, r.H-bw*2)}
+					painter.Stroke(inner, pal.BorderSubtle, 0, 1)
+				}
 			})
 
 			tagEl.Children(func() {
@@ -104,16 +108,16 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 				if p.ReadOnly {
 					return
 				}
-				btn = ui.ButtonBase(c.Key("ink-taggroup-" + key + "-remove-" + strconv.Itoa(idx))).
+				btn = ui.ButtonBase(c.Key("ink-taggroup-"+key+"-remove-"+strconv.Itoa(idx))).
 					Role(ui.RoleButton).
-					Label("Remove " + label).
+					Label("Remove "+label).
 					Disabled(p.Disabled).
 					// The parent tag border is the focus cue; suppress the nested
 					// native ring around the small remove button so no outlined box
 					// appears inside the tag.
 					FocusRing(false).
 					Cursor(ui.CursorPointer).
-					Padding(2).
+					Size(24, 24).
 					AlignItems(ui.Center).
 					Justify(ui.Center)
 				if p.Disabled {

@@ -103,6 +103,37 @@ func TestAvatarDiceBearVariantUsesNameAsSeed(t *testing.T) {
 	}
 }
 
+func TestRegisterAvatarSVGResolvesOffline(t *testing.T) {
+	tok := theme.LightPaper()
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a9d8f"/></svg>`)
+	if err := RegisterAvatarSVG("", "lorelei", "offline-register-seed", svg); err != nil {
+		t.Fatalf("RegisterAvatarSVG: %v", err)
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Avatar(c, "Ada Lovelace", AvatarProps{
+				Variant:       AvatarDiceBear,
+				Seed:          "offline-register-seed",
+				DiceBearStyle: "lorelei",
+				Size:          40,
+			})
+		})
+	}, 160, 140)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleImage, "Ada Lovelace")
+	if !ok {
+		t.Fatal("missing accessible avatar")
+	}
+	if got := pixelColor(tt, int(info.Bounds.X+info.Bounds.W/2), int(info.Bounds.Y+info.Bounds.H/2)); got != (color.RGBA{R: 0x2a, G: 0x9d, B: 0x8f, A: 0xff}) {
+		t.Fatalf("preloaded avatar center = %+v, want registered SVG fill", got)
+	}
+	if err := RegisterAvatarSVG("", "lorelei", "bad-svg", []byte("not svg")); err == nil {
+		t.Fatal("RegisterAvatarSVG should reject invalid SVG data")
+	}
+}
+
 func TestAvatarShapeSquareAndCircle(t *testing.T) {
 	tok := theme.LightPaper()
 	pal := tok.Palette

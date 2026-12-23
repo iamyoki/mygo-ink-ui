@@ -17,11 +17,11 @@ A scrim-backed overlay container with Escape and backdrop dismissal, header chro
 _Avoid_: Modal base, Popup wrapper
 
 **Form Frame**:
-The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, description/error metadata captions, and accessibility label across form controls.
+The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, a visible label above the control, description/error metadata captions below it, and the control's accessibility name across form controls.
 _Avoid_: Input wrapper, Field style
 
 **Avatar**:
-An identity mark with `AvatarInitials` and `AvatarDiceBear` variants (multiple DiceBear styles), a square default `0px` shape or opt-in circle shape, resolving `Image` > DiceBear > initials in auto mode, loading asynchronously and caching responses by URL.
+An identity mark with `AvatarInitials` and `AvatarDiceBear` variants (multiple DiceBear styles), a square default `0px` shape or opt-in circle shape, resolving `Image` > DiceBear > initials in auto mode, loading asynchronously and caching responses by URL; `RegisterAvatarSVG` can preload bundled SVG samples so DiceBear URLs resolve offline.
 _Avoid_: Profile picture, User thumb
 
 **Badge**:

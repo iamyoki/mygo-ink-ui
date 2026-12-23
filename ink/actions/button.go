@@ -127,6 +127,23 @@ func buttonColors(t theme.Tokens, p ButtonProps, hovered, pressed bool) (bg, fg,
 		}
 	}
 
+	// Active is a persistent, high-contrast selected state shared with
+	// Segmented and ToggleButton: an inverse plate with inverse text rather
+	// than the transient pressed surface color.
+	if p.Active {
+		if p.Variant == Link {
+			fg = pal.AccentPressed
+			return bg, fg, border, bw
+		}
+		bg = pal.Inverse
+		fg = pal.InverseText
+		if p.Variant == Ghost {
+			border = ui.Transparent
+			bw = 0
+		}
+		return bg, fg, border, bw
+	}
+
 	switch p.Variant {
 	case Primary:
 		if pressed {
@@ -147,10 +164,7 @@ func buttonColors(t theme.Tokens, p ButtonProps, hovered, pressed bool) (bg, fg,
 			bg = pal.DangerHover
 		}
 	case Ghost:
-		if p.Active {
-			bg = pal.Inverse
-			fg = pal.InverseText
-		} else if pressed {
+		if pressed {
 			bg = pal.SurfacePressed
 		}
 	case Link:
@@ -211,7 +225,7 @@ func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.E
 		bg, _, border, bw := buttonColors(t, p, hov, prs)
 
 		if bg.A > 0 {
-			if !p.Disabled && (p.Variant == Primary || p.Variant == Danger) {
+			if !p.Disabled && !p.Active && (p.Variant == Primary || p.Variant == Danger) {
 				vfx.DrawRisographWash(painter, r, 0, bg, 0.032, true)
 			} else {
 				painter.Fill(r, bg, 0)
@@ -262,17 +276,21 @@ func buildButton(c *ui.Context, label string, iconOnly bool, p ButtonProps) ui.E
 				if p.Compact {
 					fs = t.Typography.CaptionSize
 				}
+				weight := 500
+				if p.Active {
+					weight = 600
+				}
 				txt := ui.Text(c, label).
 					Font(t.Typography.Sans).
 					FontSize(fs).
-					FontWeight(500).
+					FontWeight(weight).
 					SingleLine().
 					TextColor(fg)
 				if !p.Compact {
 					// Body-size line box sits 1px below the button's optical center.
 					txt.Translate(0, -1)
 				}
-				if p.Variant == Link && hovered {
+				if p.Variant == Link && (hovered || p.Active) {
 					txt.BorderWidth(0, 0, 1, 0).BorderColor(fg)
 				}
 			}

@@ -3,9 +3,9 @@ package data
 import (
 	"strconv"
 
-	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -149,7 +149,7 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 			return
 		}
 
-		scroll := ui.Scroll(c).FillWidth().MaxHeight(h)
+		scroll := ui.Scroll(c).FillWidth().MaxHeight(h).KeepScrollbars(true)
 		scroll.Children(func() {
 			ui.Column(c).FillWidth().Shrink(0).Gap(t.Space(0.5)).Children(func() {
 				for i, opt := range options {

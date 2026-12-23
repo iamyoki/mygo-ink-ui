@@ -164,10 +164,10 @@ items := []actions.ButtonGroupItem{
 							{"Link", btnVariant == actions.Link, func() { btnVariant = actions.Link }},
 						})
 					})
-					controlRow(c, t, "紧凑尺寸 Compact", func() { forms.Switch(c.Key("btn-cmp"), "", &btnCompact) })
-					controlRow(c, t, "显示图标 Icon", func() { forms.Switch(c.Key("btn-ico"), "", &btnWithIcon) })
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("btn-dis"), "", &btnDisabled) })
-					controlRow(c, t, "激活状态 Active", func() { forms.Switch(c.Key("btn-act"), "", &btnActive) })
+					controlSwitch(c, t, "紧凑尺寸 Compact", "btn-cmp", &btnCompact)
+					controlSwitch(c, t, "显示图标 Icon", "btn-ico", &btnWithIcon)
+					controlSwitch(c, t, "禁用状态 Disabled", "btn-dis", &btnDisabled)
+					controlSwitch(c, t, "激活状态 Active", "btn-act", &btnActive)
 				}, func() {
 					bp := actions.ButtonProps{
 						Variant:  btnVariant,
@@ -266,10 +266,10 @@ items := []actions.ButtonGroupItem{
 							{"Danger", iconVariant == actions.Danger, func() { iconVariant = actions.Danger }},
 						})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("ib-dis"), "", &iconDis) })
-					controlRow(c, t, "Toggle A 激活", func() { forms.Switch(c.Key("tgb-a"), "", &toggleA) })
-					controlRow(c, t, "Toggle B 激活", func() { forms.Switch(c.Key("tgb-b"), "", &toggleB) })
-					controlRow(c, t, "Toggle 禁用", func() { forms.Switch(c.Key("tgb-dis"), "", &toggleDis) })
+					controlSwitch(c, t, "禁用状态 Disabled", "ib-dis", &iconDis)
+					controlSwitch(c, t, "Toggle A 激活", "tgb-a", &toggleA)
+					controlSwitch(c, t, "Toggle B 激活", "tgb-b", &toggleB)
+					controlSwitch(c, t, "Toggle 禁用", "tgb-dis", &toggleDis)
 				}, func() {
 					cur := iconChoices[iconIdx%len(iconChoices)]
 					ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Center).Children(func() {
@@ -349,9 +349,9 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 							{"Danger", bgVariant == actions.Danger, func() { bgVariant = actions.Danger }},
 						})
 					})
-					controlRow(c, t, "紧凑尺寸 Compact", func() { forms.Switch(c.Key("bg-cmp"), "", &bgCompact) })
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("bg-dis"), "", &bgDisabled) })
-					controlRow(c, t, "激活中间项 Active", func() { forms.Switch(c.Key("bg-act"), "", &bgActive) })
+					controlSwitch(c, t, "紧凑尺寸 Compact", "bg-cmp", &bgCompact)
+					controlSwitch(c, t, "禁用状态 Disabled", "bg-dis", &bgDisabled)
+					controlSwitch(c, t, "激活中间项 Active", "bg-act", &bgActive)
 				}, func() {
 					ui.Column(c).AlignItems(ui.Center).Gap(t.Space(2)).Children(func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{

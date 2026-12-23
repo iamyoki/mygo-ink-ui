@@ -83,6 +83,47 @@ func TestButtonGroupActiveState(t *testing.T) {
 	}
 }
 
+func TestButtonGroupActiveUsesInversePlate(t *testing.T) {
+	tok := theme.LightPaper()
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Background(tok.Palette.Surface).Padding(16).Children(func() {
+			ButtonGroup(c, []ButtonGroupItem{
+				{ID: "a", Label: "Left"},
+				{ID: "b", Label: "Middle", Active: true},
+				{ID: "c", Label: "Right"},
+			}, ButtonGroupProps{Label: "Alignment"})
+		})
+	}, 420, 140)
+	tt.Frame()
+
+	active, ok := tt.AccessByRole(ui.RoleButton, "Middle")
+	if !ok {
+		t.Fatal("expected active button Middle")
+	}
+	inactive, ok := tt.AccessByRole(ui.RoleButton, "Left")
+	if !ok {
+		t.Fatal("expected inactive button Left")
+	}
+	img := tt.Image()
+	near := func(x, y int, want ui.Color) bool {
+		r, g, b, _ := img.At(x, y).RGBA()
+		dr := int(r>>8) - int(want.R)
+		dg := int(g>>8) - int(want.G)
+		db := int(b>>8) - int(want.B)
+		return dr*dr+dg*dg+db*db < 900
+	}
+	sample := func(b ui.Rect) (int, int) { return int(b.X) + 5, int(b.Y) + 5 }
+	ax, ay := sample(active.Bounds)
+	if !near(ax, ay, tok.Palette.Inverse) {
+		t.Errorf("active ButtonGroup item should fill with Inverse plate, got pixel %v", img.At(ax, ay))
+	}
+	ix, iy := sample(inactive.Bounds)
+	if !near(ix, iy, tok.Palette.Control) {
+		t.Errorf("inactive ButtonGroup item should keep Control face, got pixel %v", img.At(ix, iy))
+	}
+}
+
 func TestButtonGroupKeyboardFocusRing(t *testing.T) {
 	tok := theme.LightPaper()
 	tt := ui.NewTester(func(c *ui.Context) {

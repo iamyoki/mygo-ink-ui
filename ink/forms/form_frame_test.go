@@ -39,6 +39,15 @@ func rectHasColor(img image.Image, rect ui.Rect, target ui.Color, tol int) bool 
 	return rectHasColorPad(img, rect, target, tol, 2)
 }
 
+func clickRole(t *testing.T, tt *ui.Tester, role ui.Role, name string) {
+	t.Helper()
+	info, ok := tt.AccessByRole(role, name)
+	if !ok {
+		t.Fatalf("accessible %v %q not found", role, name)
+	}
+	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+}
+
 func TestFieldDescriptionAndErrorRender(t *testing.T) {
 	tok := theme.LightPaper()
 	email := "bad"
@@ -85,7 +94,7 @@ func TestFieldDescriptionAndErrorRender(t *testing.T) {
 				Width:       240,
 			})
 		})
-	}, 360, 520)
+	}, 360, 640)
 	tt.Frame()
 
 	for _, want := range []string{
@@ -294,9 +303,7 @@ func TestInputSuffixLayoutAndInteraction(t *testing.T) {
 	}
 
 	// Clicking the field still focuses it (suffix does not steal focus).
-	if err := tt.Click("Amount"); err != nil {
-		t.Fatalf("click Amount: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Amount")
 	tt.Frame()
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Amount")
 	if !ok {
@@ -320,12 +327,95 @@ func TestInputSuffixLayoutAndInteraction(t *testing.T) {
 		t.Error("suffix should remain after clearing")
 	}
 	// Typing still works after clearing.
-	if err := tt.Click("Amount"); err != nil {
-		t.Fatalf("click Amount after clear: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Amount")
 	tt.Type("7")
 	if val != "7" {
 		t.Fatalf("expected typed value 7, got %q", val)
+	}
+}
+
+func TestFieldLabelRendersAboveControl(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "12"
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Input(c, &val, InputProps{
+				Label:       "Weight",
+				Description: "Used on receipts",
+				Error:       "Must be positive",
+				Width:       240,
+			})
+		})
+	}, 420, 240)
+	tt.Frame()
+
+	control, ok := tt.AccessByRole(ui.RoleTextField, "Weight")
+	if !ok {
+		t.Fatal("Weight input not found")
+	}
+	label, ok := tt.Find("Weight")
+	if !ok {
+		t.Fatal("visible field label not found")
+	}
+	if label.Y+label.H > control.Bounds.Y+1 {
+		t.Errorf("label should render above control: label bottom %.1f, control top %.1f", label.Y+label.H, control.Bounds.Y)
+	}
+	if label.X < 15 || label.X > 17 {
+		t.Errorf("label should align with control left edge 16, got x=%.1f", label.X)
+	}
+	img := tt.Image()
+	if !rectHasColor(img, label, tok.Palette.Text, 12) {
+		t.Error("enabled field label should render in Text color")
+	}
+	desc, ok := tt.Find("Used on receipts")
+	if !ok {
+		t.Fatal("description not found")
+	}
+	errRect, ok := tt.Find("Must be positive")
+	if !ok {
+		t.Fatal("error not found")
+	}
+	if desc.Y < control.Bounds.Y+control.Bounds.H-1 {
+		t.Errorf("description should render below control: control bottom %.1f, desc top %.1f", control.Bounds.Y+control.Bounds.H, desc.Y)
+	}
+	if errRect.Y < desc.Y+desc.H-1 {
+		t.Errorf("error should render below description: desc bottom %.1f, error top %.1f", desc.Y+desc.H, errRect.Y)
+	}
+}
+
+func TestDisabledFieldDimsLabelAndError(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "0"
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Input(c, &val, InputProps{
+				Label:       "Locked weight",
+				Description: "Quiet helper copy",
+				Error:       "Quiet error copy",
+				Disabled:    true,
+				Width:       240,
+			})
+		})
+	}, 420, 240)
+	tt.Frame()
+
+	img := tt.Image()
+	dim := disabledInk(tok.Palette)
+	for _, text := range []string{"Locked weight", "Quiet helper copy", "Quiet error copy"} {
+		r, ok := tt.Find(text)
+		if !ok {
+			t.Fatalf("disabled field text %q not found", text)
+		}
+		if rectHasColor(img, r, tok.Palette.Danger, 12) {
+			t.Errorf("disabled field text %q must not render in Danger color", text)
+		}
+		if !rectHasColor(img, r, dim, 18) {
+			t.Errorf("disabled field text %q should render in disabled ink", text)
+		}
 	}
 }
 
@@ -416,12 +506,10 @@ func TestFieldMetadataControlsStayInteractive(t *testing.T) {
 				Error:       "必须选择一项",
 			})
 		})
-	}, 360, 260)
+	}, 360, 320)
 	tt.Frame()
 
-	if err := tt.Click("Choose"); err != nil {
-		t.Fatalf("open select with metadata: %v", err)
-	}
+	clickRole(t, tt, ui.RolePopUpButton, "Choose")
 	tt.Frame()
 	if err := tt.Click("Beta"); err != nil {
 		t.Fatalf("select Beta with metadata: %v", err)

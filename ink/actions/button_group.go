@@ -3,9 +3,9 @@ package actions
 import (
 	"strconv"
 
-	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 	"github.com/iamyoki/mygo-ink-ui/ink/vfx"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -24,7 +24,7 @@ type ButtonGroupItem struct {
 type ButtonGroupProps struct {
 	Variant  Variant
 	Compact  bool
-	Disabled bool // Disables every item in the group
+	Disabled bool   // Disables every item in the group
 	Label    string // Accessible group label
 	Tokens   *theme.Tokens
 }
@@ -76,7 +76,7 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 				Label:    a11y,
 			}
 
-			el := ui.ButtonBase(c.Key("ink-buttongroup-"+key)).
+			el := ui.ButtonBase(c.Key("ink-buttongroup-" + key)).
 				Role(ui.RoleButton).
 				Label(a11y).
 				Disabled(disabled).
@@ -109,7 +109,7 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 				bg, _, border, bw := buttonColors(t, bp, hov, prs)
 
 				if bg.A > 0 {
-					if !disabled && (p.Variant == Primary || p.Variant == Danger) {
+					if !disabled && !item.Active && (p.Variant == Primary || p.Variant == Danger) {
 						vfx.DrawRisographWash(painter, r, 0, bg, 0.032, true)
 					} else {
 						painter.Fill(r, bg, 0)
@@ -172,16 +172,20 @@ func ButtonGroup(c *ui.Context, items []ButtonGroupItem, props ...ButtonGroupPro
 						if p.Compact {
 							fs = t.Typography.CaptionSize
 						}
+						weight := 500
+						if item.Active {
+							weight = 600
+						}
 						txt := ui.Text(c, item.Label).
 							Font(t.Typography.Sans).
 							FontSize(fs).
-							FontWeight(500).
+							FontWeight(weight).
 							SingleLine().
 							TextColor(fg)
 						if !p.Compact {
 							txt.Translate(0, -1)
 						}
-						if p.Variant == Link && hovered {
+						if p.Variant == Link && (hovered || item.Active) {
 							txt.BorderWidth(0, 0, 1, 0).BorderColor(fg)
 						}
 					}

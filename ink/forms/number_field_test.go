@@ -69,9 +69,7 @@ func TestNumberFieldKeyboardSteppingAndTyping(t *testing.T) {
 	}, 320, 120)
 	tt.Frame()
 
-	if err := tt.Click("Count"); err != nil {
-		t.Fatalf("click Count: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Count")
 	tt.Key(0, ui.KeyUp)
 	if val != 6 {
 		t.Fatalf("Up from 5 should step to 6, got %v", val)
@@ -164,9 +162,7 @@ func TestNumberFieldPrecisionSuffixAndClamp(t *testing.T) {
 	}
 
 	// Arrow key stepping uses the configured Step and inferred precision.
-	if err := tt.Click("Weight"); err != nil {
-		t.Fatalf("click Weight: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Weight")
 	tt.Key(0, ui.KeyUp)
 	if val != 1.75 {
 		t.Fatalf("Up from 1.5 with Step 0.25 should reach 1.75, got %v", val)
@@ -189,9 +185,7 @@ func TestNumberFieldSingleSidedMin(t *testing.T) {
 	}, 320, 140)
 	tt.Frame()
 
-	if err := tt.Click("MinOnly"); err != nil {
-		t.Fatalf("click MinOnly: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "MinOnly")
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyDown)
@@ -229,9 +223,7 @@ func TestNumberFieldSingleSidedMax(t *testing.T) {
 	}, 320, 140)
 	tt.Frame()
 
-	if err := tt.Click("MaxOnly"); err != nil {
-		t.Fatalf("click MaxOnly: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "MaxOnly")
 	tt.Key(0, ui.KeyUp)
 	if val != 10 {
 		t.Fatalf("single-sided Max should clamp at 10, got %v", val)
@@ -292,9 +284,7 @@ func TestNumberFieldEqualBoundsAndPrecisionZero(t *testing.T) {
 	if !ok || !exactInc.Disabled {
 		t.Errorf("Increase should disable at equal bounds: %+v ok=%v", exactInc, ok)
 	}
-	if err := tt.Click("Exact"); err != nil {
-		t.Fatalf("click Exact: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Exact")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("6")
 	tt.Frame()
@@ -310,9 +300,7 @@ func TestNumberFieldEqualBoundsAndPrecisionZero(t *testing.T) {
 	if wholeInfo.Value != "1" {
 		t.Fatalf("Precision 0 should format without decimals, got %q", wholeInfo.Value)
 	}
-	if err := tt.Click("Whole"); err != nil {
-		t.Fatalf("click Whole: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "Whole")
 	tt.Key(0, ui.KeyUp)
 	tt.Frame()
 	if whole != 2 {

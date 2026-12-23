@@ -123,8 +123,10 @@ func dataStories() []storyModule {
 	accBorderless := false
 
 	avatarName := "Ada Lovelace"
-	avatarSeed := "ada-lovelace"
+	avatarSeed := "ada"
 	avatarVariant := data.AvatarDiceBear
+	avatarUseImage := false
+	avatarDisabled := false
 	avatarStyle := data.DefaultDiceBearStyle
 	avatarShape := data.AvatarSquare
 	avatarSize := float32(40)
@@ -204,20 +206,27 @@ func dataStories() []storyModule {
 
 	avatarCode := func() string {
 		fields := []string{}
-		switch avatarVariant {
-		case data.AvatarInitials:
-			fields = append(fields, "Variant: data.AvatarInitials")
-		case data.AvatarDiceBear:
-			fields = append(fields, "Variant: data.AvatarDiceBear")
+		if avatarUseImage {
+			fields = append(fields, "Image: localBitmap")
+		} else {
+			switch avatarVariant {
+			case data.AvatarInitials:
+				fields = append(fields, "Variant: data.AvatarInitials")
+			case data.AvatarDiceBear:
+				fields = append(fields, "Variant: data.AvatarDiceBear")
+			}
 		}
-		if avatarVariant != data.AvatarInitials && avatarSeed != "" {
+		if !avatarUseImage && avatarVariant != data.AvatarInitials && avatarSeed != "" {
 			fields = append(fields, snippetField("Seed", snippetQuote(avatarSeed)))
 		}
-		if avatarVariant != data.AvatarInitials && avatarStyle != data.DefaultDiceBearStyle {
+		if !avatarUseImage && avatarVariant != data.AvatarInitials && avatarStyle != data.DefaultDiceBearStyle {
 			fields = append(fields, snippetField("DiceBearStyle", snippetQuote(avatarStyle)))
 		}
 		if avatarShape == data.AvatarCircle {
 			fields = append(fields, "Shape: data.AvatarCircle")
+		}
+		if avatarDisabled {
+			fields = append(fields, "Disabled: true")
 		}
 		if int(avatarSize+0.5) != data.DefaultAvatarSize {
 			fields = append(fields, snippetField("Size", fmt.Sprintf("%d", int(avatarSize+0.5))))
@@ -257,14 +266,14 @@ func dataStories() []storyModule {
 					controlRow(c, t, "页眉备注 HeaderNote", func() {
 						forms.Input(c, &cardNote, forms.InputProps{Placeholder: "v2.0"})
 					})
-					controlRow(c, t, "右侧动作 HeaderRight", func() { forms.Switch(c.Key("cd-hr"), "", &cardHeaderRight) })
+					controlSwitch(c, t, "右侧动作 HeaderRight", "cd-hr", &cardHeaderRight)
 					controlRow(c, t, "内边距 Padding", func() {
 						forms.Slider(c, "cd-pad", &cardPad, forms.SliderProps{Min: 0, Max: 28, ValueText: snippetFloat(cardPad) + "px"})
 					})
 					controlRow(c, t, "间距 Gap", func() {
 						forms.Slider(c, "cd-gap", &cardGap, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(cardGap) + "px"})
 					})
-					controlRow(c, t, "选中态 Selected", func() { forms.Switch(c.Key("cd-sel"), "", &cardSelected) })
+					controlSwitch(c, t, "选中态 Selected", "cd-sel", &cardSelected)
 				}, func() {
 					pad, gap := cardPad, cardGap
 					props := data.CardProps{
@@ -442,10 +451,10 @@ data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, func() {
 					controlRow(c, t, "高度 Height", func() {
 						forms.Slider(c, "pr-h", &progHeight, forms.SliderProps{Min: 6, Max: 26, ValueText: snippetFloat(progHeight) + "px"})
 					})
-					controlRow(c, t, "显示百分比 ShowPercent", func() { forms.Switch(c.Key("pr-pct"), "", &progPct) })
-					controlRow(c, t, "显示刻度 ShowTicks", func() { forms.Switch(c.Key("pr-tck"), "", &progTicks) })
-					controlRow(c, t, "半调扫描光条 Scan", func() { forms.Switch(c.Key("pr-scn"), "", &progScan) })
-					controlRow(c, t, "手动相位 ScanPhase", func() { forms.Switch(c.Key("pr-man"), "", &progManual) })
+					controlSwitch(c, t, "显示百分比 ShowPercent", "pr-pct", &progPct)
+					controlSwitch(c, t, "显示刻度 ShowTicks", "pr-tck", &progTicks)
+					controlSwitch(c, t, "半调扫描光条 Scan", "pr-scn", &progScan)
+					controlSwitch(c, t, "手动相位 ScanPhase", "pr-man", &progManual)
 					if progManual {
 						controlRow(c, t, "相位值", func() {
 							forms.Slider(c, "pr-ph", &progPhase, forms.SliderProps{Min: 0, Max: 1, ValueText: snippetFloat(progPhase)})
@@ -645,9 +654,9 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 					accOpenB = false
 					accBorderless = false
 				}, func() {
-					controlRow(c, t, "隐藏外边框 Borderless", func() { forms.Switch(c.Key("acc-nb"), "", &accBorderless) })
-					controlRow(c, t, "第一项展开", func() { forms.Switch(c.Key("acc-a"), "", &accOpenA) })
-					controlRow(c, t, "第二项展开", func() { forms.Switch(c.Key("acc-b"), "", &accOpenB) })
+					controlSwitch(c, t, "隐藏外边框 Borderless", "acc-nb", &accBorderless)
+					controlSwitch(c, t, "第一项展开", "acc-a", &accOpenA)
+					controlSwitch(c, t, "第二项展开", "acc-b", &accOpenB)
 				}, func() {
 					data.Accordion(c, accItems(&accOpenA, &accOpenB), data.AccordionProps{Borderless: accBorderless}).Width(520)
 				})
@@ -678,13 +687,15 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 			Category: "DATA",
 			Name:     "Avatar",
 			Pkg:      "ink/data",
-			Summary:  "身份头像：支持字母 Initials 与 DiceBear 多风格变体，矩形 / 圆形形状，实时请求 DiceBear API 异步加载并按 URL 缓存，失败回退首字母。",
+			Summary:  "身份头像：支持字母 Initials 与 DiceBear 多风格变体，矩形 / 圆形形状，本地示例预载与实时请求 DiceBear API 异步加载并按 URL 缓存，失败回退首字母。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "avatar-usage", avatarCode, func() {
 					avatarName = "Ada Lovelace"
-					avatarSeed = "ada-lovelace"
+					avatarSeed = "ada"
 					avatarVariant = data.AvatarDiceBear
+					avatarUseImage = false
+					avatarDisabled = false
 					avatarStyle = data.DefaultDiceBearStyle
 					avatarShape = data.AvatarSquare
 					avatarSize = 40
@@ -697,12 +708,13 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 					})
 					controlRow(c, t, "变体 Variant", func() {
 						choiceButtons(c, "av-variant", []choiceItem{
-							{"自动 Auto", avatarVariant == data.AvatarAuto, func() { avatarVariant = data.AvatarAuto }},
-							{"字母 Initials", avatarVariant == data.AvatarInitials, func() { avatarVariant = data.AvatarInitials }},
-							{"DiceBear", avatarVariant == data.AvatarDiceBear, func() { avatarVariant = data.AvatarDiceBear }},
+							{"自动 Auto", avatarVariant == data.AvatarAuto && !avatarUseImage, func() { avatarUseImage = false; avatarVariant = data.AvatarAuto }},
+							{"字母 Initials", avatarVariant == data.AvatarInitials, func() { avatarUseImage = false; avatarVariant = data.AvatarInitials }},
+							{"DiceBear", avatarVariant == data.AvatarDiceBear, func() { avatarUseImage = false; avatarVariant = data.AvatarDiceBear }},
+							{"图片 Image", avatarUseImage, func() { avatarUseImage = true; avatarVariant = data.AvatarAuto }},
 						})
 					})
-					if avatarVariant != data.AvatarInitials {
+					if avatarVariant != data.AvatarInitials && !avatarUseImage {
 						controlRow(c, t, "风格 DiceBearStyle", func() {
 							items := []choiceItem{}
 							for _, style := range data.DiceBearStyles() {
@@ -726,14 +738,20 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 					controlRow(c, t, "尺寸 Size", func() {
 						forms.Slider(c, "av-size", &avatarSize, forms.SliderProps{Min: 24, Max: 72, ValueText: fmt.Sprintf("%dpx", int(avatarSize+0.5))})
 					})
+					controlSwitch(c, t, "禁用状态 Disabled", "av-dis", &avatarDisabled)
 				}, func() {
-					data.Avatar(c, avatarName, data.AvatarProps{
+					props := data.AvatarProps{
 						Variant:       avatarVariant,
 						Shape:         avatarShape,
 						Seed:          avatarSeed,
 						DiceBearStyle: avatarStyle,
+						Disabled:      avatarDisabled,
 						Size:          int(avatarSize + 0.5),
-					})
+					}
+					if avatarUseImage {
+						props.Image = getSamplePortraitBitmap()
+					}
+					data.Avatar(c, avatarName, props)
 				})
 
 				sectionTitle(c, t, "Examples")
@@ -749,7 +767,12 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 				host.matrixCard(c, t, "avatar-matrix", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Shape: data.AvatarCircle, Size: 40})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "lorelei", Seed: "ada", Size: 40})
-data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "bottts", Seed: "ada", Shape: data.AvatarCircle, Size: 40})`, 4, []matrixCell{
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "bottts", Seed: "ada", Shape: data.AvatarCircle, Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Disabled: true, Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: portrait, Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: portrait, Shape: data.AvatarCircle, Size: 40})
+// 首帧 / 请求失败回退首字母
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "unavailable", Size: 40})`, 4, []matrixCell{
 					{"Initials · 字母", func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
 					}},
@@ -758,16 +781,41 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Di
 					}},
 					{"Lorelei · 矩形", func() { seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 40) }},
 					{"Bottts · 圆形", func() { seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 40) }},
+					{"Disabled · 禁用", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Disabled: true, Size: 40})
+					}},
+					{"Image · 矩形", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: getSamplePortraitBitmap(), Size: 40})
+					}},
+					{"Image · 圆形", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: getSamplePortraitBitmap(), Shape: data.AvatarCircle, Size: 40})
+					}},
+					{"Fallback · 首帧 / 失败", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "unavailable", DiceBearBaseURL: "http://127.0.0.1:1", Size: 40})
+					}},
 				})
 
-				host.exampleCard(c, t, "avatar-styles", "AVATAR · 多风格与形状", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "lorelei", Seed: "ada", Size: 48})
-data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "bottts", Seed: "ada", Shape: data.AvatarCircle, Size: 48})
-data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "thumbs", Seed: "ada", Size: 48})`, func() {
-					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-						seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 48)
-						seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 48)
-						seedAvatar("Ada Lovelace", "thumbs", "ada", data.AvatarSquare, 48)
-						seedAvatar("Ada Lovelace", "adventurer", "ada", data.AvatarCircle, 48)
+				host.exampleCard(c, t, "avatar-styles", "AVATAR · 多风格与形状", `for i, style := range data.DiceBearStyles() {
+	shape := data.AvatarSquare
+	if i%2 == 1 {
+		shape = data.AvatarCircle
+	}
+	data.Avatar(c, "Ada Lovelace", data.AvatarProps{
+		Variant:       data.AvatarDiceBear,
+		DiceBearStyle: style,
+		Seed:          "ada",
+		Shape:         shape,
+		Size:          48,
+	})
+}`, func() {
+					ui.Row(c).Gap(t.Space(3)).Wrap().AlignItems(ui.Center).Children(func() {
+						for i, style := range data.DiceBearStyles() {
+							shape := data.AvatarSquare
+							if i%2 == 1 {
+								shape = data.AvatarCircle
+							}
+							seedAvatar("Ada Lovelace", style, "ada", shape, 48)
+						}
 					})
 				})
 

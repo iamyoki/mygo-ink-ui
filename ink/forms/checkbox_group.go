@@ -34,7 +34,7 @@ func CheckboxGroup(c *ui.Context, selected *[]string, options []CheckboxOption, 
 		p = props[0]
 	}
 	t := theme.Resolve(c, p.Tokens)
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		var group ui.Element
@@ -48,7 +48,7 @@ func CheckboxGroup(c *ui.Context, selected *[]string, options []CheckboxOption, 
 		meta.applyAccessibility(group)
 		if p.Width > 0 {
 			group.Width(p.Width)
-		} else if meta.hasMessages() {
+		} else if meta.hasChrome() {
 			group.FillWidth()
 		}
 

@@ -33,7 +33,7 @@ func RadioGroup(c *ui.Context, selected *string, options []RadioOption, props ..
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		var group ui.Element
@@ -47,7 +47,7 @@ func RadioGroup(c *ui.Context, selected *string, options []RadioOption, props ..
 		meta.applyAccessibility(group)
 		if p.Width > 0 {
 			group.Width(p.Width)
-		} else if meta.hasMessages() {
+		} else if meta.hasChrome() {
 			group.FillWidth()
 		}
 

@@ -62,20 +62,31 @@ func resolveA11yLabel(label, placeholder, fallback string) string {
 }
 
 // fieldMeta carries optional Form Frame metadata shared across form controls.
-// Visible description and error text are rendered by fieldFrame below the
-// control; State and Error feed effectiveState so a non-empty Error escalates
-// the control chrome to StateError.
+// Visible label, description, and error text are rendered by fieldFrame (label
+// above the control, description and error below); State and Error feed
+// effectiveState so a non-empty Error escalates the control chrome to
+// StateError. Disabled dims labels and captions so a disabled field stays
+// quiet even when an Error message is present.
 type fieldMeta struct {
+	Label       string
 	Description string
 	Error       string
 	State       ValidationState
 	Width       float32
+	Disabled    bool
 }
 
 // newFieldMeta builds the Form Frame metadata from a control's props in one
 // place so every control wires the same fields.
-func newFieldMeta(description, errText string, state ValidationState, width float32) fieldMeta {
-	return fieldMeta{Description: description, Error: errText, State: state, Width: width}
+func newFieldMeta(label, description, errText string, state ValidationState, width float32, disabled bool) fieldMeta {
+	return fieldMeta{
+		Label:       label,
+		Description: description,
+		Error:       errText,
+		State:       state,
+		Width:       width,
+		Disabled:    disabled,
+	}
 }
 
 // effectiveState resolves the Form Frame validation state: a non-empty error
@@ -92,8 +103,8 @@ func (m fieldMeta) state() ValidationState {
 	return effectiveState(m.State, m.Error)
 }
 
-func (m fieldMeta) hasMessages() bool {
-	return m.Description != "" || m.Error != ""
+func (m fieldMeta) hasChrome() bool {
+	return m.Label != "" || m.Description != "" || m.Error != ""
 }
 
 // applyAccessibility attaches Form Frame description/error semantics to the
@@ -109,16 +120,28 @@ func (m fieldMeta) applyAccessibility(control ui.Element) {
 	}
 }
 
-// fieldFrame builds control inside a Form Frame column when metadata is
-// present, rendering Description as a muted caption and Error as a Danger
-// caption below it. Width constrains the entire frame (control + metadata) so
-// metadata lines share the control width; without Width the frame fills the
-// available width. When there is no metadata, control() is returned directly.
+// fieldFrame builds control inside a Form Frame column when any label or
+// metadata is present: Label renders as a visible field label above the
+// control, Description as a muted caption, and Error as a Danger caption below
+// it. Disabled fields render the label and captions in the canonical quiet
+// disabled ink so disabled never reads as an active error state. Width
+// constrains the entire frame (label + control + metadata) so all lines share
+// the control width; without Width the frame fills the available width. When
+// there is no label or metadata, control() is returned directly.
 func fieldFrame(c *ui.Context, t theme.Tokens, m fieldMeta, control func() ui.Element) ui.Element {
-	if !m.hasMessages() {
+	if !m.hasChrome() {
 		return control()
 	}
 	pal := t.Palette
+	labelColor := pal.Text
+	descColor := pal.TextMuted
+	errColor := pal.Danger
+	if m.Disabled {
+		disabled := disabledInk(pal)
+		labelColor = disabled
+		descColor = disabled
+		errColor = disabled
+	}
 	col := ui.Column(c).Gap(t.Space(1.5))
 	if m.Width > 0 {
 		col.Width(m.Width)
@@ -126,6 +149,14 @@ func fieldFrame(c *ui.Context, t theme.Tokens, m fieldMeta, control func() ui.El
 		col.FillWidth()
 	}
 	col.Children(func() {
+		if m.Label != "" {
+			ui.Text(c, m.Label).
+				Font(t.Typography.Sans).
+				FontSize(t.Typography.BodySize).
+				FontWeight(500).
+				FillWidth().
+				TextColor(labelColor)
+		}
 		control()
 		if m.Description != "" {
 			ui.Text(c, m.Description).
@@ -133,7 +164,7 @@ func fieldFrame(c *ui.Context, t theme.Tokens, m fieldMeta, control func() ui.El
 				FontSize(t.Typography.CaptionSize).
 				LineHeight(1.45).
 				FillWidth().
-				TextColor(pal.TextMuted)
+				TextColor(descColor)
 		}
 		if m.Error != "" {
 			ui.Text(c, m.Error).
@@ -141,7 +172,7 @@ func fieldFrame(c *ui.Context, t theme.Tokens, m fieldMeta, control func() ui.El
 				FontSize(t.Typography.CaptionSize).
 				LineHeight(1.45).
 				FillWidth().
-				TextColor(pal.Danger)
+				TextColor(errColor)
 		}
 	})
 	return col

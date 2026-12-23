@@ -77,12 +77,8 @@ func checkboxGroupStories() []storyModule {
 					controlRow(c, t, "错误 Error", func() {
 						forms.Input(c, &errText, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
-					controlRow(c, t, "横向排布 Horizontal", func() {
-						forms.Switch(c.Key("cg-hor"), "", &horizontal)
-					})
-					controlRow(c, t, "禁用状态 Disabled", func() {
-						forms.Switch(c.Key("cg-dis"), "", &disabled)
-					})
+					controlSwitch(c, t, "横向排布 Horizontal", "cg-hor", &horizontal)
+					controlSwitch(c, t, "禁用状态 Disabled", "cg-dis", &disabled)
 					controlRow(c, t, "校验状态 State", func() {
 						choiceButtons(c, "cg-state", []choiceItem{
 							{"默认", state == forms.StateDefault, func() { state = forms.StateDefault }},

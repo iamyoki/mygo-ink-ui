@@ -17,6 +17,13 @@ func TestTagGroupRemoveClick(t *testing.T) {
 	}, 320, 80)
 	tt.Frame()
 
+	remove, ok := tt.AccessByRole(ui.RoleButton, "Remove Print")
+	if !ok {
+		t.Fatal("remove Print button not accessible")
+	}
+	if remove.Bounds.W < 24 || remove.Bounds.H < 24 {
+		t.Fatalf("remove target should be at least 24x24, got %.1fx%.1f", remove.Bounds.W, remove.Bounds.H)
+	}
 	if err := tt.Click("Remove Print"); err != nil {
 		t.Fatalf("click remove Print: %v", err)
 	}

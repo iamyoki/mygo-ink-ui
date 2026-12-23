@@ -104,6 +104,7 @@ func Switch(c *ui.Context, label string, on *bool, props ...CheckProps) ui.Eleme
 		Label(label).
 		Checked(*on).
 		Disabled(p.Disabled).
+		MinHeight(28).
 		Gap(t.Space(2.5)).
 		AlignItems(ui.Center).
 		AlignSelf(ui.Start).

@@ -136,7 +136,7 @@ func overlayStories() []storyModule {
 					controlRow(c, t, "宽度 Width", func() {
 						forms.Slider(c, "md-w", &modalWidth, forms.SliderProps{Min: 320, Max: 720, ValueText: snippetFloat(modalWidth) + "px"})
 					})
-					controlRow(c, t, "显示关闭 ShowClose", func() { forms.Switch(c.Key("md-sc"), "", &modalShowClose) })
+					controlSwitch(c, t, "显示关闭 ShowClose", "md-sc", &modalShowClose)
 					controlRow(c, t, "浮层内容勾选", func() {
 						forms.Checkbox(c.Key("m-chk"), "同时清空本地临时缓存", &modalClearCache)
 					})

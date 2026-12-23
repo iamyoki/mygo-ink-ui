@@ -270,9 +270,9 @@ func formsStories() []storyModule {
 					controlRow(c, t, "错误 Error", func() {
 						forms.Input(c, &inpErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
-					controlRow(c, t, "搜索图标 ShowSearch", func() { forms.Switch(c.Key("in-src"), "", &inpSearch) })
-					controlRow(c, t, "可清空 Clearable", func() { forms.Switch(c.Key("in-clr"), "", &inpClearable) })
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("in-dis"), "", &inpDisabled) })
+					controlSwitch(c, t, "搜索图标 ShowSearch", "in-src", &inpSearch)
+					controlSwitch(c, t, "可清空 Clearable", "in-clr", &inpClearable)
+					controlSwitch(c, t, "禁用状态 Disabled", "in-dis", &inpDisabled)
 					controlRow(c, t, "校验状态 State", func() {
 						choiceButtons(c, "in-state", []choiceItem{
 							{"默认", inpState == forms.StateDefault, func() { inpState = forms.StateDefault }},
@@ -374,9 +374,9 @@ forms.Input(c, &value, forms.InputProps{Disabled: true})`, 2, mat)
 					swVal = true
 					ctrlDis = false
 				}, func() {
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("ct-dis"), "", &ctrlDis) })
-					controlRow(c, t, "Checkbox 选中", func() { forms.Switch(c.Key("ct-chk"), "", &chkVal) })
-					controlRow(c, t, "Switch 选中", func() { forms.Switch(c.Key("ct-sw"), "", &swVal) })
+					controlSwitch(c, t, "禁用状态 Disabled", "ct-dis", &ctrlDis)
+					controlSwitch(c, t, "Checkbox 选中", "ct-chk", &chkVal)
+					controlSwitch(c, t, "Switch 选中", "ct-sw", &swVal)
 				}, func() {
 					ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Start).Children(func() {
 						forms.Checkbox(c.Key("pv-chk"), "启用 1.5px 有序抖动底纹", &chkVal, forms.CheckProps{Disabled: ctrlDis})
@@ -443,7 +443,7 @@ forms.Switch(c, "禁用开关", &enabled, forms.CheckProps{Disabled: true})`, fu
 							{"-50–50", sliderMin == -50 && sliderMax == 50, func() { sliderMin, sliderMax = -50, 50; sliderVal = 12 }},
 						})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("sl-dis"), "", &sliderDis) })
+					controlSwitch(c, t, "禁用状态 Disabled", "sl-dis", &sliderDis)
 					controlRow(c, t, "当前值 Value", func() {
 						forms.Slider(c, "sl-val", &sliderVal, forms.SliderProps{Min: sliderMin, Max: sliderMax, ValueText: snippetFloat(sliderVal)})
 					})
@@ -513,7 +513,7 @@ forms.Slider(c, "locked", &value, forms.SliderProps{Label: "LOCKED", Disabled: t
 					controlRow(c, t, "错误 Error", func() {
 						forms.Input(c, &selectErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("sel-dis"), "", &selectDis) })
+					controlSwitch(c, t, "禁用状态 Disabled", "sel-dis", &selectDis)
 					controlRow(c, t, "校验状态 State", func() {
 						choiceButtons(c, "sel-state", []choiceItem{
 							{"默认", selectState == forms.StateDefault, func() { selectState = forms.StateDefault }},
@@ -622,8 +622,8 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 					controlRow(c, t, "标签 Label", func() {
 						forms.Input(c, &radioLabel, forms.InputProps{Placeholder: "Theme"})
 					})
-					controlRow(c, t, "横向排布 Horizontal", func() { forms.Switch(c.Key("rd-hor"), "", &radioHorizontal) })
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("rd-dis"), "", &radioDis) })
+					controlSwitch(c, t, "横向排布 Horizontal", "rd-hor", &radioHorizontal)
+					controlSwitch(c, t, "禁用状态 Disabled", "rd-dis", &radioDis)
 					controlRow(c, t, "校验状态 State", func() {
 						choiceButtons(c, "rd-state", []choiceItem{
 							{"默认", radioState == forms.StateDefault, func() { radioState = forms.StateDefault }},
@@ -715,7 +715,7 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 					controlRow(c, t, "错误 Error", func() {
 						forms.Input(c, &taErr, forms.InputProps{Placeholder: "留空表示无错误"})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("ta-dis"), "", &taDisabled) })
+					controlSwitch(c, t, "禁用状态 Disabled", "ta-dis", &taDisabled)
 					controlRow(c, t, "校验状态 State", func() {
 						choiceButtons(c, "ta-state", []choiceItem{
 							{"默认", taState == forms.StateDefault, func() { taState = forms.StateDefault }},
@@ -840,7 +840,7 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 							{"错误", nfState == forms.StateError, func() { nfState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() { forms.Switch(c.Key("nf-dis"), "", &nfDisabled) })
+					controlSwitch(c, t, "禁用状态 Disabled", "nf-dis", &nfDisabled)
 					controlRow(c, t, "宽度 Width", func() {
 						vt := "自动"
 						if nfWidth > 0 {

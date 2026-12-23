@@ -1,9 +1,9 @@
 package forms
 
 import (
-	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -36,7 +36,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		sel := ui.SelectBase(c.Key("ink-select-"+key), value)

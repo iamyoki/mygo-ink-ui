@@ -44,7 +44,7 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 ## 3. Geometry, Flatness & 3-Tier Overlay-Only Elevation
 
 - **Corner Radius:** Strictly **`0px`** everywhere (`RadiusSm = RadiusMd = RadiusLg = 0`), except the opt-in `AvatarCircle` shape.
-- **Spacing Grid:** `4px` base unit (`t.Space(n)`).
+- **Spacing Grid:** `4px` base unit (`t.Space(n)`) for layout rhythm — padding, gaps, margins, and hit targets. Optical geometry (icon strokes, halftone pitch, stepper widths, compact chip padding) may use a `2px` sub-grid or explicit component constants where the 4px step would distort the control; keep such exceptions centralized and documented.
 - **Border & Rule Hierarchy (Strict — Zero Redundant Dividers):**
 
 | Tier | Token / Width | Color | Allowed Usage |
@@ -103,12 +103,14 @@ All VFX primitives share one ink-screen shader core (`shader_core.go`: `halftone
 - **Sliders vs Progress Bars (STRICTLY SEPARATED):**
   - **Slider:** Restrained **solid-color track (`4px`) + crisp `0px` square thumb (`10–12px`)** — zero noisy dither on drag tracks.
   - **Progress Bar:** Solid theme-color fill (`Accent` / `Text` / semantic) + **purely vertical `1.5px` Bayer `4×4` ordered-dithered scanning glow beam** (`beamW = min(Progress*0.28, 0.16)`, tint mix `0.32–0.72`, **zero skew, no flat white cutout slab**).
+- **Form Frame:** Every form field with metadata renders one vertical stack: a visible `Label` above the control (Sans Body `14`, weight `500`, `pal.Text`), then the control, then optional `Description` (muted Caption) and `Error` (Danger Caption) below it. The same `Label` prop supplies the control's accessibility name. Disabled fields dim the label and both captions to the canonical disabled ink — never leave a Danger-colored caption under a disabled control. Error non-empty escalates the control border to Danger; disabled always wins over error and focus. No separate label primitive exists; consumers do not compose labels outside the control.
 - **`DisplayBanner` (Approved Non-Semantic Pattern):** Borderless, shadowless `FusedInnerEdge` print plate (`pitch = 2.6px`, `1.5px` rim feel, solid ink core), wide soft cursor-tracking Radial Bloom (`1.65×H`), optical `haloText` rim; **only the trailing action chip (`ENTER →`) is interactive**.
 - **Selection Pattern:** Selectable lists and tables sit on a paper `Background` ground (or `CardSunken` tray) and highlight the selected item as a borderless lifted `Surface` plate with a small `5px` cobalt square dot — never nested outlined boxes.
 - **Disabled Pattern:** Quiet, unmistakable inactive state — **no diagonal hatch**. Shift background, border, AND text simultaneously toward desaturated neutral gray (`pal.SurfaceSunken` / `pal.Divider` / muted ink). `Primary` and `Danger` retain only a faint desaturated trace of their semantic hue so the control clearly reads disabled.
 - **Motion:** Instant zero-flash state switches (`Motion.Instant = true`) with crisp tactile vertical press sink (translating the **entire** button element including text via `.Translate(0, pressCollapse)`). Indeterminate loading indicators (`Spinner`, `Skeleton`) animate by default; `ReduceMotion` or an explicit static setting holds a recognizable static frame.
 - **Avatar:** Square `0px` by default; `AvatarCircle` opts into a circular clip. `AvatarInitials` and `AvatarDiceBear` variants expose multiple DiceBear styles, async loading, URL caching, and initials fallback.
-- **Skeleton:** Halftone-printed placeholders (not flat `SurfaceSunken` blocks) described by a text pattern DSL — `-` rectangular cells, `o` circular cells, spaces as gaps — with unit `Size`, `Shimmer`/`Fade` animations, and a `None` static frame.
+- **Badge / Tag Group:** `Badge(BadgeTag)` and removable `TagGroup` tags share one structural chip chrome: `1.5px` `pal.Border` outline in both themes, plus the `1px` `pal.BorderSubtle` inner rim on dark enabled tags — never flip the tag border to a thinner `1px` outline in dark mode.
+- **Skeleton:** Halftone-printed placeholders (not flat `SurfaceSunken` blocks) described by a text pattern DSL — `-` rectangular cells, `o` circular cells, spaces as gaps — with unit `Size`, `Shimmer`/`Fade` animations, and a `None` static frame. Dark mode raises halftone density so the placeholder frame stays legible on `Surface`.
 - **Spinner:** Ring, Dots, and Ticks geometric styles in `Accent` / `TextMuted` / `Divider`; animates by default and holds a static frame under reduced motion or `SpinnerStatic`.
 
 ## 7. New Component Authoring Checklist

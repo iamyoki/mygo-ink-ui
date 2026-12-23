@@ -86,6 +86,36 @@ func TestDisabledControlsIgnoreInput(t *testing.T) {
 	}
 }
 
+func TestCompactControlsMeetMinimumHitTarget(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "Ada"
+	on := true
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Column(c).Fill().Padding(16).Gap(12).Children(func() {
+			Input(c, &val, InputProps{Label: "Name", Clearable: true})
+			Switch(c, "Paper grain", &on)
+		})
+	}, 320, 180)
+	tt.Frame()
+
+	clear, ok := tt.AccessByRole(ui.RoleButton, "Clear")
+	if !ok {
+		t.Fatal("Clear button not accessible")
+	}
+	if clear.Bounds.W < 24 || clear.Bounds.H < 24 {
+		t.Errorf("Clear hit target should be at least 24x24, got %.1fx%.1f", clear.Bounds.W, clear.Bounds.H)
+	}
+	sw, ok := tt.AccessByRole(ui.RoleSwitch, "Paper grain")
+	if !ok {
+		t.Fatal("Switch not accessible")
+	}
+	if sw.Bounds.H < 28 {
+		t.Errorf("Switch hit target height should be at least 28, got %.1f", sw.Bounds.H)
+	}
+}
+
 func TestSliderPointerDrag(t *testing.T) {
 	tok := theme.LightPaper()
 	val := float32(0.1)
@@ -126,9 +156,7 @@ func TestInputSelectAllOnFocus(t *testing.T) {
 	}, 320, 90)
 	tt.Frame()
 
-	if err := tt.Click("按钮文案"); err != nil {
-		t.Fatalf("click input: %v", err)
-	}
+	clickRole(t, tt, ui.RoleTextField, "按钮文案")
 	tt.Frame()
 	tt.Type("新文案")
 	if val != "新文案" {
@@ -163,7 +191,7 @@ func TestInputAndTextareaDisabledDimmedChrome(t *testing.T) {
 	}, 320, 240)
 	tt.Frame()
 	// Confirm disabled Input/Textarea do not accept typing.
-	_ = tt.Click("DisInput")
+	clickRole(t, tt, ui.RoleTextField, "DisInput")
 	tt.Type("nope")
 	if vDis != "Disabled text" {
 		t.Fatalf("disabled input should ignore typing, got %q", vDis)
@@ -187,9 +215,7 @@ func TestSelectChooseOption(t *testing.T) {
 	}, 320, 220)
 	tt.Frame()
 
-	if err := tt.Click("Choose"); err != nil {
-		t.Fatalf("open select: %v", err)
-	}
+	clickRole(t, tt, ui.RolePopUpButton, "Choose")
 	tt.Frame()
 	if err := tt.Click("Beta"); err != nil {
 		t.Fatalf("select Beta: %v", err)

@@ -89,9 +89,7 @@ func comboboxStories() []storyModule {
 							{"错误", cbState == forms.StateError, func() { cbState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "禁用状态 Disabled", func() {
-						forms.Switch(c.Key("cb-dis"), "", &cbDisabled)
-					})
+					controlSwitch(c, t, "禁用状态 Disabled", "cb-dis", &cbDisabled)
 					controlRow(c, t, "当前值 Value", func() {
 						choiceButtons(c, "cb-val", []choiceItem{
 							{"钴蓝", cbVal == "cobalt", func() { cbVal = "cobalt" }},

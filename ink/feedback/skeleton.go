@@ -152,6 +152,12 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 			}
 			painter.Clip(shape, radius, func() {
 				painter.Fill(shape, fill, radius)
+				// Dark surfaces need a denser halftone ground to keep the
+				// recognizable static placeholder frame legible against Surface.
+				darkBoost := float32(0.10)
+				if !pal.Dark {
+					darkBoost = 0
+				}
 				density := float32(0.15)
 				switch p.Animation {
 				case SkeletonFade:
@@ -162,6 +168,7 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 				default:
 					density = 0.13
 				}
+				density += darkBoost
 				vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 					Spacing: 3.0,
 					Density: density,
@@ -176,7 +183,7 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 						painter.Clip(inter, 0, func() {
 							vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 								Spacing: 2.4,
-								Density: 0.34,
+								Density: 0.34 + darkBoost,
 								Color:   halftone,
 								Mode:    vfx.HalftoneUniform,
 							})

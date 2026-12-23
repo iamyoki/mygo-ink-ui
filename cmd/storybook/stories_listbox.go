@@ -79,7 +79,7 @@ func listboxStory() storyModule {
 	lbMultiple := false
 	lbValue := "inbox"
 	lbValues := []string{"inbox", "starred"}
-	lbHeight := float32(220)
+	lbHeight := float32(232)
 	lbDesc := true
 
 	lbSingleSel := "drafts"
@@ -147,15 +147,11 @@ func listboxStory() storyModule {
 				lbMultiple = false
 				lbValue = "inbox"
 				lbValues = []string{"inbox", "starred"}
-				lbHeight = 220
+				lbHeight = 232
 				lbDesc = true
 			}, func() {
-				controlRow(c, t, "多选 Multiple", func() {
-					forms.Switch(c.Key("lb-multi"), "", &lbMultiple)
-				})
-				controlRow(c, t, "显示描述 Description", func() {
-					forms.Switch(c.Key("lb-desc"), "", &lbDesc)
-				})
+				controlSwitch(c, t, "多选 Multiple", "lb-multi", &lbMultiple)
+				controlSwitch(c, t, "显示描述 Description", "lb-desc", &lbDesc)
 				controlRow(c, t, "最大高度 Height", func() {
 					forms.Slider(c, "lb-height", &lbHeight, forms.SliderProps{
 						Min:       120,
@@ -231,25 +227,25 @@ data.ListBox(c, "views", nil, data.ListBoxProps{Label: "Views", EmptyText: "暂�
 value := "starred"
 data.ListBox(c, "views", options, data.ListBoxProps{
 	Label:  "Views",
-	Height: 220,
+	Height: 232,
 	Value:  &value,
 })`, func() {
 				data.ListBox(c, "lb-ex-desc", listboxDemoOptions(true, 4), data.ListBoxProps{
 					Label:  "Views",
 					Value:  &lbExSel,
-					Height: 220,
+					Height: 232,
 				}).Width(420)
 			})
 
 			host.exampleCard(c, t, "listbox-scroll", "LISTBOX · 超出高度滚动", `data.ListBox(c, "views", options, data.ListBoxProps{
 	Label:  "Views",
-	Height: 160,
+	Height: 172,
 	Value:  &value,
 })`, func() {
 				data.ListBox(c, "lb-ex-scroll", listboxDemoOptions(true, 0), data.ListBoxProps{
 					Label:  "Scrollable views",
 					Value:  &lbExScrollSel,
-					Height: 160,
+					Height: 172,
 				}).Width(420)
 			})
 

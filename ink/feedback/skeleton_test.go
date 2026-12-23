@@ -245,6 +245,44 @@ func TestSkeletonManualPhaseIsDeterministic(t *testing.T) {
 	}
 }
 
+func TestSkeletonDarkHalftoneStaysLegible(t *testing.T) {
+	tok := theme.DarkCarbon()
+	pal := tok.Palette
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
+			Skeleton(c, SkeletonProps{
+				Pattern:   "--------",
+				Size:      20,
+				Animation: SkeletonNone,
+				Label:     "Dark placeholder",
+			})
+		})
+	}, 260, 140)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleStatus, "Dark placeholder")
+	if !ok {
+		t.Fatal("missing Skeleton status node")
+	}
+	img := tt.Image()
+	inner := 3
+	total, lit := 0, 0
+	threshold := int(pal.Surface.R) + 20
+	for y := int(info.Bounds.Y) + inner; y < int(info.Bounds.Y+info.Bounds.H)-inner; y++ {
+		for x := int(info.Bounds.X) + inner; x < int(info.Bounds.X+info.Bounds.W)-inner; x++ {
+			r, _, _, _ := img.At(x, y).RGBA()
+			total++
+			if int(r>>8) > threshold {
+				lit++
+			}
+		}
+	}
+	if total == 0 || float64(lit)/float64(total) < 0.15 {
+		t.Fatalf("dark Skeleton halftone coverage too faint: %d/%d pixels above Surface+20", lit, total)
+	}
+}
+
 func TestSkeletonThemeSwitch(t *testing.T) {
 	for _, tc := range []struct {
 		name string

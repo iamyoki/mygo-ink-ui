@@ -155,7 +155,7 @@ func feedbackStories() []storyModule {
 						}
 						choiceButtons(c, "alt-tone", items)
 					})
-					controlRow(c, t, "可关闭 Dismissible", func() { forms.Switch(c.Key("alt-dismiss"), "", &alertDismissible) })
+					controlSwitch(c, t, "可关闭 Dismissible", "alt-dismiss", &alertDismissible)
 				}, func() {
 					if alertVisible {
 						feedback.Alert(c, alertMessage, feedback.AlertProps{
@@ -236,7 +236,7 @@ func feedbackStories() []storyModule {
 						}
 						choiceButtons(c, "tst-tone", items)
 					})
-					controlRow(c, t, "可关闭 Closable", func() { forms.Switch(c.Key("tst-close"), "", &toastClosable) })
+					controlSwitch(c, t, "可关闭 Closable", "tst-close", &toastClosable)
 				}, func() {
 					if toastVisible {
 						feedback.Toast(c, toastMessage, feedback.ToastProps{
@@ -320,7 +320,7 @@ func feedbackStories() []storyModule {
 						}
 						choiceButtons(c, "spn-size", items)
 					})
-					controlRow(c, t, "动画 Animate", func() { forms.Switch(c.Key("spn-anim"), "", &spinnerAnimate) })
+					controlSwitch(c, t, "动画 Animate", "spn-anim", &spinnerAnimate)
 				}, func() {
 					motion := feedback.SpinnerAnimate
 					if !spinnerAnimate {

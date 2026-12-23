@@ -40,9 +40,7 @@ func TestComboboxFilterAndChoose(t *testing.T) {
 	if info.Value != "Alpha" {
 		t.Fatalf("expected selected label Alpha in the input, got value %q", info.Value)
 	}
-	if err := tt.Click("Favorite"); err != nil {
-		t.Fatalf("open combobox: %v", err)
-	}
+	clickRole(t, tt, ui.RoleComboBox, "Favorite")
 	tt.Frame()
 	for _, want := range []string{"Beta", "Gamma"} {
 		if !tt.HasText(want) {
@@ -73,6 +71,49 @@ func TestComboboxFilterAndChoose(t *testing.T) {
 	}
 }
 
+func TestComboboxPopupAlignsWithFieldEdge(t *testing.T) {
+	tok := theme.LightPaper()
+	val := "a"
+	opts := []SelectOption{
+		{Value: "a", Label: "Alpha"},
+		{Value: "b", Label: "Beta"},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Combobox(c, "align", &val, opts, ComboboxProps{
+				Label:       "Fruit",
+				Placeholder: "Pick one",
+				Description: "Helper copy",
+				Width:       260,
+			})
+		})
+	}, 360, 260)
+	tt.Frame()
+
+	clickRole(t, tt, ui.RoleComboBox, "Fruit")
+	tt.Frame()
+
+	input, ok := tt.AccessByRole(ui.RoleComboBox, "Fruit")
+	if !ok {
+		t.Fatal("Fruit combobox not found")
+	}
+	desc, ok := tt.Find("Helper copy")
+	if !ok {
+		t.Fatal("combobox description not found")
+	}
+	if dx := input.Bounds.X - desc.X; dx < -1 || dx > 1 {
+		t.Errorf("combobox input should share the field left edge: input x=%.1f, field content x=%.1f (dx=%.1f)", input.Bounds.X, desc.X, dx)
+	}
+	option, ok := tt.Find("Beta")
+	if !ok {
+		t.Fatal("Beta option not found")
+	}
+	if dx := option.X - desc.X; dx < 7 || dx > 12 {
+		t.Errorf("popup option text should sit at the field edge plus panel/item inset (~10): option x=%.1f, field x=%.1f (dx=%.1f)", option.X, desc.X, dx)
+	}
+}
+
 func TestComboboxKeyboardNavigationAndEscape(t *testing.T) {
 	tok := theme.LightPaper()
 	val := ""
@@ -86,9 +127,7 @@ func TestComboboxKeyboardNavigationAndEscape(t *testing.T) {
 	}, 320, 300)
 	tt.Frame()
 
-	if err := tt.Click("Pick"); err != nil {
-		t.Fatalf("open combobox: %v", err)
-	}
+	clickRole(t, tt, ui.RoleComboBox, "Pick")
 	tt.Frame()
 	// Down highlights the first option, then the second; Enter chooses it.
 	tt.Key(0, ui.KeyDown)
@@ -103,9 +142,7 @@ func TestComboboxKeyboardNavigationAndEscape(t *testing.T) {
 	}
 
 	// Reopen and close with Escape without changing the value.
-	if err := tt.Click("Pick"); err != nil {
-		t.Fatalf("reopen combobox: %v", err)
-	}
+	clickRole(t, tt, ui.RoleComboBox, "Pick")
 	tt.Frame()
 	if !tt.HasText("Gamma") {
 		t.Fatalf("reopened popup should show Gamma, texts=%q", tt.Texts())
@@ -133,9 +170,7 @@ func TestComboboxMouseClickOption(t *testing.T) {
 	}, 320, 300)
 	tt.Frame()
 
-	if err := tt.Click("Mouse fruit"); err != nil {
-		t.Fatalf("open combobox: %v", err)
-	}
+	clickRole(t, tt, ui.RoleComboBox, "Mouse fruit")
 	tt.Frame()
 	if !tt.HasText("Beta") || !tt.HasText("Gamma") {
 		t.Fatalf("popup should render options before click, texts=%q", tt.Texts())
@@ -183,6 +218,9 @@ func TestComboboxClearFocusRing(t *testing.T) {
 	info, ok := tt.AccessByRole(ui.RoleButton, "Clear")
 	if !ok {
 		t.Fatal("Clear button not accessible")
+	}
+	if info.Bounds.W < 24 || info.Bounds.H < 24 {
+		t.Errorf("Combobox Clear hit target should be at least 24x24, got %.1fx%.1f", info.Bounds.W, info.Bounds.H)
 	}
 	img := tt.Image()
 	pal := tok.Palette
@@ -270,7 +308,9 @@ func TestComboboxDisabled(t *testing.T) {
 	}, 320, 220)
 	tt.Frame()
 
-	_ = tt.Click("Locked")
+	if info, ok := tt.AccessByRole(ui.RoleComboBox, "Locked"); ok {
+		tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	}
 	tt.Frame()
 	tt.Type("zzz")
 	tt.Frame()
@@ -341,9 +381,7 @@ func TestComboboxNoMatchEmptyState(t *testing.T) {
 	}, 320, 260)
 	tt.Frame()
 
-	if err := tt.Click("Search"); err != nil {
-		t.Fatalf("open combobox: %v", err)
-	}
+	clickRole(t, tt, ui.RoleComboBox, "Search")
 	tt.Frame()
 	tt.Type("zzz")
 	tt.Frame()

@@ -3,10 +3,10 @@ package forms
 import (
 	"strings"
 
-	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
+	"github.com/iamyoki/mygo-ink-ui/internal/chrome"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -40,16 +40,19 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	meta := newFieldMeta(p.Description, p.Error, p.State, p.Width)
+	meta := newFieldMeta(p.Label, p.Description, p.Error, p.State, p.Width, p.Disabled)
 
 	build := func() ui.Element {
 		a11y := resolveA11yLabel(p.Label, p.Placeholder, "Combobox")
 		fc := resolveFieldChrome(t, p.Disabled, meta.state(), false)
 
-		root := ui.Row(c.Key("ink-combobox-"+key)).
+		// Keep the root free of padding and border layout so the native
+		// ComboboxBase input, which anchors the floating panel, shares the
+		// field's left edge and full width. Padding lives inside the input and
+		// the field border is stroked over the same rect (never inset).
+		root := ui.Row(c.Key("ink-combobox-" + key)).
 			AlignItems(ui.Center).
 			Gap(t.Space(2)).
-			Padding(6, 10).
 			Background(fc.Bg)
 		if p.Width > 0 {
 			root.Width(p.Width)
@@ -75,6 +78,7 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 			inp := cb.Input.
 				Grow(1).
 				MinWidth(0).
+				Padding(6, 10).
 				Label(a11y).
 				Font(t.Typography.Sans).
 				FontSize(t.Typography.BodySize).
@@ -92,8 +96,9 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 				clr := ui.ButtonBase(c.Key("clear")).
 					Role(ui.RoleButton).
 					Label("Clear").
-					Size(18, 18).
+					Size(24, 24).
 					Center().
+					Margin(0, t.Space(2), 0, 0).
 					Cursor(ui.CursorPointer).
 					FocusRingColor(pal.Accent).
 					FocusRingOffset(2)
@@ -101,7 +106,7 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 					clr.Background(pal.SurfaceHover)
 				}
 				clr.Draw(func(painter *ui.Painter, r ui.Rect) {
-					painter.Icon(lucide.X(), ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}, pal.TextMuted)
+					painter.Icon(lucide.X(), ui.Rect{X: r.X + 5, Y: r.Y + 5, W: r.W - 10, H: r.H - 10}, pal.TextMuted)
 				})
 				if clr.Clicked() {
 					*value = ""
@@ -211,7 +216,9 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 		}
 
 		fc = resolveFieldChrome(t, p.Disabled, meta.state(), focused)
-		root.Border(fc.BorderWidth, fc.Border)
+		root.DrawOver(func(painter *ui.Painter, r ui.Rect) {
+			painter.Stroke(r, fc.Border, 0, fc.BorderWidth)
+		})
 		return root
 	}
 

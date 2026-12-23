@@ -35,15 +35,11 @@ type badgeTagChrome struct {
 
 func resolveBadgeTagChrome(t theme.Tokens) badgeTagChrome {
 	pal := t.Palette
-	border := pal.Border
-	if pal.Dark {
-		border = pal.BorderSubtle
-	}
 	return badgeTagChrome{
 		Bg:          pal.Background,
 		Fg:          pal.Text,
-		Border:      border,
-		BorderWidth: t.Metrics.BorderThin,
+		Border:      pal.Border,
+		BorderWidth: t.Metrics.BorderDefault,
 	}
 }
 
@@ -116,6 +112,10 @@ func Badge(c *ui.Context, label string, props ...BadgeProps) ui.Element {
 				painter.Fill(r, bg, 0)
 			}
 			painter.Stroke(r, border, 0, bw)
+			if p.Variant == BadgeTag && pal.Dark {
+				inner := ui.Rect{X: r.X + bw, Y: r.Y + bw, W: max(0, r.W-bw*2), H: max(0, r.H-bw*2)}
+				painter.Stroke(inner, pal.BorderSubtle, 0, 1)
+			}
 			if dbl {
 				inner := ui.Rect{X: r.X + 2.5, Y: r.Y + 2.5, W: r.W - 5, H: r.H - 5}
 				painter.Stroke(inner, border, 0, 0.75)

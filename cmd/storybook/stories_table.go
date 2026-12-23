@@ -230,10 +230,10 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 				tableHeight = 220
 				tableActivated = ""
 			}, func() {
-				controlRow(c, t, "多选 Multi", func() { forms.Switch(c.Key("tb-multi"), "", &tableMulti) })
-				controlRow(c, t, "空数据 Empty", func() { forms.Switch(c.Key("tb-empty"), "", &tableEmpty) })
+				controlSwitch(c, t, "多选 Multi", "tb-multi", &tableMulti)
+				controlSwitch(c, t, "空数据 Empty", "tb-empty", &tableEmpty)
 				controlRow(c, t, "高度 Height", func() {
-					forms.Slider(c, "tb-height", &tableHeight, forms.SliderProps{Min: 160, Max: 280, ValueText: snippetFloat(tableHeight) + "px"})
+					forms.Slider(c, "tb-height", &tableHeight, forms.SliderProps{Min: 200, Max: 320, ValueText: snippetFloat(tableHeight) + "px"})
 				})
 			}, preview)
 

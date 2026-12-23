@@ -10,6 +10,7 @@ import (
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
+	"github.com/iamyoki/mygo-ink-ui/ink/forms"
 	"github.com/iamyoki/mygo-ink-ui/ink/lucide"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
@@ -255,6 +256,12 @@ func controlRow(c *ui.Context, t theme.Tokens, label string, ctrl func()) {
 	})
 }
 
+// controlSwitch renders a boolean inspector row whose label is part of the
+// Switch's accessible name and click target, instead of a tiny unlabeled track.
+func controlSwitch(c *ui.Context, t theme.Tokens, label, key string, on *bool) {
+	forms.Switch(c.Key(key), label, on).Padding(t.Space(1), 0)
+}
+
 // usageCard renders the single interactive Usage block: preview and Code Panel
 // stacked in the left column, always-visible Controls in a full-height right column.
 func (a *storybookApp) usageCard(c *ui.Context, t theme.Tokens, key string, code func() string, reset func(), controls func(), preview func()) {
@@ -383,8 +390,10 @@ func matrixGrid(c *ui.Context, t theme.Tokens, cols int, cells []matrixCell) {
 				cc := cell
 				ui.Column(c).
 					FillWidth().
+					FillHeight().
 					MinWidth(0).
 					Gap(t.Space(2)).
+					Justify(ui.SpaceBetween).
 					AlignItems(ui.Start).
 					Children(func() {
 						ui.Row(c).FillWidth().MinHeight(48).AlignItems(ui.Center).Children(cc.Preview)
