@@ -65,7 +65,7 @@ func (a *storybookApp) overviewView(c *ui.Context, t theme.Tokens) {
 		a.overviewPackageIndex(c, t)
 
 		data.Divider(c, data.DividerProps{
-			Label:  "MYGO-INK v2.0 · GITHUB.COM/IAMYOKI/MYGO-INK-UI",
+			Label:  fmt.Sprintf("MYGO-INK %s · GITHUB.COM/IAMYOKI/MYGO-INK-UI", storybookVersion()),
 			Tokens: &t,
 		})
 	})
@@ -76,7 +76,7 @@ func (a *storybookApp) overviewHero(c *ui.Context, t theme.Tokens) {
 
 	ui.Column(c).FillWidth().Gap(t.Space(4)).Children(func() {
 		ui.Row(c).FillWidth().Gap(t.Space(2)).AlignItems(ui.Center).Wrap().Children(func() {
-			data.Badge(c, "v2.0", data.BadgeProps{Variant: data.BadgeInverse, Tokens: &t})
+			data.Badge(c, storybookVersion(), data.BadgeProps{Variant: data.BadgeInverse, Tokens: &t})
 			data.Badge(c, "PURE GO", data.BadgeProps{Tokens: &t})
 			data.Badge(c, "0px DIE-CUT", data.BadgeProps{Tokens: &t})
 			data.Badge(c, tr(c, "LIGHT & DARK", "亮暗双模式"), data.BadgeProps{Tokens: &t})

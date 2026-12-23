@@ -1226,3 +1226,31 @@ func TestRouterNavigationHistoryAndDeepLinks(t *testing.T) {
 		t.Fatalf("unknown route should fall back to Overview, got mode=%v", mode)
 	}
 }
+
+func TestStorybookVersionResolutionAndDisplay(t *testing.T) {
+	orig := appVersion
+	t.Cleanup(func() { appVersion = orig })
+
+	appVersion = "dev"
+	if got := storybookVersion(); got != "dev" {
+		t.Fatalf("storybookVersion() with dev = %q, want 'dev'", got)
+	}
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+	if !tt.HasText("dev") {
+		t.Fatal("expected 'dev' version badge rendered on Overview/Sidebar")
+	}
+
+	appVersion = "v0.1.0"
+	if got := storybookVersion(); got != "v0.1.0" {
+		t.Fatalf("storybookVersion() with injected tag = %q, want 'v0.1.0'", got)
+	}
+	tt.Frame()
+	if !tt.HasText("v0.1.0") {
+		t.Fatal("expected injected 'v0.1.0' version badge rendered on Overview/Sidebar")
+	}
+	if !tt.HasText("MYGO-INK v0.1.0") {
+		t.Fatal("expected Overview footer divider to display injected 'v0.1.0'")
+	}
+}

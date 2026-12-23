@@ -2,6 +2,6 @@
   "name": "mygo-ink Storybook",
   "slug": "mygo-ink-storybook",
   "identifier": "io.github.iamyoki.mygo-ink.storybook",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "main": "./cmd/storybook"
 }

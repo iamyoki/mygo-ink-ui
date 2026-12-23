@@ -1,4 +1,4 @@
-// Command storybook launches the interactive mygo-ink v2.0 Component Storybook.
+// Command storybook launches the interactive mygo-ink Component Storybook.
 // Uses a thin host shell and isolated per-category Story Modules.
 //
 //	go run ./cmd/storybook
@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"runtime/debug"
 	"strings"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/actions"
@@ -19,6 +20,19 @@ import (
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 )
+
+// appVersion is injected at build time via MYGO_LDFLAGS="-X main.appVersion=vX.Y.Z".
+var appVersion = "dev"
+
+func storybookVersion() string {
+	if appVersion != "" && appVersion != "dev" {
+		return appVersion
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
+}
 
 // storyModule is a self-contained catalog entry owning its metadata, isolated state,
 // preview, controls, snippet, and optional overlay layer.
@@ -368,7 +382,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 					Bold().
 					LetterSpacing(-0.2).
 					TextColor(pal.Text)
-				data.Badge(c, "v2.0")
+				data.Badge(c, storybookVersion())
 			})
 
 			a.search.renderInput(c, t, a.stories, func(i int) {
@@ -661,7 +675,7 @@ func main() {
 	app := newStorybookApp()
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
-			Title:     "mygo-ink — Component Storybook v2.0",
+			Title:     "mygo-ink — Component Storybook " + storybookVersion(),
 			Width:     1260,
 			Height:    880,
 			MinWidth:  940,
