@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode"
 )
 
 const repoRoot = ".."
@@ -227,5 +228,36 @@ func TestVfxTokenAgnostic(t *testing.T) {
 				t.Errorf("%s:%d: ink/vfx must stay token-agnostic and must not import %s", rel, pos.Line, imp.Path.Value)
 			}
 		}
+	})
+}
+
+func containsCJK(s string) bool {
+	for _, r := range s {
+		if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) ||
+			(r >= 0x3000 && r <= 0x303F) ||
+			(r >= 0xFF00 && r <= 0xFFEF) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestNoHardcodedCJKStrings(t *testing.T) {
+	walkGoFiles(t, []string{"ink"}, func(rel string, fset *token.FileSet, file *ast.File, _ []string) {
+		ast.Inspect(file, func(n ast.Node) bool {
+			lit, ok := n.(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				return true
+			}
+			val, err := strconv.Unquote(lit.Value)
+			if err != nil {
+				val = lit.Value
+			}
+			if containsCJK(val) {
+				pos := fset.Position(lit.Pos())
+				t.Errorf("%s:%d: hardcoded CJK string %q in non-test ink/ source (use explicit props with English defaults; ADR-0004)", rel, pos.Line, val)
+			}
+			return true
+		})
 	})
 }

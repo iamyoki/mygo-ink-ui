@@ -54,7 +54,7 @@ func Select(c *ui.Context, key string, value *string, options []SelectOption, pr
 		if display == "" {
 			display = p.Placeholder
 			if display == "" {
-				display = "请选择..."
+				display = "Select..."
 			}
 			isPlaceholder = true
 		}

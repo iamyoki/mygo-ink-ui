@@ -75,3 +75,12 @@ func TestWithAlphaAndResolve(t *testing.T) {
 		t.Fatalf("expected >1 alpha clamped to 255")
 	}
 }
+
+func TestPresetNamesAreNeutral(t *testing.T) {
+	if got := LightPaper().Palette.Name; got != "LightPaper" {
+		t.Errorf("LightPaper().Palette.Name = %q, want %q", got, "LightPaper")
+	}
+	if got := DarkCarbon().Palette.Name; got != "DarkCarbon" {
+		t.Errorf("DarkCarbon().Palette.Name = %q, want %q", got, "DarkCarbon")
+	}
+}
