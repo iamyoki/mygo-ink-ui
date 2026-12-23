@@ -37,7 +37,7 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 | `Danger` / `Hover` / `Pressed` / `Text` | `#BE2A2A` / `#A52323` / `#8D1C1C` / `#F9FAFC` | `#E65C5C` / `#EB7373` / `#CF4848` / `#141414` | Destructive actions & error state (AA ≥ 4.5:1) |
 | `Selection` | `#1E4FE0` @ `16%` | `#3465F2` @ `28%` | Text selection highlight |
 | `Inverse` / `InverseText` | `#17181B` / `#F9F9F6` | `#ECECE8` / `#161616` | High-contrast chips, active ghost toggle |
-| `HalftoneInk` | `#1A1C20` @ `30%` | `#000000` @ `55%` | Header fade bands, ghost hover washes |
+| `HalftoneInk` | `#1A1C20` @ `30%` | `#ECECE8` @ `30%` | Header fade bands, ghost hover washes (`30%` light ink on dark surfaces) |
 | `Scrim` | `#17181B` @ `36%` | `#000000` @ `58%` | Modal / Drawer translucent backdrop scrim |
 | `ShadowSM` / `ShadowLG` | `#1A1C20` @ `42%` / `48%` | `#000000` @ `68%` / `72%` | Overlay-only IGN Bloom shadow core inks |
 

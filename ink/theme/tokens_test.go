@@ -48,6 +48,20 @@ func TestGrainOpacityClamping(t *testing.T) {
 	}
 }
 
+func TestHalftoneInkPolarity(t *testing.T) {
+	light := LightPaper().Palette
+	if light.HalftoneInk.R >= light.Surface.R {
+		t.Fatalf("light HalftoneInk should be darker than Surface: ink=%+v surface=%+v", light.HalftoneInk, light.Surface)
+	}
+	dark := DarkCarbon().Palette
+	if dark.HalftoneInk.R <= dark.Surface.R {
+		t.Fatalf("dark HalftoneInk should be lighter than Surface: ink=%+v surface=%+v", dark.HalftoneInk, dark.Surface)
+	}
+	if dark.HalftoneInk.A == 0 || dark.HalftoneInk.A == 255 {
+		t.Fatalf("dark HalftoneInk should be a translucent wash, got alpha=%d", dark.HalftoneInk.A)
+	}
+}
+
 func TestWithAlphaAndResolve(t *testing.T) {
 	base := LightPaper()
 	got := WithAlpha(base.Palette.Accent, 0.5)

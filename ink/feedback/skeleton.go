@@ -139,11 +139,6 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 	border := pal.BorderSubtle
 	bw := m.BorderDefault
 	halftone := pal.HalftoneInk
-	if pal.Dark {
-		// HalftoneInk is near-black and disappears on dark Surface; use muted ink
-		// as a lighter, legible halftone print on the dark paper ground.
-		halftone = theme.WithAlpha(pal.TextMuted, 0.55)
-	}
 
 	root := ui.Box(c).
 		Size(totalW, totalH).
