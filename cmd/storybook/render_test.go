@@ -1,14 +1,26 @@
 package main
 
 import (
+	"errors"
 	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+	"unicode"
 
 	"github.com/egoist/mygo/ui"
 )
+
+func containsCJK(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Han, r) || (r >= 0x3000 && r <= 0x303F) || (r >= 0xFF00 && r <= 0xFFEF) {
+			return true
+		}
+	}
+	return false
+}
 
 func storyIndex(t *testing.T, app *storybookApp, id string) int {
 	t.Helper()
@@ -61,25 +73,82 @@ func saveShot(t *testing.T, dir, name string, tt *ui.Tester) {
 }
 
 func TestAllStoriesRender(t *testing.T) {
-	app := newStorybookApp()
-	if len(app.stories) != 40 {
-		t.Fatalf("expected 40 registered stories, got %d", len(app.stories))
+	appEN := newStorybookApp()
+	appZH := newStorybookApp()
+	if len(appEN.stories) != 40 {
+		t.Fatalf("expected 40 registered stories, got %d", len(appEN.stories))
 	}
-	tt := ui.NewTester(app.view, 1260, 1180)
-	for i, st := range app.stories {
-		app.active = i
-		app.dark = false
-		tt.Frame()
-		if !tt.HasText(st.Name) {
-			t.Errorf("story %q (%s): expected header %q rendered", st.ID, st.Pkg, st.Name)
+	ttEN := ui.NewTester(appEN.view, 1260, 1180)
+	ttZH := ui.NewTester(appZH.view, 1260, 1180)
+	ttEN.SetLocale("en")
+	ttZH.SetLocale("zh-Hans")
+
+	for i, st := range appEN.stories {
+		appEN.active = i
+		appEN.dark = false
+		appZH.active = i
+		appZH.dark = false
+
+		if strings.TrimSpace(st.Summary) == "" {
+			t.Errorf("story %q: Summary (EN) must not be empty", st.ID)
+		} else if containsCJK(st.Summary) {
+			t.Errorf("story %q: EN Summary must not contain CJK: %q", st.ID, st.Summary)
 		}
-		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "查看代码"} {
-			if !tt.HasText(want) {
-				t.Errorf("story %q: expected %q rendered", st.ID, want)
+		if strings.TrimSpace(st.SummaryZH) == "" {
+			t.Errorf("story %q: SummaryZH must not be empty", st.ID)
+		} else if !containsCJK(st.SummaryZH) {
+			t.Errorf("story %q: SummaryZH should contain CJK: %q", st.ID, st.SummaryZH)
+		}
+
+		// English (default) mode.
+		ttEN.Frame()
+		if !ttEN.HasText(st.Name) {
+			t.Errorf("story %q (%s) [EN]: expected header %q rendered", st.ID, st.Pkg, st.Name)
+		}
+		if !ttEN.HasText(st.Summary) {
+			t.Errorf("story %q [EN]: expected English summary rendered", st.ID)
+		}
+		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "View code", "Reset"} {
+			if !ttEN.HasText(want) {
+				t.Errorf("story %q [EN]: expected %q rendered", st.ID, want)
 			}
 		}
-		if tt.HasText("LIVE CODE") {
-			t.Errorf("story %q: explanatory LIVE CODE label should not render", st.ID)
+		if ttEN.HasText("LIVE CODE") {
+			t.Errorf("story %q [EN]: explanatory LIVE CODE label should not render", st.ID)
+		}
+		ttEN.SetClipboard("")
+		if err := ttEN.Click("Copy code"); err != nil {
+			t.Errorf("story %q [EN]: click Copy code: %v", st.ID, err)
+		}
+		enSnippet := ttEN.Clipboard()
+
+		// Chinese (zh-Hans) mode.
+		ttZH.Frame()
+		if !ttZH.HasText(st.Name) {
+			t.Errorf("story %q (%s) [ZH]: expected header %q rendered", st.ID, st.Pkg, st.Name)
+		}
+		if st.SummaryZH != "" && !ttZH.HasText(st.SummaryZH) {
+			t.Errorf("story %q [ZH]: expected Chinese summary rendered", st.ID)
+		}
+		for _, want := range []string{"用法", "示例", "CONTROLS", "全部变体", "查看代码", "重置"} {
+			if !ttZH.HasText(want) {
+				t.Errorf("story %q [ZH]: expected %q rendered", st.ID, want)
+			}
+		}
+		if ttZH.HasText("LIVE CODE") {
+			t.Errorf("story %q [ZH]: explanatory LIVE CODE label should not render", st.ID)
+		}
+		ttZH.SetClipboard("")
+		if err := ttZH.Click("复制代码"); err != nil {
+			t.Errorf("story %q [ZH]: click 复制代码: %v", st.ID, err)
+		}
+		zhSnippet := ttZH.Clipboard()
+
+		if enSnippet == "" {
+			t.Errorf("story %q: expected non-empty usage Go snippet", st.ID)
+		}
+		if enSnippet != zhSnippet {
+			t.Errorf("story %q: usage Go snippet changed between EN and ZH locales", st.ID)
 		}
 	}
 }
@@ -97,7 +166,7 @@ func TestStorybookRenders(t *testing.T) {
 		saveShot(t, dir, "button-light.png", tt)
 
 		// Usage card is interactive with always-open controls and live code.
-		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "查看代码"} {
+		for _, want := range []string{"Usage", "Examples", "CONTROLS", "ALL VARIANTS", "View code"} {
 			if !tt.HasText(want) {
 				t.Errorf("expected %q on button story", want)
 			}
@@ -173,56 +242,170 @@ func TestStorybookRenders(t *testing.T) {
 	}
 }
 
+func hasAccess(tt *ui.Tester, name string) bool {
+	_, ok := tt.Access(name)
+	return ok
+}
+
+func TestUtilityClusterLocaleAndThemeToggle(t *testing.T) {
+	app := newStorybookApp()
+	var gotLocale string
+	app.setLocale = func(tag string) { gotLocale = tag }
+	tt := ui.NewTester(app.view, 1260, 1180)
+	app.active = storyIndex(t, app, "button")
+	tt.Frame()
+
+	// English is the default when c.Locale() is empty.
+	for _, want := range []string{"EN", "中", "Usage", "Examples", "CONTROLS", "ALL VARIANTS", "View code", "Reset"} {
+		if !tt.HasText(want) {
+			t.Errorf("default EN mode: expected %q rendered", want)
+		}
+	}
+	if !hasAccess(tt, "Switch to dark theme") {
+		t.Error("default EN light mode: expected theme button labeled 'Switch to dark theme'")
+	}
+
+	// Theme toggle inside top-right utility cluster.
+	if err := tt.Click("Switch to dark theme"); err != nil {
+		t.Fatalf("click theme toggle: %v", err)
+	}
+	tt.Frame()
+	if !app.dark {
+		t.Fatal("expected dark mode enabled after clicking theme toggle")
+	}
+	if !hasAccess(tt, "Switch to light theme") {
+		t.Error("EN dark mode: expected theme button labeled 'Switch to light theme'")
+	}
+	if err := tt.Click("Switch to light theme"); err != nil {
+		t.Fatalf("click theme toggle back to light: %v", err)
+	}
+	tt.Frame()
+	if app.dark {
+		t.Fatal("expected light mode restored after clicking theme toggle")
+	}
+
+	// Language toggle calls setLocale with "zh-Hans".
+	if err := tt.Click("中"); err != nil {
+		t.Fatalf("click 中 toggle: %v", err)
+	}
+	if gotLocale != "zh-Hans" {
+		t.Fatalf("clicking 中 requested locale %q, want %q", gotLocale, "zh-Hans")
+	}
+
+	// Drive active locale via Tester.SetLocale and verify ZH shell chrome.
+	tt.SetLocale("zh-Hans")
+	for _, want := range []string{"用法", "示例", "CONTROLS", "全部变体", "查看代码", "重置"} {
+		if !tt.HasText(want) {
+			t.Errorf("ZH mode: expected %q rendered", want)
+		}
+	}
+	if !hasAccess(tt, "切换暗色主题") {
+		t.Error("ZH light mode: expected theme button labeled '切换暗色主题'")
+	}
+
+	// Switching back to EN requests "en".
+	if err := tt.Click("EN"); err != nil {
+		t.Fatalf("click EN toggle: %v", err)
+	}
+	if gotLocale != "en" {
+		t.Fatalf("clicking EN requested locale %q, want %q", gotLocale, "en")
+	}
+	tt.SetLocale("en")
+	if !tt.HasText("View code") || !tt.HasText("Reset") {
+		t.Error("returning to EN mode did not restore English chrome")
+	}
+}
+
 func TestCodeCopyUpdatesClipboard(t *testing.T) {
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)
 	app.active = storyIndex(t, app, "button")
 	tt.Frame()
 
-	if err := tt.Click("复制代码"); err != nil {
+	// English copy success.
+	if err := tt.Click("Copy code"); err != nil {
 		t.Fatalf("click copy code: %v", err)
 	}
 	if got := tt.Clipboard(); got == "" {
 		t.Fatal("expected usage snippet copied to clipboard")
 	}
+	if !hasAccess(tt, "Copied") {
+		t.Fatal("expected copy confirmation label 'Copied' after successful copy")
+	}
+
+	// Copy failure must not show confirmation.
+	tt.Advance(2 * time.Second)
+	tt.SetClipboard("")
+	tt.FailClipboard(errors.New("clipboard denied"))
+	if err := tt.Click("Copy code"); err != nil {
+		t.Fatalf("click copy code under failure: %v", err)
+	}
+	if hasAccess(tt, "Copied") {
+		t.Fatal("expected no 'Copied' confirmation when clipboard write fails")
+	}
+
+	// Chinese copy success.
+	tt.FailClipboard(nil)
+	tt.SetLocale("zh-Hans")
+	if err := tt.Click("复制代码"); err != nil {
+		t.Fatalf("click 复制代码: %v", err)
+	}
+	if got := tt.Clipboard(); got == "" {
+		t.Fatal("expected usage snippet copied to clipboard in ZH mode")
+	}
+	if !hasAccess(tt, "已复制") {
+		t.Fatal("expected copy confirmation label '已复制' after successful copy in ZH mode")
+	}
 }
 
 func TestCodeToggleStaysCentered(t *testing.T) {
-	app := newStorybookApp()
-	tt := ui.NewTester(app.view, 1260, 1180)
-	app.active = storyIndex(t, app, "button")
-	tt.Frame()
+	for _, tc := range []struct {
+		name     string
+		locale   string
+		viewLbl  string
+		hideLbl  string
+	}{
+		{name: "EN", locale: "en", viewLbl: "View code", hideLbl: "Hide code"},
+		{name: "ZH", locale: "zh-Hans", viewLbl: "查看代码", hideLbl: "收起代码"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newStorybookApp()
+			tt := ui.NewTester(app.view, 1260, 1180)
+			app.active = storyIndex(t, app, "button")
+			tt.SetLocale(tc.locale)
 
-	before, ok := tt.Find("查看代码")
-	if !ok {
-		t.Fatal("collapsed code toggle not found")
-	}
-	if err := tt.Click("查看代码"); err != nil {
-		t.Fatalf("expand usage code: %v", err)
-	}
-	tt.Frame()
-	after, ok := tt.Find("收起代码")
-	if !ok {
-		t.Fatal("expanded code toggle not found")
-	}
+			before, ok := tt.Find(tc.viewLbl)
+			if !ok {
+				t.Fatalf("collapsed code toggle %q not found", tc.viewLbl)
+			}
+			if err := tt.Click(tc.viewLbl); err != nil {
+				t.Fatalf("expand usage code: %v", err)
+			}
+			tt.Frame()
+			after, ok := tt.Find(tc.hideLbl)
+			if !ok {
+				t.Fatalf("expanded code toggle %q not found", tc.hideLbl)
+			}
 
-	centerX := func(r ui.Rect) float32 { return r.X + r.W/2 }
-	if dx := centerX(after) - centerX(before); dx < -1 || dx > 1 {
-		t.Fatalf("code toggle moved horizontally by %.1fpx (collapsed %.1f, expanded %.1f)", dx, centerX(before), centerX(after))
-	}
-	if after.Y < before.Y-1 {
-		t.Fatalf("expanded code panel is shorter than collapsed: toggle y %.1f -> %.1f", before.Y, after.Y)
-	}
-	if after.X > 700 {
-		t.Fatalf("expanded code toggle jumped to the right edge: x=%.1f", after.X)
-	}
+			centerX := func(r ui.Rect) float32 { return r.X + r.W/2 }
+			if dx := centerX(after) - centerX(before); dx < -1 || dx > 1 {
+				t.Fatalf("code toggle moved horizontally by %.1fpx (collapsed %.1f, expanded %.1f)", dx, centerX(before), centerX(after))
+			}
+			if after.Y < before.Y-1 {
+				t.Fatalf("expanded code panel is shorter than collapsed: toggle y %.1f -> %.1f", before.Y, after.Y)
+			}
+			if after.X > 700 {
+				t.Fatalf("expanded code toggle jumped to the right edge: x=%.1f", after.X)
+			}
 
-	if err := tt.Click("收起代码"); err != nil {
-		t.Fatalf("collapse usage code: %v", err)
-	}
-	tt.Frame()
-	if !tt.HasText("查看代码") {
-		t.Fatal("collapsed code toggle did not return")
+			if err := tt.Click(tc.hideLbl); err != nil {
+				t.Fatalf("collapse usage code: %v", err)
+			}
+			tt.Frame()
+			if !tt.HasText(tc.viewLbl) {
+				t.Fatalf("collapsed code toggle %q did not return", tc.viewLbl)
+			}
+		})
 	}
 }
 

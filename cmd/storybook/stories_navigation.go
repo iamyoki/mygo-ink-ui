@@ -43,7 +43,8 @@ func navigationStories() []storyModule {
 			Category: "NAVIGATION",
 			Name:     "Tabs",
 			Pkg:      "ink/navigation",
-			Summary:  "索引卡页签组，原生 BorderWidth 对齐连续基线，选中态无多余外阴影。",
+			Summary:   "Index-card tabs with BorderWidth-aligned continuous baseline and flat active selection.",
+			SummaryZH: "索引卡页签组，原生 BorderWidth 对齐连续基线，选中态无多余外阴影。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				items := func(idx int) []navigation.TabItem {
@@ -60,11 +61,11 @@ func navigationStories() []storyModule {
 				}, func() {
 					for i := range tabLabels {
 						i := i
-						controlRow(c, t, fmt.Sprintf("页签 %d 文案", i+1), func() {
+						controlRow(c, t, fmt.Sprintf("Tab %d", i+1), func() {
 							forms.Input(c, &tabLabels[i], forms.InputProps{Placeholder: tabCodes[i]})
 						})
 					}
-					controlRow(c, t, "选中页签 Selected", func() {
+					controlRow(c, t, "Selected", func() {
 						items := []choiceItem{}
 						for i := range tabLabels {
 							idx := i
@@ -104,7 +105,7 @@ func navigationStories() []storyModule {
 }
 navigation.Tabs(c, tabs, &selected)`, 3, mat)
 
-				host.exampleCard(c, t, "tabs-index", "TABS · 索引卡页签", `navigation.Tabs(c, []navigation.TabItem{
+				host.exampleCard(c, t, "tabs-index", tr(c, "TABS · Index card tabs", "TABS · 索引卡页签"), `navigation.Tabs(c, []navigation.TabItem{
 	{Label: "Overview", Code: "01"},
 	{Label: "Tokens", Code: "02"},
 	{Label: "Motion", Code: "03"},
@@ -123,7 +124,8 @@ navigation.Tabs(c, tabs, &selected)`, 3, mat)
 			Category: "NAVIGATION",
 			Name:     "Segmented",
 			Pkg:      "ink/navigation",
-			Summary:  "分段切换控件（基于原生 ui.SegmentedBase），反色选中态与锐利 0px 轮廓。",
+			Summary:   "Segmented toggle control built on ui.SegmentedBase with inverted selection and crisp 0px outline.",
+			SummaryZH: "分段切换控件（基于原生 ui.SegmentedBase），反色选中态与锐利 0px 轮廓。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "seg-usage", segCode, func() {
@@ -132,11 +134,11 @@ navigation.Tabs(c, tabs, &selected)`, 3, mat)
 				}, func() {
 					for i := range segLabels {
 						i := i
-						controlRow(c, t, fmt.Sprintf("分段 %d 文案", i+1), func() {
+						controlRow(c, t, fmt.Sprintf("Segment %d", i+1), func() {
 							forms.Input(c, &segLabels[i], forms.InputProps{Placeholder: "Label"})
 						})
 					}
-					controlRow(c, t, "选中项 Selected", func() {
+					controlRow(c, t, "Selected", func() {
 						items := []choiceItem{}
 						for i := range segLabels {
 							idx := i
@@ -164,7 +166,7 @@ navigation.Tabs(c, tabs, &selected)`, 3, mat)
 				host.matrixCard(c, t, "seg-matrix", `selected := 1
 navigation.Segmented(c, &selected, []string{"Day", "Week", "Month", "Year"})`, 2, mat)
 
-				host.exampleCard(c, t, "seg-month", "SEGMENTED · 时间范围切换", `selected := 2
+				host.exampleCard(c, t, "seg-month", tr(c, "SEGMENTED · Time range toggle", "SEGMENTED · 时间范围切换"), `selected := 2
 navigation.Segmented(c, &selected, []string{"Day", "Week", "Month", "Year"})`, func() {
 					sel := 2
 					navigation.Segmented(c, &sel, []string{"Day", "Week", "Month", "Year"})

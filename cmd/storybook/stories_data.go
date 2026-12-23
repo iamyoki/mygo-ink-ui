@@ -240,7 +240,8 @@ func dataStories() []storyModule {
 			Category: "DATA",
 			Name:     "Card",
 			Pkg:      "ink/data",
-			Summary:  "扁平纸张堆叠容器（Flat / Sunken / Accent），固定 38px 页眉半调带与原生 Border()。",
+			Summary:   "Flat paper-stack container (Flat / Sunken / Accent) with a fixed 38px halftone header band and native Border().",
+			SummaryZH: "扁平纸张堆叠容器（Flat / Sunken / Accent），固定 38px 页眉半调带与原生 Border()。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -253,27 +254,27 @@ func dataStories() []storyModule {
 					cardGap = 10
 					cardSelected = false
 				}, func() {
-					controlRow(c, t, "变体 Variant", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "card-var", []choiceItem{
 							{"Flat", cardVariant == data.CardFlat, func() { cardVariant = data.CardFlat }},
 							{"Sunken", cardVariant == data.CardSunken, func() { cardVariant = data.CardSunken }},
 							{"Accent", cardVariant == data.CardAccent, func() { cardVariant = data.CardAccent }},
 						})
 					})
-					controlRow(c, t, "页眉索引 IndexLabel", func() {
+					controlRow(c, t, "IndexLabel", func() {
 						forms.Input(c, &cardIndex, forms.InputProps{Placeholder: "DOC-01"})
 					})
-					controlRow(c, t, "页眉备注 HeaderNote", func() {
+					controlRow(c, t, "HeaderNote", func() {
 						forms.Input(c, &cardNote, forms.InputProps{Placeholder: "v2.0"})
 					})
-					controlSwitch(c, t, "右侧动作 HeaderRight", "cd-hr", &cardHeaderRight)
-					controlRow(c, t, "内边距 Padding", func() {
+					controlSwitch(c, t, "HeaderRight", "cd-hr", &cardHeaderRight)
+					controlRow(c, t, "Padding", func() {
 						forms.Slider(c, "cd-pad", &cardPad, forms.SliderProps{Min: 0, Max: 28, ValueText: snippetFloat(cardPad) + "px"})
 					})
-					controlRow(c, t, "间距 Gap", func() {
+					controlRow(c, t, "Gap", func() {
 						forms.Slider(c, "cd-gap", &cardGap, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(cardGap) + "px"})
 					})
-					controlSwitch(c, t, "选中态 Selected", "cd-sel", &cardSelected)
+					controlSwitch(c, t, "Selected", "cd-sel", &cardSelected)
 				}, func() {
 					pad, gap := cardPad, cardGap
 					props := data.CardProps{
@@ -316,7 +317,7 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 					matrixCard("Selected", data.CardProps{IndexLabel: "SELECTED", Selected: true}, "选中态 2px 钴蓝描边"),
 				})
 
-				host.exampleCard(c, t, "card-header", "CARD · 带页眉标签与动作", `data.Card(c, body, data.CardProps{
+				host.exampleCard(c, t, "card-header", tr(c, "CARD · Header label & action", "CARD · 带页眉标签与动作"), `data.Card(c, body, data.CardProps{
 	IndexLabel: "DOC-01",
 	HeaderNote: "v2.0",
 	HeaderRight: func() {
@@ -334,7 +335,7 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 					}).Width(420)
 				})
 
-				host.exampleCard(c, t, "card-sunken", "CARD · 凹槽分组", `data.Card(c, body, data.CardProps{
+				host.exampleCard(c, t, "card-sunken", tr(c, "CARD · Sunken group", "CARD · 凹槽分组"), `data.Card(c, body, data.CardProps{
 	Variant:    data.CardSunken,
 	IndexLabel: "GROUP",
 	Padding:    data.Float(12),
@@ -353,7 +354,8 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 			Category: "DATA",
 			Name:     "Badge & Stamp",
 			Pkg:      "ink/data",
-			Summary:  "等宽标签、反相芯片、双线校样印章与语义状态签。",
+			Summary:   "Monospace label chips, inverse pills, double-bordered proof stamps, and semantic status badges.",
+			SummaryZH: "等宽标签、反相芯片、双线校样印章与语义状态签。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "badge-usage", func() string {
@@ -366,10 +368,10 @@ data.Card(c, body, data.CardProps{IndexLabel: "SELECTED", Selected: true})`, 2, 
 					badgeLabel = "TAG"
 					badgeVariant = data.BadgeTag
 				}, func() {
-					controlRow(c, t, "文案", func() {
+					controlRow(c, t, "Text", func() {
 						forms.Input(c, &badgeLabel, forms.InputProps{Placeholder: "TAG"})
 					})
-					controlRow(c, t, "变体 Variant", func() {
+					controlRow(c, t, "Variant", func() {
 						items := []choiceItem{}
 						for _, v := range []data.BadgeVariant{data.BadgeTag, data.BadgeInverse, data.BadgeStamp, data.BadgeSuccess, data.BadgeWarning, data.BadgeDanger} {
 							vv := v
@@ -404,7 +406,7 @@ data.Badge(c, "OK", data.BadgeProps{Variant: data.BadgeSuccess})
 data.Badge(c, "WARN", data.BadgeProps{Variant: data.BadgeWarning})
 data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, 3, mat)
 
-				host.exampleCard(c, t, "badge-semantic", "BADGE · 语义状态签组", `data.Badge(c, "OK", data.BadgeProps{Variant: data.BadgeSuccess})
+				host.exampleCard(c, t, "badge-semantic", tr(c, "BADGE · Semantic status group", "BADGE · 语义状态签组"), `data.Badge(c, "OK", data.BadgeProps{Variant: data.BadgeSuccess})
 data.Badge(c, "WARN", data.BadgeProps{Variant: data.BadgeWarning})
 data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, func() {
 					ui.Row(c).Gap(t.Space(2)).Wrap().Children(func() {
@@ -420,7 +422,8 @@ data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, func() {
 			Category: "DATA",
 			Name:     "Progress & Scan",
 			Pkg:      "ink/data",
-			Summary:  "主题色实填 + 纯垂直 1.5px Bayer 4×4 有序抖动扫描光条，支持可选精密刻度尺。",
+			Summary:   "Solid theme-colored progress fill with a strictly vertical 1.5px Bayer 4×4 dithered scanning beam and optional precision ticks.",
+			SummaryZH: "主题色实填 + 纯垂直 1.5px Bayer 4×4 有序抖动扫描光条，支持可选精密刻度尺。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "progress-usage", progressCode, func() {
@@ -434,13 +437,13 @@ data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, func() {
 					progManual = false
 					progPhase = 0.35
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &progLabel, forms.InputProps{Placeholder: "Indexing"})
 					})
-					controlRow(c, t, "进度 Value", func() {
+					controlRow(c, t, "Value", func() {
 						forms.Slider(c, "pr-val", &progVal, forms.SliderProps{Min: 0, Max: 1, ValueText: fmt.Sprintf("%.0f%%", progVal*100)})
 					})
-					controlRow(c, t, "色调 Tone", func() {
+					controlRow(c, t, "Tone", func() {
 						items := []choiceItem{}
 						for _, tone := range []data.ProgressTone{data.ProgressAccent, data.ProgressInk, data.ProgressSuccess, data.ProgressWarning, data.ProgressDanger} {
 							tt := tone
@@ -448,15 +451,15 @@ data.Badge(c, "ERR", data.BadgeProps{Variant: data.BadgeDanger})`, func() {
 						}
 						choiceButtons(c, "pr-tone", items)
 					})
-					controlRow(c, t, "高度 Height", func() {
+					controlRow(c, t, "Height", func() {
 						forms.Slider(c, "pr-h", &progHeight, forms.SliderProps{Min: 6, Max: 26, ValueText: snippetFloat(progHeight) + "px"})
 					})
-					controlSwitch(c, t, "显示百分比 ShowPercent", "pr-pct", &progPct)
-					controlSwitch(c, t, "显示刻度 ShowTicks", "pr-tck", &progTicks)
-					controlSwitch(c, t, "半调扫描光条 Scan", "pr-scn", &progScan)
-					controlSwitch(c, t, "手动相位 ScanPhase", "pr-man", &progManual)
+					controlSwitch(c, t, "ShowPercent", "pr-pct", &progPct)
+					controlSwitch(c, t, "ShowTicks", "pr-tck", &progTicks)
+					controlSwitch(c, t, "Scan", "pr-scn", &progScan)
+					controlSwitch(c, t, "Manual ScanPhase", "pr-man", &progManual)
 					if progManual {
-						controlRow(c, t, "相位值", func() {
+						controlRow(c, t, "ScanPhase", func() {
 							forms.Slider(c, "pr-ph", &progPhase, forms.SliderProps{Min: 0, Max: 1, ValueText: snippetFloat(progPhase)})
 						})
 					}
@@ -495,7 +498,7 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 					}},
 				})
 
-				host.exampleCard(c, t, "progress-ticks", "PROGRESS · 半调扫描 + 刻度", `data.Progress(c, 0.68, data.ProgressProps{
+				host.exampleCard(c, t, "progress-ticks", tr(c, "PROGRESS · Halftone scan + ticks", "PROGRESS · 半调扫描 + 刻度"), `data.Progress(c, 0.68, data.ProgressProps{
 	Label:       "Indexing",
 	ShowPercent: true,
 	ShowTicks:   true,
@@ -510,7 +513,8 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 			Category: "DATA",
 			Name:     "DisplayBanner",
 			Pkg:      "ink/data",
-			Summary:  "无边框无投影的融合网点装饰板，带光学轮廓文字防淹没；仅右侧操作芯片可交互。",
+			Summary:   "Borderless, shadowless fused halftone print plate with optical rim text; only the trailing action chip is interactive.",
+			SummaryZH: "无边框无投影的融合网点装饰板，带光学轮廓文字防淹没；仅右侧操作芯片可交互。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "banner-usage", bannerCode, func() {
@@ -521,19 +525,19 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 					bannerAngle = 10
 					bannerClicks = 0
 				}, func() {
-					controlRow(c, t, "标题", func() {
+					controlRow(c, t, "Title", func() {
 						forms.Input(c, &bannerTitle, forms.InputProps{Placeholder: "MYGO-INK"})
 					})
-					controlRow(c, t, "副标题 Subtitle", func() {
-						forms.Input(c, &bannerSubtitle, forms.InputProps{Placeholder: "副标题"})
+					controlRow(c, t, "Subtitle", func() {
+						forms.Input(c, &bannerSubtitle, forms.InputProps{Placeholder: "Subtitle"})
 					})
-					controlRow(c, t, "操作文字 Action", func() {
+					controlRow(c, t, "Action", func() {
 						forms.Input(c, &bannerAction, forms.InputProps{Placeholder: "ENTER →"})
 					})
-					controlRow(c, t, "高度 Height", func() {
+					controlRow(c, t, "Height", func() {
 						forms.Slider(c, "bn-h", &bannerHeight, forms.SliderProps{Min: 56, Max: 140, ValueText: snippetFloat(bannerHeight) + "px"})
 					})
-					controlRow(c, t, "网角 AngleDeg", func() {
+					controlRow(c, t, "AngleDeg", func() {
 						forms.Slider(c, "bn-ang", &bannerAngle, forms.SliderProps{Min: 1, Max: 45, ValueText: snippetFloat(bannerAngle) + "°"})
 					})
 				}, func() {
@@ -560,7 +564,7 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 					}},
 				})
 
-				host.exampleCard(c, t, "banner-plate", "DISPLAYBANNER · 宣传板预设", `data.DisplayBanner(c, "MYGO-INK", data.DisplayBannerProps{
+				host.exampleCard(c, t, "banner-plate", tr(c, "DISPLAYBANNER · Print plate preset", "DISPLAYBANNER · 宣传板预设"), `data.DisplayBanner(c, "MYGO-INK", data.DisplayBannerProps{
 	Subtitle: "DECORATIVE PRINT PLATE",
 	Action:   "ENTER →",
 	OnAction: func() { clicks++ },
@@ -574,7 +578,8 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 			Category: "DATA",
 			Name:     "Divider",
 			Pkg:      "ink/data",
-			Summary:  "页内文档类实线、虚线与纸票打孔分割线，支持居中索引文字。",
+			Summary:   "Editorial solid, dashed, and perforated ticket dividers with optional centered index text.",
+			SummaryZH: "页内文档类实线、虚线与纸票打孔分割线，支持居中索引文字。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "divider-usage", func() string {
@@ -590,14 +595,14 @@ data.Progress(c, 0.55, data.ProgressProps{Label: "Danger", Tone: data.ProgressDa
 					divStyle = data.DividerSolid
 					divLabel = ""
 				}, func() {
-					controlRow(c, t, "样式 Style", func() {
+					controlRow(c, t, "Style", func() {
 						choiceButtons(c, "div-style", []choiceItem{
 							{"Solid", divStyle == data.DividerSolid, func() { divStyle = data.DividerSolid }},
 							{"Dashed", divStyle == data.DividerDashed, func() { divStyle = data.DividerDashed }},
 							{"Perforated", divStyle == data.DividerPerforated, func() { divStyle = data.DividerPerforated }},
 						})
 					})
-					controlRow(c, t, "索引文字 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &divLabel, forms.InputProps{Placeholder: "SECTION 01"})
 					})
 				}, func() {
@@ -615,7 +620,7 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 					{"Labeled", func() { data.Divider(c, data.DividerProps{Label: "SECTION 01"}) }},
 				})
 
-				host.exampleCard(c, t, "divider-labeled", "DIVIDER · 居中索引", `data.Divider(c, data.DividerProps{
+				host.exampleCard(c, t, "divider-labeled", tr(c, "DIVIDER · Centered index", "DIVIDER · 居中索引"), `data.Divider(c, data.DividerProps{
 	Style: data.DividerPerforated,
 	Label: "SECTION 01",
 })`, func() {
@@ -628,7 +633,8 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 			Category: "DATA",
 			Name:     "Accordion",
 			Pkg:      "ink/data",
-			Summary:  "折叠面板组（基于原生 ui.AccordionBase），1.5px 边框分割与 Lucide 箭头切换。",
+			Summary:   "Collapsible panel group built on ui.AccordionBase with 1.5px dividers and Lucide chevrons.",
+			SummaryZH: "折叠面板组（基于原生 ui.AccordionBase），1.5px 边框分割与 Lucide 箭头切换。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				accItems := func(openA, openB *bool) []data.AccordionItem {
@@ -654,9 +660,9 @@ data.Divider(c, data.DividerProps{Label: "SECTION 01"})`, 1, []matrixCell{
 					accOpenB = false
 					accBorderless = false
 				}, func() {
-					controlSwitch(c, t, "隐藏外边框 Borderless", "acc-nb", &accBorderless)
-					controlSwitch(c, t, "第一项展开", "acc-a", &accOpenA)
-					controlSwitch(c, t, "第二项展开", "acc-b", &accOpenB)
+					controlSwitch(c, t, "Borderless", "acc-nb", &accBorderless)
+					controlSwitch(c, t, "Item 1 Open", "acc-a", &accOpenA)
+					controlSwitch(c, t, "Item 2 Open", "acc-b", &accOpenB)
 				}, func() {
 					data.Accordion(c, accItems(&accOpenA, &accOpenB), data.AccordionProps{Borderless: accBorderless}).Width(520)
 				})
@@ -674,7 +680,7 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 					}},
 				})
 
-				host.exampleCard(c, t, "accordion-borderless", "ACCORDION · 卡片内无边框", `data.Accordion(c, items, data.AccordionProps{
+				host.exampleCard(c, t, "accordion-borderless", tr(c, "ACCORDION · Borderless in card", "ACCORDION · 卡片内无边框"), `data.Accordion(c, items, data.AccordionProps{
 	Borderless: true,
 })`, func() {
 					a, b := false, true
@@ -687,7 +693,8 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 			Category: "DATA",
 			Name:     "Avatar",
 			Pkg:      "ink/data",
-			Summary:  "身份头像：支持字母 Initials 与 DiceBear 多风格变体，矩形 / 圆形形状，本地示例预载与实时请求 DiceBear API 异步加载并按 URL 缓存，失败回退首字母。",
+			Summary:   "Identity mark supporting Initials and DiceBear styles, square or circle shape, URL-cached async loading, and initials fallback.",
+			SummaryZH: "身份头像：支持字母 Initials 与 DiceBear 多风格变体，矩形 / 圆形形状，本地示例预载与实时请求 DiceBear API 异步加载并按 URL 缓存，失败回退首字母。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "avatar-usage", avatarCode, func() {
@@ -700,22 +707,22 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 					avatarShape = data.AvatarSquare
 					avatarSize = 40
 				}, func() {
-					controlRow(c, t, "姓名 Name", func() {
+					controlRow(c, t, "Name", func() {
 						forms.Input(c, &avatarName, forms.InputProps{Placeholder: "Ada Lovelace"})
 					})
-					controlRow(c, t, "种子 Seed（留空使用姓名）", func() {
-						forms.Input(c, &avatarSeed, forms.InputProps{Placeholder: "留空使用姓名"})
+					controlRow(c, t, "Seed", func() {
+						forms.Input(c, &avatarSeed, forms.InputProps{Placeholder: "Defaults to Name"})
 					})
-					controlRow(c, t, "变体 Variant", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "av-variant", []choiceItem{
-							{"自动 Auto", avatarVariant == data.AvatarAuto && !avatarUseImage, func() { avatarUseImage = false; avatarVariant = data.AvatarAuto }},
-							{"字母 Initials", avatarVariant == data.AvatarInitials, func() { avatarUseImage = false; avatarVariant = data.AvatarInitials }},
+							{"Auto", avatarVariant == data.AvatarAuto && !avatarUseImage, func() { avatarUseImage = false; avatarVariant = data.AvatarAuto }},
+							{"Initials", avatarVariant == data.AvatarInitials, func() { avatarUseImage = false; avatarVariant = data.AvatarInitials }},
 							{"DiceBear", avatarVariant == data.AvatarDiceBear, func() { avatarUseImage = false; avatarVariant = data.AvatarDiceBear }},
-							{"图片 Image", avatarUseImage, func() { avatarUseImage = true; avatarVariant = data.AvatarAuto }},
+							{"Image", avatarUseImage, func() { avatarUseImage = true; avatarVariant = data.AvatarAuto }},
 						})
 					})
 					if avatarVariant != data.AvatarInitials && !avatarUseImage {
-						controlRow(c, t, "风格 DiceBearStyle", func() {
+						controlRow(c, t, "DiceBearStyle", func() {
 							items := []choiceItem{}
 							for _, style := range data.DiceBearStyles() {
 								st := style
@@ -729,16 +736,16 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 							choiceButtons(c, "av-style", items)
 						})
 					}
-					controlRow(c, t, "形状 Shape", func() {
+					controlRow(c, t, "Shape", func() {
 						choiceButtons(c, "av-shape", []choiceItem{
-							{"矩形 Square", avatarShape == data.AvatarSquare, func() { avatarShape = data.AvatarSquare }},
-							{"圆形 Circle", avatarShape == data.AvatarCircle, func() { avatarShape = data.AvatarCircle }},
+							{"Square", avatarShape == data.AvatarSquare, func() { avatarShape = data.AvatarSquare }},
+							{"Circle", avatarShape == data.AvatarCircle, func() { avatarShape = data.AvatarCircle }},
 						})
 					})
-					controlRow(c, t, "尺寸 Size", func() {
+					controlRow(c, t, "Size", func() {
 						forms.Slider(c, "av-size", &avatarSize, forms.SliderProps{Min: 24, Max: 72, ValueText: fmt.Sprintf("%dpx", int(avatarSize+0.5))})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "av-dis", &avatarDisabled)
+					controlSwitch(c, t, "Disabled", "av-dis", &avatarDisabled)
 				}, func() {
 					props := data.AvatarProps{
 						Variant:       avatarVariant,
@@ -771,7 +778,7 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Di
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Disabled: true, Size: 40})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: portrait, Size: 40})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarAuto, Image: portrait, Shape: data.AvatarCircle, Size: 40})
-// 首帧 / 请求失败回退首字母
+// Falls back to initials on first frame or load failure
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "unavailable", Size: 40})`, 4, []matrixCell{
 					{"Initials · 字母", func() {
 						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
@@ -795,7 +802,7 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Se
 					}},
 				})
 
-				host.exampleCard(c, t, "avatar-styles", "AVATAR · 多风格与形状", `for i, style := range data.DiceBearStyles() {
+				host.exampleCard(c, t, "avatar-styles", tr(c, "AVATAR · Styles & shapes", "AVATAR · 多风格与形状"), `for i, style := range data.DiceBearStyles() {
 	shape := data.AvatarSquare
 	if i%2 == 1 {
 		shape = data.AvatarCircle
@@ -819,7 +826,7 @@ data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Se
 					})
 				})
 
-				host.exampleCard(c, t, "avatar-sizes", "AVATAR · 多尺寸", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 24})
+				host.exampleCard(c, t, "avatar-sizes", tr(c, "AVATAR · Sizes", "AVATAR · 多尺寸"), `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 24})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 32})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 40})
 data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 56})`, func() {

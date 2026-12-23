@@ -593,7 +593,8 @@ func vfxStories() []storyModule {
 			Category: "VFX",
 			Name:     "Image",
 			Pkg:      "ink/vfx",
-			Summary:  "通过 vfx.Image 对任意 *ui.Bitmap 做实时印刷风格化：原图 / Bayer 抖动 / 半调（网点 / 融合 / 星点）。",
+			Summary:   "Real-time print stylization for any *ui.Bitmap via vfx.Image: Original, Bayer dither, and Halftone (Lattice / Fused / Stipple).",
+			SummaryZH: "通过 vfx.Image 对任意 *ui.Bitmap 做实时印刷风格化：原图 / Bayer 抖动 / 半调（网点 / 融合 / 星点）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				bmp := getSamplePortraitBitmap()
@@ -613,48 +614,48 @@ func vfxStories() []storyModule {
 					posterJitter = 0.12
 					posterSeed = 7
 				}, func() {
-					controlRow(c, t, "效果", func() {
+					controlRow(c, t, "Mode", func() {
 						choiceButtons(c, "poster-mode", []choiceItem{
-							{"原图", posterMode == vfx.StylizeOriginal, func() { posterMode = vfx.StylizeOriginal }},
-							{"半调", posterMode == vfx.StylizeHalftone, func() { posterMode = vfx.StylizeHalftone }},
+							{"Original", posterMode == vfx.StylizeOriginal, func() { posterMode = vfx.StylizeOriginal }},
+							{"Halftone", posterMode == vfx.StylizeHalftone, func() { posterMode = vfx.StylizeHalftone }},
 							{"Bayer", posterMode == vfx.StylizeBayer, func() { posterMode = vfx.StylizeBayer }},
 						})
 					})
 					if posterMode == vfx.StylizeHalftone {
-						controlRow(c, t, "半调样式", func() {
+						controlRow(c, t, "HalftoneStyle", func() {
 							choiceButtons(c, "poster-style", []choiceItem{
-								{"网点", posterStyle == vfx.HalftoneLattice, func() { posterStyle = vfx.HalftoneLattice }},
-								{"融合", posterStyle == vfx.HalftoneFused, func() { posterStyle = vfx.HalftoneFused }},
-								{"星点", posterStyle == vfx.HalftoneStipple, func() { posterStyle = vfx.HalftoneStipple }},
+								{"Lattice", posterStyle == vfx.HalftoneLattice, func() { posterStyle = vfx.HalftoneLattice }},
+								{"Fused", posterStyle == vfx.HalftoneFused, func() { posterStyle = vfx.HalftoneFused }},
+								{"Stipple", posterStyle == vfx.HalftoneStipple, func() { posterStyle = vfx.HalftoneStipple }},
 							})
 						})
 					}
-					controlRow(c, t, "像素尺寸", func() {
+					controlRow(c, t, "CellSize", func() {
 						forms.Slider(c, "poster-cell", &posterCell, forms.SliderProps{Min: 1, Max: 5, ValueText: snippetFloat(posterCell) + "px"})
 					})
-					controlRow(c, t, "混合强度", func() {
+					controlRow(c, t, "Strength", func() {
 						forms.Slider(c, "poster-str", &posterStr, forms.SliderProps{Min: 0, Max: 1, ValueText: fmt.Sprintf("%.0f%%", posterStr*100)})
 					})
-					controlRow(c, t, "色阶", func() {
+					controlRow(c, t, "Levels", func() {
 						forms.Slider(c, "poster-lvl", &posterLevels, forms.SliderProps{Min: 2, Max: 12, ValueText: snippetFloat(posterLevels)})
 					})
-					controlRow(c, t, "饱和度", func() {
+					controlRow(c, t, "Saturation", func() {
 						forms.Slider(c, "poster-sat", &posterSat, forms.SliderProps{Min: 0, Max: 1.6, ValueText: snippetFloat(posterSat)})
 					})
-					controlRow(c, t, "对比度", func() {
+					controlRow(c, t, "Contrast", func() {
 						forms.Slider(c, "poster-con", &posterCon, forms.SliderProps{Min: 0.6, Max: 1.8, ValueText: snippetFloat(posterCon)})
 					})
-					controlRow(c, t, "阈值 Threshold", func() {
+					controlRow(c, t, "Threshold", func() {
 						forms.Slider(c, "poster-th", &posterThreshold, forms.SliderProps{Min: 0, Max: 0.6, ValueText: snippetFloat(posterThreshold)})
 					})
 					if posterMode == vfx.StylizeHalftone {
-						controlRow(c, t, "网角", func() {
+						controlRow(c, t, "AngleDeg", func() {
 							forms.Slider(c, "poster-ang", &posterAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(posterAngle) + "°"})
 						})
-						controlRow(c, t, "抖动 Jitter", func() {
+						controlRow(c, t, "Jitter", func() {
 							forms.Slider(c, "poster-jit", &posterJitter, forms.SliderProps{Min: 0, Max: 0.85, ValueText: snippetFloat(posterJitter)})
 						})
-						controlRow(c, t, "随机种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "poster-seed", &posterSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(posterSeed)})
 						})
 					}
@@ -683,10 +684,10 @@ func vfxStories() []storyModule {
 						},
 					})
 				}
-				host.matrixCard(c, t, "poster-matrix", `// 同一 vfx.Image 引擎切换效果与半调样式
+				host.matrixCard(c, t, "poster-matrix", `// Switch modes and halftone styles on the same vfx.Image engine
 // Mode: Original / Bayer / Halftone(HalftoneLattice / HalftoneFused / HalftoneStipple)`, 4, matrixCells)
 
-				host.exampleCard(c, t, "poster-stipple", "POSTER · 半调星点（噪点辉光）", fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
+				host.exampleCard(c, t, "poster-stipple", tr(c, "POSTER · Halftone stipple (noise glow)", "POSTER · 半调星点（噪点辉光）"), fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
 	Mode:          vfx.StylizeHalftone,
 	HalftoneStyle: vfx.HalftoneStipple,
 	CellSize:      1.8,
@@ -712,7 +713,7 @@ func vfxStories() []storyModule {
 					}).Size(280, 480).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "poster-bayer", "POSTER · Bayer 三阶双色", fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
+				host.exampleCard(c, t, "poster-bayer", tr(c, "POSTER · Bayer 3-level duotone", "POSTER · Bayer 三阶双色"), fmt.Sprintf(`vfx.Image(c, bmp, vfx.ImageProps{
 	Mode:       vfx.StylizeBayer,
 	CellSize:   2.0,
 	Levels:     3,
@@ -732,7 +733,7 @@ func vfxStories() []storyModule {
 					}).Size(280, 480).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "poster-dotmatrix", "POSTER · BOSS 半调点阵海报", `// 深色试样色仅用于 cmd/storybook 海报示例
+				host.exampleCard(c, t, "poster-dotmatrix", tr(c, "POSTER · BOSS halftone poster", "POSTER · BOSS 半调点阵海报"), `// Dark specimen colors scoped to cmd/storybook poster example
 bondGround, bondSilver := ui.Hex("#111212"), ui.Hex("#E4E6E4")
 vfx.Texture(c, fn, vfx.TextureProps{
 	Variant:  vfx.TextureDotField,
@@ -749,8 +750,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 	Levels:        6,
 	Saturation:    0.0,
 	Contrast:      1.40,
-	Threshold:     0.20, // 压掉低亮度背景杂物，只保留主体高光轮廓
-	AngleDeg:      0, // 正交圆点网格
+	Threshold:     0.20, // Suppress low-luminance background clutter
+	AngleDeg:      0, // Orthogonal dot grid
 	PaperColor:    bondGround,
 	InkColor:      bondSilver,
 }).Size(520, 520)`, func() {
@@ -823,7 +824,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 			Category: "VFX",
 			Name:     "Texture",
 			Pkg:      "ink/vfx",
-			Summary:  "程序化纹理原语容器，统一拥有 Halftone / Fused / Risograph / DotField / Surface 五种变体。",
+			Summary:   "Procedural texture primitive unifying Halftone, Fused, Risograph, DotField, and Surface variants.",
+			SummaryZH: "程序化纹理原语容器，统一拥有 Halftone / Fused / Risograph / DotField / Surface 五种变体。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -843,7 +845,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					texFMode = vfx.FusedLinearRight
 					texEdge = 24
 				}, func() {
-					controlRow(c, t, "变体", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "tex-var", []choiceItem{
 							{"Halftone", texVariant == vfx.TextureHalftone, func() { texVariant = vfx.TextureHalftone }},
 							{"Fused", texVariant == vfx.TextureFused, func() { texVariant = vfx.TextureFused }},
@@ -852,7 +854,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							{"Surface", texVariant == vfx.TextureSurface, func() { texVariant = vfx.TextureSurface }},
 						})
 					})
-					controlRow(c, t, "墨色", func() {
+					controlRow(c, t, "Color", func() {
 						choiceButtons(c, "tex-col", []choiceItem{
 							{"Text", texColor == "Text", func() { texColor = "Text" }},
 							{"Accent", texColor == "Accent", func() { texColor = "Accent" }},
@@ -860,7 +862,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							{"Danger", texColor == "Danger", func() { texColor = "Danger" }},
 						})
 					})
-					controlRow(c, t, "底色", func() {
+					controlRow(c, t, "Background", func() {
 						choiceButtons(c, "tex-bg", []choiceItem{
 							{"Surface", texBg == "Surface", func() { texBg = "Surface" }},
 							{"Sunken", texBg == "SurfaceSunken", func() { texBg = "SurfaceSunken" }},
@@ -869,16 +871,16 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					})
 					switch texVariant {
 					case vfx.TextureHalftone:
-						controlRow(c, t, "密度", func() {
+						controlRow(c, t, "Density", func() {
 							forms.Slider(c, "tex-dens", &texDensity, forms.SliderProps{Min: 0.04, Max: 0.72, ValueText: snippetFloat(texDensity)})
 						})
-						controlRow(c, t, "间距", func() {
+						controlRow(c, t, "Spacing", func() {
 							forms.Slider(c, "tex-space", &texSpacing, forms.SliderProps{Min: 2, Max: 6, ValueText: snippetFloat(texSpacing) + "px"})
 						})
-						controlRow(c, t, "网角", func() {
+						controlRow(c, t, "AngleDeg", func() {
 							forms.Slider(c, "tex-ang", &texAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(texAngle) + "°"})
 						})
-						controlRow(c, t, "覆盖形状", func() {
+						controlRow(c, t, "HalftoneMode", func() {
 							items := []choiceItem{}
 							for _, m := range []vfx.HalftoneMode{vfx.HalftoneUniform, vfx.HalftoneFadeDown, vfx.HalftoneFadeUp, vfx.HalftoneFadeRight} {
 								mode := m
@@ -886,23 +888,23 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							}
 							choiceButtons(c, "tex-hmode", items)
 						})
-						controlRow(c, t, "抖动 Jitter", func() {
+						controlRow(c, t, "Jitter", func() {
 							forms.Slider(c, "tex-jit", &texJitter, forms.SliderProps{Min: 0, Max: 0.85, ValueText: snippetFloat(texJitter)})
 						})
-						controlRow(c, t, "种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "tex-seed", &texSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(texSeed)})
 						})
 					case vfx.TextureFused:
-						controlRow(c, t, "密度", func() {
+						controlRow(c, t, "Density", func() {
 							forms.Slider(c, "tex-dens", &texDensity, forms.SliderProps{Min: 0.04, Max: 0.72, ValueText: snippetFloat(texDensity)})
 						})
-						controlRow(c, t, "间距", func() {
+						controlRow(c, t, "Spacing", func() {
 							forms.Slider(c, "tex-space", &texSpacing, forms.SliderProps{Min: 2, Max: 6, ValueText: snippetFloat(texSpacing) + "px"})
 						})
-						controlRow(c, t, "网角", func() {
+						controlRow(c, t, "AngleDeg", func() {
 							forms.Slider(c, "tex-ang", &texAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(texAngle) + "°"})
 						})
-						controlRow(c, t, "融合方向", func() {
+						controlRow(c, t, "FusedMode", func() {
 							items := []choiceItem{}
 							for _, m := range []vfx.FusedMode{vfx.FusedLinearRight, vfx.FusedLinearDown, vfx.FusedLinearUp, vfx.FusedInnerEdge} {
 								mode := m
@@ -911,32 +913,32 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							choiceButtons(c, "tex-fmode", items)
 						})
 						if texFMode == vfx.FusedInnerEdge {
-							controlRow(c, t, "边缘宽度", func() {
+							controlRow(c, t, "EdgeWidth", func() {
 								forms.Slider(c, "tex-edge", &texEdge, forms.SliderProps{Min: 6, Max: 64, ValueText: snippetFloat(texEdge) + "px"})
 							})
 						}
-						controlRow(c, t, "抖动 Jitter", func() {
+						controlRow(c, t, "Jitter", func() {
 							forms.Slider(c, "tex-jit", &texJitter, forms.SliderProps{Min: 0, Max: 0.85, ValueText: snippetFloat(texJitter)})
 						})
-						controlRow(c, t, "种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "tex-seed", &texSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(texSeed)})
 						})
 					case vfx.TextureDotField:
-						controlRow(c, t, "稀疏密度 Density", func() {
+						controlRow(c, t, "Density", func() {
 							forms.Slider(c, "tex-dens", &texDensity, forms.SliderProps{Min: 0.005, Max: 0.6, ValueText: snippetFloat(texDensity)})
 						})
-						controlRow(c, t, "像素尺寸", func() {
+						controlRow(c, t, "CellSize", func() {
 							forms.Slider(c, "tex-cell", &texCell, forms.SliderProps{Min: 1, Max: 5, ValueText: snippetFloat(texCell) + "px"})
 						})
-						controlRow(c, t, "种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "tex-seed", &texSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(texSeed)})
 						})
 					case vfx.TextureRisograph, vfx.TextureSurface:
-						controlRow(c, t, "颗粒强度", func() {
+						controlRow(c, t, "GrainAmount", func() {
 							forms.Slider(c, "tex-grain", &texGrain, forms.SliderProps{Min: 0.01, Max: 0.16, ValueText: snippetFloat(texGrain)})
 						})
 						if texVariant == vfx.TextureSurface {
-							controlSwitch(c, t, "暗色纸纹", "tex-dark", &texDark)
+							controlSwitch(c, t, "Dark", "tex-dark", &texDark)
 						}
 					}
 				}, func() {
@@ -964,10 +966,10 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						},
 					})
 				}
-				host.matrixCard(c, t, "vfx-tex-matrix", `// Texture 统一拥有五种变体
+				host.matrixCard(c, t, "vfx-tex-matrix", `// Texture unifies five procedural variants
 // Variant: TextureHalftone / TextureFused / TextureRisograph / TextureDotField / TextureSurface`, 3, mat)
 
-				host.exampleCard(c, t, "tex-riso", "RISograph · 丝网印刷颗粒", `vfx.Texture(c, fn, vfx.TextureProps{
+				host.exampleCard(c, t, "tex-riso", tr(c, "RISOGRAPH · Screen-print grain", "RISOGRAPH · 丝网印刷颗粒"), `vfx.Texture(c, fn, vfx.TextureProps{
 	Variant:     vfx.TextureRisograph,
 	Color:       pal.Accent,
 	GrainAmount: 0.06,
@@ -981,7 +983,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}).FillWidth().Height(100).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "tex-dotfield", "DOTFIELD · 随机稀疏点阵", `vfx.Texture(c, fn, vfx.TextureProps{
+				host.exampleCard(c, t, "tex-dotfield", tr(c, "DOTFIELD · Sparse random dots", "DOTFIELD · 随机稀疏点阵"), `vfx.Texture(c, fn, vfx.TextureProps{
 	Variant:    vfx.TextureDotField,
 	Color:      pal.Text,
 	Density:    0.24,
@@ -999,7 +1001,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}).FillWidth().Height(100).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "tex-surface", "SURFACE · 全局纸纹底纹", `vfx.Texture(c, fn, vfx.TextureProps{
+				host.exampleCard(c, t, "tex-surface", tr(c, "SURFACE · Global paper grain", "SURFACE · 全局纸纹底纹"), `vfx.Texture(c, fn, vfx.TextureProps{
 	Variant:     vfx.TextureSurface,
 	Color:       pal.Text,
 	GrainAmount: 0.06,
@@ -1024,7 +1026,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 			Category: "VFX",
 			Name:     "Gradient",
 			Pkg:      "ink/vfx",
-			Summary:  "支持 Bayer 有序抖动与半调两族效果，覆盖 LinearRight / LinearDown / Diagonal / Radial 四种方向。",
+			Summary:   "Bayer dither and Halftone gradients across LinearRight, LinearDown, LinearDiagonal, and Radial directions.",
+			SummaryZH: "支持 Bayer 有序抖动与半调两族效果，覆盖 LinearRight / LinearDown / Diagonal / Radial 四种方向。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -1040,21 +1043,21 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					gradJitter = 0.05
 					gradSeed = 7
 				}, func() {
-					controlRow(c, t, "效果", func() {
+					controlRow(c, t, "Effect", func() {
 						choiceButtons(c, "grad-eff", []choiceItem{
 							{"Bayer", gradEffect == vfx.StylizeBayer, func() { gradEffect = vfx.StylizeBayer }},
-							{"半调", gradEffect == vfx.StylizeHalftone, func() { gradEffect = vfx.StylizeHalftone }},
+							{"Halftone", gradEffect == vfx.StylizeHalftone, func() { gradEffect = vfx.StylizeHalftone }},
 						})
 					})
-					controlRow(c, t, "方向", func() {
+					controlRow(c, t, "Mode", func() {
 						choiceButtons(c, "grad-mode", []choiceItem{
-							{"→ 横向", gradMode == vfx.GradientLinearRight, func() { gradMode = vfx.GradientLinearRight }},
-							{"↓ 纵向", gradMode == vfx.GradientLinearDown, func() { gradMode = vfx.GradientLinearDown }},
-							{"斜向", gradMode == vfx.GradientLinearDiagonal, func() { gradMode = vfx.GradientLinearDiagonal }},
-							{"径向", gradMode == vfx.GradientRadial, func() { gradMode = vfx.GradientRadial }},
+							{"→ Right", gradMode == vfx.GradientLinearRight, func() { gradMode = vfx.GradientLinearRight }},
+							{"↓ Down", gradMode == vfx.GradientLinearDown, func() { gradMode = vfx.GradientLinearDown }},
+							{"Diagonal", gradMode == vfx.GradientLinearDiagonal, func() { gradMode = vfx.GradientLinearDiagonal }},
+							{"Radial", gradMode == vfx.GradientRadial, func() { gradMode = vfx.GradientRadial }},
 						})
 					})
-					controlRow(c, t, "终色", func() {
+					controlRow(c, t, "ColorB", func() {
 						choiceButtons(c, "grad-col", []choiceItem{
 							{"Accent", gradColorB == "Accent", func() { gradColorB = "Accent" }},
 							{"Text", gradColorB == "Text", func() { gradColorB = "Text" }},
@@ -1062,32 +1065,32 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							{"Danger", gradColorB == "Danger", func() { gradColorB = "Danger" }},
 						})
 					})
-					controlRow(c, t, "像素尺寸", func() {
+					controlRow(c, t, "CellSize", func() {
 						forms.Slider(c, "grad-cell", &gradCell, forms.SliderProps{Min: 1, Max: 5, ValueText: snippetFloat(gradCell) + "px"})
 					})
-					controlRow(c, t, "色阶", func() {
+					controlRow(c, t, "Levels", func() {
 						forms.Slider(c, "grad-lvl", &gradLevels, forms.SliderProps{Min: 2, Max: 12, ValueText: snippetFloat(gradLevels)})
 					})
 					if gradMode == vfx.GradientRadial {
-						controlRow(c, t, "径向半径", func() {
+						controlRow(c, t, "RadiusNorm", func() {
 							forms.Slider(c, "grad-rad", &gradRadius, forms.SliderProps{Min: 0.2, Max: 1.4, ValueText: snippetFloat(gradRadius)})
 						})
 					}
 					if gradEffect == vfx.StylizeHalftone {
-						controlRow(c, t, "半调样式", func() {
+						controlRow(c, t, "HalftoneStyle", func() {
 							choiceButtons(c, "grad-style", []choiceItem{
-								{"网点", gradStyle == vfx.HalftoneLattice, func() { gradStyle = vfx.HalftoneLattice }},
-								{"融合", gradStyle == vfx.HalftoneFused, func() { gradStyle = vfx.HalftoneFused }},
-								{"星点", gradStyle == vfx.HalftoneStipple, func() { gradStyle = vfx.HalftoneStipple }},
+								{"Lattice", gradStyle == vfx.HalftoneLattice, func() { gradStyle = vfx.HalftoneLattice }},
+								{"Fused", gradStyle == vfx.HalftoneFused, func() { gradStyle = vfx.HalftoneFused }},
+								{"Stipple", gradStyle == vfx.HalftoneStipple, func() { gradStyle = vfx.HalftoneStipple }},
 							})
 						})
-						controlRow(c, t, "网角", func() {
+						controlRow(c, t, "AngleDeg", func() {
 							forms.Slider(c, "grad-ang", &gradAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(gradAngle) + "°"})
 						})
-						controlRow(c, t, "抖动 Jitter", func() {
+						controlRow(c, t, "Jitter", func() {
 							forms.Slider(c, "grad-jit", &gradJitter, forms.SliderProps{Min: 0, Max: 0.85, ValueText: snippetFloat(gradJitter)})
 						})
-						controlRow(c, t, "种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "grad-seed", &gradSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(gradSeed)})
 						})
 					}
@@ -1121,11 +1124,11 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						})
 					}
 				}
-				host.matrixCard(c, t, "vfx-grad-matrix", `// 两族效果 × 四种方向
+				host.matrixCard(c, t, "vfx-grad-matrix", `// Two effect families × four directions
 // Effect: vfx.StylizeBayer / vfx.StylizeHalftone
 // Mode:   vfx.GradientLinearRight / LinearDown / LinearDiagonal / Radial`, 4, mat)
 
-				host.exampleCard(c, t, "grad-bayer-radial", "GRADIENT · Bayer 径向", `vfx.Gradient(c, fn, vfx.GradientProps{
+				host.exampleCard(c, t, "grad-bayer-radial", tr(c, "GRADIENT · Bayer radial", "GRADIENT · Bayer 径向"), `vfx.Gradient(c, fn, vfx.GradientProps{
 	Mode:       vfx.GradientRadial,
 	Effect:     vfx.StylizeBayer,
 	ColorA:     pal.Surface,
@@ -1145,7 +1148,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}).FillWidth().Height(100).BorderWidth(t.Metrics.BorderDefault).BorderColor(pal.Border)
 				})
 
-				host.exampleCard(c, t, "grad-halftone-diag", "GRADIENT · 半调斜向", `vfx.Gradient(c, fn, vfx.GradientProps{
+				host.exampleCard(c, t, "grad-halftone-diag", tr(c, "GRADIENT · Halftone diagonal", "GRADIENT · 半调斜向"), `vfx.Gradient(c, fn, vfx.GradientProps{
 	Mode:          vfx.GradientLinearDiagonal,
 	Effect:        vfx.StylizeHalftone,
 	ColorA:        pal.Surface,
@@ -1171,7 +1174,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 			Category: "VFX",
 			Name:     "Shadow",
 			Pkg:      "ink/vfx",
-			Summary:  "严格垂直投影的单遍 Shadow → Fill → Stroke 容器，仅支持 Halftone 与 Bayer 两族效果。",
+			Summary:   "Strictly vertical single-pass Shadow → Fill → Stroke container supporting Halftone and Bayer shadow families.",
+			SummaryZH: "严格垂直投影的单遍 Shadow → Fill → Stroke 容器，仅支持 Halftone 与 Bayer 两族效果。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -1186,38 +1190,38 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					shOpacity = 1
 					shBorderW = 1.5
 				}, func() {
-					controlRow(c, t, "效果", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "sh-var", []choiceItem{
 							{"Halftone", shVariant == vfx.ShadowHalftone, func() { shVariant = vfx.ShadowHalftone }},
 							{"Bayer", shVariant == vfx.ShadowBayer, func() { shVariant = vfx.ShadowBayer }},
 						})
 					})
-					controlRow(c, t, "阴影色", func() {
+					controlRow(c, t, "Color", func() {
 						choiceButtons(c, "sh-col", []choiceItem{
 							{"ShadowSM", shColor == "ShadowSM", func() { shColor = "ShadowSM" }},
 							{"ShadowLG", shColor == "ShadowLG", func() { shColor = "ShadowLG" }},
 							{"Text", shColor == "Text", func() { shColor = "Text" }},
 						})
 					})
-					controlRow(c, t, "垂直偏移 OffsetY", func() {
+					controlRow(c, t, "OffsetY", func() {
 						forms.Slider(c, "sh-oy", &shOffsetY, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(shOffsetY) + "px"})
 					})
-					controlRow(c, t, "模糊 Blur", func() {
+					controlRow(c, t, "Blur", func() {
 						forms.Slider(c, "sh-blur", &shBlur, forms.SliderProps{Min: 2, Max: 28, ValueText: snippetFloat(shBlur) + "px"})
 					})
-					controlRow(c, t, "扩散 Spread", func() {
+					controlRow(c, t, "Spread", func() {
 						forms.Slider(c, "sh-spr", &shSpread, forms.SliderProps{Min: 0, Max: 20, ValueText: snippetFloat(shSpread) + "px"})
 					})
-					controlRow(c, t, "密度 Density", func() {
+					controlRow(c, t, "Density", func() {
 						forms.Slider(c, "sh-dens", &shDensity, forms.SliderProps{Min: 0.2, Max: 1.0, ValueText: snippetFloat(shDensity)})
 					})
-					controlRow(c, t, "点径 CellSize", func() {
+					controlRow(c, t, "CellSize", func() {
 						forms.Slider(c, "sh-cell", &shCell, forms.SliderProps{Min: 0.5, Max: 2.5, ValueText: snippetFloat(shCell) + "px"})
 					})
-					controlRow(c, t, "不透明度 Opacity", func() {
+					controlRow(c, t, "Opacity", func() {
 						forms.Slider(c, "sh-op", &shOpacity, forms.SliderProps{Min: 0.1, Max: 1.0, ValueText: fmt.Sprintf("%.0f%%", shOpacity*100)})
 					})
-					controlRow(c, t, "容器边框", func() {
+					controlRow(c, t, "BorderWidth", func() {
 						forms.Slider(c, "sh-bw", &shBorderW, forms.SliderProps{Min: 0, Max: 3, ValueText: snippetFloat(shBorderW) + "px"})
 					})
 				}, func() {
@@ -1258,13 +1262,13 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						BorderWidth: t.Metrics.BorderDefault,
 					}
 				}
-				host.matrixCard(c, t, "vfx-shadow-matrix", `// Shadow 仅保留 Halftone 与 Bayer 两族，严格垂直投影
+				host.matrixCard(c, t, "vfx-shadow-matrix", `// Strictly vertical shadow supporting only Halftone and Bayer families
 // Variant: vfx.ShadowHalftone / vfx.ShadowBayer`, 2, []matrixCell{
 					shCard("Halftone", baseFill(vfx.ShadowHalftone)),
 					shCard("Bayer", baseFill(vfx.ShadowBayer)),
 				})
 
-				host.exampleCard(c, t, "sh-halftone", "SHADOW · Halftone 浮层柔影", `vfx.Shadow(c, fn, vfx.ShadowProps{
+				host.exampleCard(c, t, "sh-halftone", tr(c, "SHADOW · Halftone soft drop", "SHADOW · Halftone 浮层柔影"), `vfx.Shadow(c, fn, vfx.ShadowProps{
 	Variant:     vfx.ShadowHalftone,
 	OffsetY:     6,
 	Blur:        14,
@@ -1293,7 +1297,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}).Width(280).Height(96)
 				})
 
-				host.exampleCard(c, t, "sh-bayer", "SHADOW · Bayer 均匀点阵影", `vfx.Shadow(c, fn, vfx.ShadowProps{
+				host.exampleCard(c, t, "sh-bayer", tr(c, "SHADOW · Bayer lattice drop", "SHADOW · Bayer 均匀点阵影"), `vfx.Shadow(c, fn, vfx.ShadowProps{
 	Variant:     vfx.ShadowBayer,
 	OffsetY:     8,
 	Blur:        14,
@@ -1330,7 +1334,8 @@ vfx.Image(c, bmp, vfx.ImageProps{
 			Category: "VFX",
 			Name:     "Filter",
 			Pkg:      "ink/vfx",
-			Summary:  "基于原生 shader.LayerEffect 的子树后处理滤镜：原图 / 半调 / Bayer，半调在 12–14px 中文下保持清晰可读。",
+			Summary:   "Subtree post-processing filter backed by shader.LayerEffect: Original, Halftone, and Bayer with crisp 12–14px text legibility.",
+			SummaryZH: "基于原生 shader.LayerEffect 的子树后处理滤镜：原图 / 半调 / Bayer，半调在 12–14px 中文下保持清晰可读。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				pal := t.Palette
 				sectionTitle(c, t, "Usage")
@@ -1348,23 +1353,23 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					filJitter = 0.05
 					filSeed = 7
 				}, func() {
-					controlRow(c, t, "效果", func() {
+					controlRow(c, t, "Mode", func() {
 						choiceButtons(c, "fil-mode", []choiceItem{
-							{"原图", filMode == vfx.StylizeOriginal, func() { filMode = vfx.StylizeOriginal }},
-							{"半调", filMode == vfx.StylizeHalftone, func() { filMode = vfx.StylizeHalftone }},
+							{"Original", filMode == vfx.StylizeOriginal, func() { filMode = vfx.StylizeOriginal }},
+							{"Halftone", filMode == vfx.StylizeHalftone, func() { filMode = vfx.StylizeHalftone }},
 							{"Bayer", filMode == vfx.StylizeBayer, func() { filMode = vfx.StylizeBayer }},
 						})
 					})
 					if filMode == vfx.StylizeHalftone {
-						controlRow(c, t, "半调样式", func() {
+						controlRow(c, t, "HalftoneStyle", func() {
 							choiceButtons(c, "fil-style", []choiceItem{
-								{"网点", filStyle == vfx.HalftoneLattice, func() { filStyle = vfx.HalftoneLattice }},
-								{"融合", filStyle == vfx.HalftoneFused, func() { filStyle = vfx.HalftoneFused }},
-								{"星点", filStyle == vfx.HalftoneStipple, func() { filStyle = vfx.HalftoneStipple }},
+								{"Lattice", filStyle == vfx.HalftoneLattice, func() { filStyle = vfx.HalftoneLattice }},
+								{"Fused", filStyle == vfx.HalftoneFused, func() { filStyle = vfx.HalftoneFused }},
+								{"Stipple", filStyle == vfx.HalftoneStipple, func() { filStyle = vfx.HalftoneStipple }},
 							})
 						})
-						controlRow(c, t, "预设", func() {
-							if actions.Button(c.Key("fil-fig7"), "fig-7 噪点辉光", actions.ButtonProps{Variant: actions.Secondary, Compact: true}).Clicked() {
+						controlRow(c, t, "Preset", func() {
+							if actions.Button(c.Key("fil-fig7"), "fig-7 Stipple", actions.ButtonProps{Variant: actions.Secondary, Compact: true}).Clicked() {
 								filMode = vfx.StylizeHalftone
 								filStyle = vfx.HalftoneStipple
 								filStrength = 0.86
@@ -1376,33 +1381,33 @@ vfx.Image(c, bmp, vfx.ImageProps{
 							}
 						})
 					}
-					controlRow(c, t, "强度 Strength", func() {
+					controlRow(c, t, "Strength", func() {
 						forms.Slider(c, "fil-str", &filStrength, forms.SliderProps{Min: 0, Max: 1, ValueText: fmt.Sprintf("%.0f%%", filStrength*100)})
 					})
-					controlRow(c, t, "像素尺寸 CellSize", func() {
+					controlRow(c, t, "CellSize", func() {
 						forms.Slider(c, "fil-cell", &filCell, forms.SliderProps{Min: 1, Max: 3.5, ValueText: snippetFloat(filCell) + "px"})
 					})
-					controlRow(c, t, "色阶 Levels", func() {
+					controlRow(c, t, "Levels", func() {
 						forms.Slider(c, "fil-lvl", &filLevels, forms.SliderProps{Min: 2, Max: 12, ValueText: snippetFloat(filLevels)})
 					})
-					controlRow(c, t, "对比度 Contrast", func() {
+					controlRow(c, t, "Contrast", func() {
 						forms.Slider(c, "fil-con", &filContrast, forms.SliderProps{Min: 0.6, Max: 1.8, ValueText: snippetFloat(filContrast)})
 					})
-					controlRow(c, t, "阈值 Threshold", func() {
+					controlRow(c, t, "Threshold", func() {
 						forms.Slider(c, "fil-th", &filThreshold, forms.SliderProps{Min: 0, Max: 0.6, ValueText: snippetFloat(filThreshold)})
 					})
-					controlRow(c, t, "饱和度 Saturation", func() {
+					controlRow(c, t, "Saturation", func() {
 						forms.Slider(c, "fil-sat", &filSat, forms.SliderProps{Min: 0, Max: 1.6, ValueText: snippetFloat(filSat)})
 					})
-					controlSwitch(c, t, "去色 Desaturate", "fil-desat", &filDesat)
+					controlSwitch(c, t, "Desaturate", "fil-desat", &filDesat)
 					if filMode == vfx.StylizeHalftone {
-						controlRow(c, t, "网角 AngleDeg", func() {
+						controlRow(c, t, "AngleDeg", func() {
 							forms.Slider(c, "fil-ang", &filAngle, forms.SliderProps{Min: 0, Max: 90, ValueText: snippetFloat(filAngle) + "°"})
 						})
-						controlRow(c, t, "抖动 Jitter", func() {
+						controlRow(c, t, "Jitter", func() {
 							forms.Slider(c, "fil-jit", &filJitter, forms.SliderProps{Min: 0, Max: 0.85, ValueText: snippetFloat(filJitter)})
 						})
-						controlRow(c, t, "种子 Seed", func() {
+						controlRow(c, t, "Seed", func() {
 							forms.Slider(c, "fil-seed", &filSeed, forms.SliderProps{Min: 0, Max: 24, ValueText: snippetFloat(filSeed)})
 						})
 					}
@@ -1454,7 +1459,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 						LightColor:    pal.Surface,
 					}
 				}
-				host.matrixCard(c, t, "vfx-filter-matrix", `// 原图 / Bayer / 半调（网点 · 融合 · 星点）
+				host.matrixCard(c, t, "vfx-filter-matrix", `// Original / Bayer / Halftone (Lattice · Fused · Stipple)
 // Mode: vfx.StylizeOriginal / vfx.StylizeBayer / vfx.StylizeHalftone`, 2, []matrixCell{
 					{"原图", func() { filterDemo(baseFil(vfx.StylizeOriginal, vfx.HalftoneLattice), "原图") }},
 					{"Bayer", func() { filterDemo(baseFil(vfx.StylizeBayer, vfx.HalftoneLattice), "Bayer") }},
@@ -1467,7 +1472,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}},
 				})
 
-				host.exampleCard(c, t, "fil-bayer", "FILTER · Bayer 双色印刷", `vfx.Filter(c, fn, vfx.FilterProps{
+				host.exampleCard(c, t, "fil-bayer", tr(c, "FILTER · Bayer duotone print", "FILTER · Bayer 双色印刷"), `vfx.Filter(c, fn, vfx.FilterProps{
 	Mode:         vfx.StylizeBayer,
 	CellSize:     1.5,
 	Strength:     0.72,
@@ -1489,7 +1494,7 @@ vfx.Image(c, bmp, vfx.ImageProps{
 					}, "Bayer 双色印刷")
 				})
 
-				host.exampleCard(c, t, "fil-fig7", "FILTER · fig-7 噪点辉光预设", `vfx.Filter(c, fn, vfx.FilterProps{
+				host.exampleCard(c, t, "fil-fig7", tr(c, "FILTER · fig-7 noise-glow preset", "FILTER · fig-7 噪点辉光预设"), `vfx.Filter(c, fn, vfx.FilterProps{
 	Mode:          vfx.StylizeHalftone,
 	HalftoneStyle: vfx.HalftoneStipple,
 	Jitter:        0.82,

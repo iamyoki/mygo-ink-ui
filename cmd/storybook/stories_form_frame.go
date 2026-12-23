@@ -67,7 +67,8 @@ func formFrameStories() []storyModule {
 			Category: "FORMS",
 			Name:     "Form Frame",
 			Pkg:      "ink/forms",
-			Summary:  "字段配套并入 Form Frame：Label 渲染在控件上方，Description 以 muted caption、Error 以 Danger caption 渲染在控件下方；禁用态整体安静灰化，Error 非空自动切换错误边框；Input 支持对称 Suffix 单位提示。",
+			Summary:   "Unified Form Frame chrome: Label above, muted Description and Danger Error below, quiet gray disabled dimming, automatic error border, and symmetric Input Suffix.",
+			SummaryZH: "字段配套并入 Form Frame：Label 渲染在控件上方，Description 以 muted caption、Error 以 Danger caption 渲染在控件下方；禁用态整体安静灰化，Error 非空自动切换错误边框；Input 支持对称 Suffix 单位提示。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "form-frame-usage", ffCode, func() {
@@ -83,32 +84,32 @@ func formFrameStories() []storyModule {
 					ffState = forms.StateDefault
 					ffWidth = 0
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
-						forms.Input(c, &ffLabel, forms.InputProps{Placeholder: "无标签"})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &ffLabel, forms.InputProps{Placeholder: "No label"})
 					})
-					controlRow(c, t, "前缀 Prefix", func() {
-						forms.Input(c, &ffPrefix, forms.InputProps{Placeholder: "无前缀"})
+					controlRow(c, t, "Prefix", func() {
+						forms.Input(c, &ffPrefix, forms.InputProps{Placeholder: "No prefix"})
 					})
-					controlRow(c, t, "后缀 Suffix", func() {
-						forms.Input(c, &ffSuffix, forms.InputProps{Placeholder: "无后缀"})
+					controlRow(c, t, "Suffix", func() {
+						forms.Input(c, &ffSuffix, forms.InputProps{Placeholder: "No suffix"})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &ffDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &ffDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &ffErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &ffErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlRow(c, t, "校验状态 State", func() {
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "ff-state", []choiceItem{
-							{"默认", ffState == forms.StateDefault, func() { ffState = forms.StateDefault }},
-							{"警告", ffState == forms.StateWarning, func() { ffState = forms.StateWarning }},
-							{"错误", ffState == forms.StateError, func() { ffState = forms.StateError }},
+							{"Default", ffState == forms.StateDefault, func() { ffState = forms.StateDefault }},
+							{"Warning", ffState == forms.StateWarning, func() { ffState = forms.StateWarning }},
+							{"Error", ffState == forms.StateError, func() { ffState = forms.StateError }},
 						})
 					})
-					controlSwitch(c, t, "可清空 Clearable", "ff-clr", &ffClearable)
-					controlSwitch(c, t, "禁用状态 Disabled", "ff-dis", &ffDisabled)
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlSwitch(c, t, "Clearable", "ff-clr", &ffClearable)
+					controlSwitch(c, t, "Disabled", "ff-dis", &ffDisabled)
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if ffWidth > 0 {
 							vt = snippetFloat(ffWidth) + "px"
 						}
@@ -210,7 +211,7 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
 					}},
 				})
 
-				host.exampleCard(c, t, "form-frame-suffix", "FORM FRAME · 单位后缀与错误提示", `forms.Input(c, &weight, forms.InputProps{
+				host.exampleCard(c, t, "form-frame-suffix", tr(c, "FORM FRAME · Suffix & error message", "FORM FRAME · 单位后缀与错误提示"), `forms.Input(c, &weight, forms.InputProps{
 	Prefix:      "$",
 	Suffix:      "kg",
 	Clearable:   true,
@@ -227,7 +228,7 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
 					})
 				})
 
-				host.exampleCard(c, t, "form-frame-radio", "FORM FRAME · 单选组字段配套", `forms.RadioGroup(c, &plan, options, forms.RadioGroupProps{
+				host.exampleCard(c, t, "form-frame-radio", tr(c, "FORM FRAME · RadioGroup chrome", "FORM FRAME · 单选组字段配套"), `forms.RadioGroup(c, &plan, options, forms.RadioGroupProps{
 	Label:       "Plan",
 	Description: "可随时取消",
 	Error:       "必须选择一项",
