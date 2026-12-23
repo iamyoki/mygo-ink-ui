@@ -90,14 +90,11 @@ func main() {
 ## 预览组件与设计规范
 
 ```bash
-# 打开 Storybook 交互组件目录（默认入口，支持热重载）
+# 打开 Storybook 交互组件目录（默认入口，支持热重载；侧栏置顶包含 Design System 设计规范视图）
 mygo dev
 
 # 或用浏览器 WASM 模式预览
 mygo dev -web
-
-# 打开与 DESIGN.md v2.0 同步的设计规范长页
-go run ./cmd/spec
 ```
 
 视觉规范契约见 [DESIGN.md](DESIGN.md)，工程审查规范见 [CODING_STANDARDS.md](CODING_STANDARDS.md)，协作与测试指南见 [CONTRIBUTING.md](CONTRIBUTING.md)。

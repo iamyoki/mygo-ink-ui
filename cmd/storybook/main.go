@@ -40,13 +40,14 @@ func (s storyModule) summary(c *ui.Context) string {
 }
 
 type storybookApp struct {
-	active    int
-	dark      bool
-	grainOn   bool
-	openCode  map[string]bool
-	code      codeBlockCache
-	stories   []storyModule
-	setLocale func(tag string)
+	active           int
+	showDesignSystem bool
+	dark             bool
+	grainOn          bool
+	openCode         map[string]bool
+	code             codeBlockCache
+	stories          []storyModule
+	setLocale        func(tag string)
 }
 
 func (a *storybookApp) applyLocale(tag string) {
@@ -102,6 +103,10 @@ func (a *storybookApp) view(c *ui.Context) {
 						Padding(t.Space(8), t.Space(7), t.Space(10), t.Space(7)).
 						Gap(t.Space(6)).
 						Children(func() {
+							if a.showDesignSystem {
+								a.designSystemView(c, t)
+								return
+							}
 							st := a.stories[a.active]
 							a.storyHeader(c, t, st)
 							ui.Column(c).FillWidth().Gap(t.Space(5)).Children(func() {
@@ -114,9 +119,11 @@ func (a *storybookApp) view(c *ui.Context) {
 
 		a.utilityCluster(c, t)
 
-		for _, st := range a.stories {
-			if st.RenderOverlay != nil {
-				st.RenderOverlay(c, a, t)
+		if !a.showDesignSystem {
+			for _, st := range a.stories {
+				if st.RenderOverlay != nil {
+					st.RenderOverlay(c, a, t)
+				}
 			}
 		}
 	}, data.SurfaceProps{Tokens: &t})
@@ -203,6 +210,46 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 					data.Badge(c, "v2.0")
 				})
 
+			ui.Column(c).
+				FillWidth().
+				Padding(t.Space(2), t.Space(3)).
+				BorderWidth(0, 0, t.Metrics.BorderThin, 0).
+				BorderColor(pal.BorderSubtle).
+				Children(func() {
+					dsLabel := tr(c, "Design System", "设计系统")
+					dsRow := ui.ButtonBase(c.Key("nav-design-system")).
+						Role(ui.RoleButton).
+						Label(dsLabel).
+						FillWidth().
+						Justify(ui.Start).
+						AlignItems(ui.Center).
+						Padding(7, 10).
+						Cursor(ui.CursorPointer)
+					dsHovered := dsRow.Hovered() && !a.showDesignSystem
+					if dsRow.Clicked() {
+						a.showDesignSystem = true
+					}
+					dsRow.Draw(func(p *ui.Painter, r ui.Rect) {
+						if dsHovered {
+							p.Fill(r, pal.SurfaceHover, 0)
+						}
+					})
+					dsRow.Children(func() {
+						fg := pal.Text
+						fw := 500
+						if a.showDesignSystem {
+							fg = pal.Accent
+							fw = 600
+						}
+						ui.Text(c, dsLabel).
+							Font(t.Typography.Sans).
+							FontSize(t.Typography.BodySize).
+							FontWeight(fw).
+							SingleLine().
+							TextColor(fg)
+					})
+				})
+
 			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 				ui.Column(c).FillWidth().Padding(t.Space(3)).Gap(t.Space(0.5)).Children(func() {
 					lastCat := ""
@@ -220,7 +267,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 								TextColor(pal.TextMuted)
 							lastCat = st.Category
 						}
-						selected := i == a.active
+						selected := !a.showDesignSystem && i == a.active
 						row := ui.ButtonBase(c.Key("story-"+st.ID)).
 							Role(ui.RoleButton).
 							Label(st.Name).
@@ -232,6 +279,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 						hovered := row.Hovered() && !selected
 						if row.Clicked() {
 							a.active = i
+							a.showDesignSystem = false
 						}
 						row.Draw(func(p *ui.Painter, r ui.Rect) {
 							if hovered {
