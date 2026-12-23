@@ -280,6 +280,9 @@ func TestListBoxEmptyState(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
 		ui.Column(c).Fill().Padding(16).Gap(12).Children(func() {
+			ListBox(c, "empty-fallback", nil, ListBoxProps{
+				Label: "Empty fallback",
+			}).Width(280)
 			ListBox(c, "empty-default", nil, ListBoxProps{
 				Label:     "Empty default",
 				EmptyText: "No entries yet",
@@ -294,9 +297,12 @@ func TestListBoxEmptyState(t *testing.T) {
 				},
 			}).Width(280)
 		})
-	}, 420, 260)
+	}, 420, 360)
 	tt.Frame()
 
+	if !tt.HasText("No options") {
+		t.Fatalf("expected English fallback empty text, got %q", tt.Texts())
+	}
 	if !tt.HasText("No entries yet") {
 		t.Fatalf("expected default empty text, got %q", tt.Texts())
 	}

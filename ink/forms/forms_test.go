@@ -225,6 +225,26 @@ func TestSelectChooseOption(t *testing.T) {
 	}
 }
 
+func TestSelectDefaultPlaceholder(t *testing.T) {
+	tok := theme.LightPaper()
+	val := ""
+	opts := []SelectOption{
+		{Value: "a", Label: "Alpha"},
+	}
+
+	tt := ui.NewTester(func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Padding(16).Children(func() {
+			Select(c, "placeholder", &val, opts, SelectProps{Label: "Item"})
+		})
+	}, 320, 120)
+	tt.Frame()
+
+	if !tt.HasText("Select...") {
+		t.Fatalf("expected English default placeholder %q, texts=%q", "Select...", tt.Texts())
+	}
+}
+
 func TestRadioGroupAndTextarea(t *testing.T) {
 	tok := theme.LightPaper()
 	choice := "opt1"
