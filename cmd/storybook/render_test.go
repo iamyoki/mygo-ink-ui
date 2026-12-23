@@ -420,6 +420,126 @@ func TestSnippetCallClosesInvocation(t *testing.T) {
 	}
 }
 
+func TestDesignSystemView(t *testing.T) {
+	dir := os.Getenv("INK_SNAPSHOT_DIR")
+	filter := parseStoryFilter(os.Getenv("INK_SNAPSHOT_STORY"))
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Open Design System from the pinned Sidebar entry.
+	if err := tt.Click("Design System"); err != nil {
+		t.Fatalf("click Design System sidebar entry: %v", err)
+	}
+	tt.Frame()
+
+	// All four specification sections in English (Light mode).
+	for _, want := range []string{
+		"DESIGN.MD v2.0",
+		"Sharp Print Brutalism × Restrained E-Ink",
+		// Section 1: Palette & WCAG contrast matrix.
+		"Color Token Matrix",
+		"Background",
+		"SurfaceSunken",
+		"Accent (Cobalt)",
+		"#1E4FE0",
+		"Border (Ink)",
+		"#1A1C20",
+		"Divider",
+		// Section 2: Elevation ladder.
+		"Flat + Three-Tier Elevation Ladder",
+		"None · Flat",
+		"SM · Subtle",
+		"MD · Medium",
+		"LG · High",
+		"y+10 · spr 24",
+		// Section 3: Typography + Halftone & Grain.
+		"TYPOGRAPHY SCALE",
+		"HALFTONE & GRAIN",
+		"6.8%",
+		"Paper grain",
+		// Section 4: Anti-patterns.
+		"ANTI-PATTERNS (REFUSED)",
+		"SYNCED WITH DESIGN.MD v2.0",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("Design System [EN/Light]: expected %q rendered", want)
+		}
+	}
+	if shouldCapture(filter, "design-system") {
+		saveShot(t, dir, "design-system-light.png", tt)
+	}
+
+	// In-page paper grain toggle updates root grain setting live.
+	if !app.grainOn {
+		t.Fatal("expected grainOn true by default")
+	}
+	if err := tt.Click("Paper grain"); err != nil {
+		t.Fatalf("click Paper grain toggle off: %v", err)
+	}
+	tt.Frame()
+	if app.grainOn {
+		t.Fatal("expected grainOn false after toggling off")
+	}
+	if !tt.HasText("0.0%") {
+		t.Error("expected 0.0% grain opacity readout after toggling grain off")
+	}
+	if err := tt.Click("Paper grain"); err != nil {
+		t.Fatalf("click Paper grain toggle on: %v", err)
+	}
+	tt.Frame()
+	if !app.grainOn {
+		t.Fatal("expected grainOn true after toggling back on")
+	}
+	if !tt.HasText("6.8%") {
+		t.Error("expected 6.8% grain opacity readout after restoring grain in light mode")
+	}
+
+	// Switch to Dark mode via the top-right utility cluster.
+	if err := tt.Click("Switch to dark theme"); err != nil {
+		t.Fatalf("switch to dark theme in Design System: %v", err)
+	}
+	tt.Frame()
+	for _, want := range []string{"#3465F2", "#090909", "4.2%"} {
+		if !tt.HasText(want) {
+			t.Errorf("Design System [EN/Dark]: expected %q rendered", want)
+		}
+	}
+	if shouldCapture(filter, "design-system") {
+		saveShot(t, dir, "design-system-dark.png", tt)
+	}
+
+	// Switch to Chinese (zh-Hans) and verify all four sections localize cleanly.
+	tt.SetLocale("zh-Hans")
+	for _, want := range []string{
+		"设计系统",
+		"色彩 Token 矩阵",
+		"扁平 + 三档浮层投影阶梯",
+		"none · 扁平",
+		"lg · 高浮",
+		"TYPOGRAPHY SCALE",
+		"HALFTONE & GRAIN",
+		"全局纸纹",
+		"ANTI-PATTERNS (REFUSED)",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("Design System [ZH/Dark]: expected %q rendered", want)
+		}
+	}
+
+	// Selecting a Story Module from the Sidebar exits Design System view.
+	if err := tt.Click("Button"); err != nil {
+		t.Fatalf("click Button story from Design System: %v", err)
+	}
+	tt.Frame()
+	if app.showDesignSystem {
+		t.Fatal("expected clicking a story to exit Design System view")
+	}
+	if !tt.HasText("CONTROLS") {
+		t.Error("expected Button story usage controls rendered after leaving Design System")
+	}
+}
+
 func TestSidebarSearchRendersBelowBrandHeader(t *testing.T) {
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)
@@ -460,7 +580,7 @@ func TestSidebarSearchRendersBelowBrandHeader(t *testing.T) {
 func sidebarStoryNames(tt *ui.Tester) []string {
 	var names []string
 	for _, n := range tt.AccessAll() {
-		if n.Role == ui.RoleButton && n.Bounds.X < 232 && n.Bounds.Y > 80 {
+		if n.Role == ui.RoleButton && n.Bounds.X < 232 && n.Bounds.Y > 80 && n.Name != "Design System" && n.Name != "设计系统" {
 			names = append(names, n.Name)
 		}
 	}
@@ -594,6 +714,7 @@ func TestSidebarSearchFocusShortcuts(t *testing.T) {
 func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	app := newStorybookApp()
 	app.active = storyIndex(t, app, "button")
+	app.showDesignSystem = true
 	tt := ui.NewTester(app.view, 1260, 1180)
 	tt.SetLocale("en")
 
@@ -603,12 +724,18 @@ func TestSidebarSearchKeyboardNavigation(t *testing.T) {
 	if got := app.stories[app.active].ID; got != "button" {
 		t.Fatalf("typing changed active story to %q, want 'button'", got)
 	}
+	if !app.showDesignSystem {
+		t.Fatal("typing should keep Design System open until a result is selected")
+	}
 
-	// Highlight starts at first match (Tabs); ArrowDown moves to Segmented; Enter opens it.
+	// Highlight starts at first match (Tabs); ArrowDown moves to Segmented; Enter opens it and exits Design System.
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	if got := app.stories[app.active].ID; got != "segmented" {
 		t.Fatalf("ArrowDown+Enter opened %q, want 'segmented'", got)
+	}
+	if app.showDesignSystem {
+		t.Fatal("expected Enter on a search result to exit Design System view")
 	}
 
 	// Escape clears query and restores full sidebar list.

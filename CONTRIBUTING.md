@@ -14,8 +14,7 @@
 | `ink/vfx` | 按机制组织的双轨制视效原语（`Texture` / `Shadow` / `Gradient` / `Image` / `Filter`） |
 | `ink/lucide` | `//go:generate` 生成的 `*ui.SVG` 图标包（`sync.Once` 懒解析） |
 | `ink/actions` / `forms` / `data` / `navigation` / `overlay` / `feedback` | 语义组件子包（Props API，返回原生 `ui.Element`） |
-| `cmd/storybook` | 单组件交互目录（`mygo.json` 默认入口） |
-| `cmd/spec` | 与 `DESIGN.md` v2.0 同步的设计规范长页 |
+| `cmd/storybook` | 单组件交互目录与 Design System 设计规范视图（`mygo.json` 默认入口） |
 | `cmd/gen-lucide` | `ink/lucide` 代码生成器 |
 
 ## 环境与常用命令
@@ -31,11 +30,8 @@ $env:PATH="C:\Users\Yoki\go\pkg\mod\golang.org\toolchain@v0.0.1-go1.27.4.windows
 go vet ./...
 go test ./...
 
-# 启动 Storybook 热重载窗口
+# 启动 Storybook 热重载窗口（侧栏置顶包含 Design System 规范视图）
 mygo dev
-
-# 启动设计规范文档长页
-go run ./cmd/spec
 
 # 重新生成 ink/lucide 图标包
 go generate ./ink/lucide
@@ -46,11 +42,11 @@ go generate ./ink/lucide
 由于 `impeccable detect` 仅面向 Web DOM，原生 MyGo 组件统一使用 `ui.NewTester` 无头快照与 Native Inspector 验收：
 
 ```powershell
-# 导出全部 Storybook 快照
+# 导出全部 Storybook 快照（含 Design System）
 $env:INK_SNAPSHOT_DIR = ".\snapshots"
-go test -v ./cmd/storybook ./cmd/spec
+go test -v ./cmd/storybook
 
-# 仅导出指定 Story 快照（支持逗号分隔 slug）
+# 仅导出指定 Story 快照（支持逗号分隔 slug，含 design-system）
 $env:INK_SNAPSHOT_DIR = ".\snapshots"
 $env:INK_SNAPSHOT_STORY = "select,menu"
 go test -v ./cmd/storybook
