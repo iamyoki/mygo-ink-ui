@@ -179,13 +179,27 @@ func drawSpinnerDots(painter *ui.Painter, r ui.Rect, pal theme.Palette, size Spi
 	}
 }
 
+func fillSpinnerRadialBar(painter *ui.Painter, cx, cy, inner, outer, halfWidth, ang float32, col ui.Color) {
+	dx, dy := float32(math.Cos(float64(ang))), float32(math.Sin(float64(ang)))
+	px, py := -dy, dx
+	x0, y0 := cx+dx*inner, cy+dy*inner
+	x1, y1 := cx+dx*outer, cy+dy*outer
+	path := (&ui.Path{}).
+		MoveTo(x0+px*halfWidth, y0+py*halfWidth).
+		LineTo(x1+px*halfWidth, y1+py*halfWidth).
+		LineTo(x1-px*halfWidth, y1-py*halfWidth).
+		LineTo(x0-px*halfWidth, y0-py*halfWidth).
+		Close()
+	painter.FillPath(path, col)
+}
+
 func drawSpinnerTicks(painter *ui.Painter, r ui.Rect, pal theme.Palette, size SpinnerSize, phase float32) {
 	const count = 8
-	stroke := spinnerStroke(size, 2.4, 1.8)
+	width := spinnerStroke(size, 2.6, 2)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	outer := min(r.W, r.H)/2 - stroke/2
-	inner := outer * 0.54
-	if outer <= 0 {
+	outer := min(r.W, r.H)/2 - 0.5
+	inner := outer * 0.38
+	if outer <= inner {
 		return
 	}
 	lead := int(math.Floor(float64(phase)*float64(count))) % count
@@ -194,13 +208,12 @@ func drawSpinnerTicks(painter *ui.Painter, r ui.Rect, pal theme.Palette, size Sp
 	}
 	for i := 0; i < count; i++ {
 		ang := float32(i)*2*math.Pi/float32(count) - math.Pi/2
-		dx, dy := float32(math.Cos(float64(ang))), float32(math.Sin(float64(ang)))
 		age := (lead - i + count) % count
-		alpha := 0.3 + 0.7*(1-float32(age)/float32(count))
+		alpha := 0.28 + 0.72*(1-float32(age)/float32(count))
 		col := theme.WithAlpha(pal.TextMuted, alpha)
 		if i == lead {
 			col = pal.Accent
 		}
-		painter.Line(cx+dx*inner, cy+dy*inner, cx+dx*outer, cy+dy*outer, stroke, col)
+		fillSpinnerRadialBar(painter, cx, cy, inner, outer, width/2, ang, col)
 	}
 }

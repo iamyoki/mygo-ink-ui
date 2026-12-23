@@ -66,12 +66,12 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 			label := tag
 			tagEl := ui.Row(c.Key("ink-taggroup-"+key+"-tag-"+strconv.Itoa(idx))).
 				AlignItems(ui.Center).
-				Padding(t.Space(1), t.Space(1.5), t.Space(1), t.Space(1)).
+				Padding(t.Space(1), 2, t.Space(1), t.Space(1)).
 				Gap(t.Space(1))
 			if p.ReadOnly && !p.Disabled {
 				// Read-only tags have no trailing remove control, so keep the
-				// label padding optically symmetric.
-				tagEl.Padding(t.Space(1), t.Space(1.5))
+				// label padding symmetric.
+				tagEl.Padding(t.Space(1))
 			}
 			if p.ReadOnly && !p.Disabled {
 				// Read-only tags are the focusable items in the FocusGroup so

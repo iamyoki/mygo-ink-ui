@@ -45,7 +45,7 @@ func TestSkeletonPatternComposition(t *testing.T) {
 	tok := theme.LightPaper()
 	pal := tok.Palette
 	pattern := "o ----\n------\n------\n---"
-	cellW, cellH := float32(20), float32(20)
+	const cellSize = float32(20)
 	const rowGap = float32(4)
 
 	tt := ui.NewTester(func(c *ui.Context) {
@@ -53,8 +53,7 @@ func TestSkeletonPatternComposition(t *testing.T) {
 		ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
 			Skeleton(c, SkeletonProps{
 				Pattern:   pattern,
-				Width:     cellW,
-				Height:    cellH,
+				Size:      cellSize,
 				Animation: SkeletonNone,
 				Label:     "构图占位",
 			})
@@ -69,8 +68,8 @@ func TestSkeletonPatternComposition(t *testing.T) {
 	if !info.Busy {
 		t.Fatal("expected Skeleton status to report busy")
 	}
-	wantW := 6 * cellW
-	wantH := 4*cellH + 3*rowGap
+	wantW := 6 * cellSize
+	wantH := 4*cellSize + 3*rowGap
 	if math.Abs(float64(info.Bounds.W-wantW)) > 0.5 || math.Abs(float64(info.Bounds.H-wantH)) > 0.5 {
 		t.Fatalf("expected %.1fx%.1f pattern bounds, got %.1fx%.1f", wantW, wantH, info.Bounds.W, info.Bounds.H)
 	}
@@ -81,18 +80,18 @@ func TestSkeletonPatternComposition(t *testing.T) {
 	if !skeletonPixelNear(img, x+1, y+1, pal.Background, 12) {
 		t.Fatalf("circle corner = %v, want Background %v", img.At(x+1, y+1), pal.Background)
 	}
-	if skeletonPixelNear(img, x+int(cellW/2), y+int(cellH/2), pal.Background, 6) {
+	if skeletonPixelNear(img, x+int(cellSize/2), y+int(cellSize/2), pal.Background, 6) {
 		t.Fatal("circle center should be drawn, not background")
 	}
 	// Rows 2 and 3 are full-width bars; row 4 is half width.
-	if skeletonPixelNear(img, x+int(wantW)-4, y+int(cellH+rowGap+cellH/2), pal.Background, 6) {
+	if skeletonPixelNear(img, x+int(wantW)-4, y+int(cellSize+rowGap+cellSize/2), pal.Background, 6) {
 		t.Fatal("full-width bar should reach the right edge")
 	}
-	row4y := y + int(3*(cellH+rowGap)+cellH/2)
+	row4y := y + int(3*(cellSize+rowGap)+cellSize/2)
 	if !skeletonPixelNear(img, x+int(wantW)-4, row4y, pal.Background, 12) {
 		t.Fatalf("short bar right side = %v, want Background", img.At(x+int(wantW)-4, row4y))
 	}
-	if skeletonPixelNear(img, x+int(2*cellW), row4y, pal.Background, 6) {
+	if skeletonPixelNear(img, x+int(2*cellSize), row4y, pal.Background, 6) {
 		t.Fatal("short bar should be drawn on its left half")
 	}
 }
@@ -105,8 +104,7 @@ func TestSkeletonHalftoneFill(t *testing.T) {
 		ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
 			Skeleton(c, SkeletonProps{
 				Pattern:   "--------",
-				Width:     20,
-				Height:    24,
+				Size:      24,
 				Animation: SkeletonNone,
 				Label:     "半调占位",
 			})
@@ -200,7 +198,7 @@ func skeletonPixelsAfterAdvance(t *testing.T, tok theme.Tokens, opts *ui.TesterO
 
 func TestSkeletonAnimations(t *testing.T) {
 	tok := theme.LightPaper()
-	base := SkeletonProps{Pattern: "--------", Width: 20, Height: 16, Label: "加载"}
+	base := SkeletonProps{Pattern: "--------", Size: 20, Label: "加载"}
 
 	shimmer := base
 	before, after := skeletonPixelsAfterAdvance(t, tok, nil, shimmer, 400*time.Millisecond)
@@ -227,7 +225,7 @@ func TestSkeletonReducedMotionStaysStill(t *testing.T) {
 	tok := theme.LightPaper()
 	before, after := skeletonPixelsAfterAdvance(t, tok, &ui.TesterOptions{
 		Preferences: ui.Preferences{ReduceMotion: true},
-	}, SkeletonProps{Pattern: "----", Width: 20, Height: 16}, 400*time.Millisecond)
+	}, SkeletonProps{Pattern: "----", Size: 20}, 400*time.Millisecond)
 	if !bytes.Equal(before, after) {
 		t.Fatal("expected Skeleton to stay static when desktop requests reduced motion")
 	}
@@ -237,8 +235,8 @@ func TestSkeletonManualPhaseIsDeterministic(t *testing.T) {
 	tok := theme.LightPaper()
 	phaseA := float32(0.15)
 	phaseB := float32(0.55)
-	beforeA, afterA := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Width: 20, Height: 16, Phase: &phaseA}, 350*time.Millisecond)
-	beforeB, _ := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Width: 20, Height: 16, Phase: &phaseB}, 0)
+	beforeA, afterA := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Size: 20, Phase: &phaseA}, 350*time.Millisecond)
+	beforeB, _ := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Size: 20, Phase: &phaseB}, 0)
 	if !bytes.Equal(beforeA, afterA) {
 		t.Fatal("expected explicit Phase to keep Skeleton fixed")
 	}
@@ -263,8 +261,7 @@ func TestSkeletonThemeSwitch(t *testing.T) {
 				ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
 					Skeleton(c, SkeletonProps{
 						Pattern:   "o ---\n-----",
-						Width:     12,
-						Height:    12,
+						Size:      12,
 						Animation: SkeletonNone,
 						Label:     "主题占位",
 					})
@@ -282,6 +279,17 @@ func TestSkeletonThemeSwitch(t *testing.T) {
 			}
 			if !skeletonHasNear(img, info.Bounds, pal.BorderSubtle, 12) {
 				t.Fatalf("%s: expected BorderSubtle outline", tc.name)
+			}
+			// The halftone ground must remain legible against Surface in both polarities.
+			distinct := map[uint32]bool{}
+			for yy := int(info.Bounds.Y) + 3; yy < int(info.Bounds.Y+info.Bounds.H)-3; yy++ {
+				for xx := int(info.Bounds.X) + 3; xx < int(info.Bounds.X+info.Bounds.W)-3; xx++ {
+					r, g, b, _ := img.At(xx, yy).RGBA()
+					distinct[(r>>8)<<16|(g>>8)<<8|(b>>8)] = true
+				}
+			}
+			if len(distinct) < 4 {
+				t.Fatalf("%s: expected legible halftone tonal variation, got %d colors", tc.name, len(distinct))
 			}
 		})
 	}

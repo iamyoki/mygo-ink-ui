@@ -55,8 +55,7 @@ func feedbackStories() []storyModule {
 	spinnerStyle := feedback.SpinnerRing
 	spinnerAnimate := true
 
-	skWidth := float32(16)
-	skHeight := float32(12)
+	skSize := float32(16)
 	skPattern := "o -------\n--------\n--------\n----"
 	skAnimation := feedback.SkeletonShimmer
 	skLabel := "内容加载中"
@@ -112,8 +111,7 @@ func feedbackStories() []storyModule {
 	skeletonSnippet := func() string {
 		fields := []string{
 			snippetField("Pattern", snippetQuote(skPattern)),
-			snippetField("Width", snippetFloat(skWidth)),
-			snippetField("Height", snippetFloat(skHeight)),
+			snippetField("Size", snippetFloat(skSize)),
 		}
 		switch skAnimation {
 		case feedback.SkeletonFade:
@@ -392,12 +390,11 @@ feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.Spi
 			Category: "FEEDBACK",
 			Name:     "Skeleton",
 			Pkg:      "ink/feedback",
-			Summary:  "半调加载占位构图：用文字图案描述 - 矩形 / o 圆形 / 空格留白，Width 与 Height 为单元尺寸，支持渐变与渐隐动画。",
+			Summary:  "半调加载占位构图：用文字图案描述 - 矩形 / o 圆形 / 空格留白，Size 为单元尺寸，支持渐变与渐隐动画。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "skeleton-usage", skeletonSnippet, func() {
-					skWidth = 16
-					skHeight = 12
+					skSize = 16
 					skPattern = "o -------\n--------\n--------\n----"
 					skAnimation = feedback.SkeletonShimmer
 					skLabel = "内容加载中"
@@ -408,11 +405,8 @@ feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.Spi
 							MinHeight:   88,
 						})
 					})
-					controlRow(c, t, "单元宽 Width", func() {
-						forms.Slider(c, "sk-w", &skWidth, forms.SliderProps{Min: 8, Max: 24, ValueText: snippetFloat(skWidth) + "px"})
-					})
-					controlRow(c, t, "单元高 Height", func() {
-						forms.Slider(c, "sk-h", &skHeight, forms.SliderProps{Min: 8, Max: 32, ValueText: snippetFloat(skHeight) + "px"})
+					controlRow(c, t, "单元尺寸 Size", func() {
+						forms.Slider(c, "sk-size", &skSize, forms.SliderProps{Min: 8, Max: 24, ValueText: snippetFloat(skSize) + "px"})
 					})
 					controlRow(c, t, "动画 Animation", func() {
 						items := []choiceItem{
@@ -428,72 +422,65 @@ feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.Spi
 				}, func() {
 					feedback.Skeleton(c, feedback.SkeletonProps{
 						Pattern:   skPattern,
-						Width:     skWidth,
-						Height:    skHeight,
+						Size:      skSize,
 						Animation: skAnimation,
 						Label:     skLabel,
 					})
 				})
 
 				sectionTitle(c, t, "Examples")
-				host.matrixCard(c, t, "skeleton-matrix", `feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Width: 12, Height: 10})
-feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Width: 12, Height: 12, Animation: feedback.SkeletonFade})
-feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Width: 14, Height: 14, Animation: feedback.SkeletonNone})
-feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Width: 14, Height: 14})`, 2, []matrixCell{
+				host.matrixCard(c, t, "skeleton-matrix", `feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14})`, 2, []matrixCell{
 					{"文本行", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Width: 12, Height: 10, Label: "文本加载中"})
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12, Label: "文本加载中"})
 					}},
 					{"头像与文本", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Width: 12, Height: 12, Animation: feedback.SkeletonFade, Label: "条目加载中"})
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade, Label: "条目加载中"})
 					}},
 					{"静态卡片", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Width: 14, Height: 14, Animation: feedback.SkeletonNone, Label: "卡片加载中"})
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone, Label: "卡片加载中"})
 					}},
 					{"圆形阵列", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Width: 14, Height: 14, Label: "头像组加载中"})
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14, Label: "头像组加载中"})
 					}},
 				})
 
 				host.exampleCard(c, t, "skeleton-text", "SKELETON · 文字构图", `feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern: "o --------\n----------\n----------\n----",
-	Width:   12,
-	Height:  12,
+	Size:    12,
 	Label:   "正文加载中",
 })`, func() {
 					feedback.Skeleton(c, feedback.SkeletonProps{
 						Pattern: "o --------\n----------\n----------\n----",
-						Width:   12,
-						Height:  12,
+						Size:    12,
 						Label:   "正文加载中",
 					})
 				})
 
 				host.exampleCard(c, t, "skeleton-animation", "SKELETON · 渐隐与静态", `feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern:   "------\n--------\n----",
-	Width:     12,
-	Height:    12,
+	Size:      12,
 	Animation: feedback.SkeletonFade,
 	Label:     "同步中",
 })
 feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern:   "------\n--------\n----",
-	Width:     12,
-	Height:    12,
+	Size:      12,
 	Animation: feedback.SkeletonNone,
 	Label:     "静态占位",
 })`, func() {
 					ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Start).Children(func() {
 						feedback.Skeleton(c, feedback.SkeletonProps{
 							Pattern:   "------\n--------\n----",
-							Width:     12,
-							Height:    12,
+							Size:      12,
 							Animation: feedback.SkeletonFade,
 							Label:     "同步中",
 						})
 						feedback.Skeleton(c, feedback.SkeletonProps{
 							Pattern:   "------\n--------\n----",
-							Width:     12,
-							Height:    12,
+							Size:      12,
 							Animation: feedback.SkeletonNone,
 							Label:     "静态占位",
 						})

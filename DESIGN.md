@@ -108,7 +108,7 @@ All VFX primitives share one ink-screen shader core (`shader_core.go`: `halftone
 - **Disabled Pattern:** Quiet, unmistakable inactive state — **no diagonal hatch**. Shift background, border, AND text simultaneously toward desaturated neutral gray (`pal.SurfaceSunken` / `pal.Divider` / muted ink). `Primary` and `Danger` retain only a faint desaturated trace of their semantic hue so the control clearly reads disabled.
 - **Motion:** Instant zero-flash state switches (`Motion.Instant = true`) with crisp tactile vertical press sink (translating the **entire** button element including text via `.Translate(0, pressCollapse)`). Indeterminate loading indicators (`Spinner`, `Skeleton`) animate by default; `ReduceMotion` or an explicit static setting holds a recognizable static frame.
 - **Avatar:** Square `0px` by default; `AvatarCircle` opts into a circular clip. `AvatarInitials` and `AvatarDiceBear` variants expose multiple DiceBear styles, async loading, URL caching, and initials fallback.
-- **Skeleton:** Halftone-printed placeholders (not flat `SurfaceSunken` blocks) described by a text pattern DSL — `-` rectangular cells, `o` circular cells, spaces as gaps — with unit `Width`/`Height`, `Shimmer`/`Fade` animations, and a `None` static frame.
+- **Skeleton:** Halftone-printed placeholders (not flat `SurfaceSunken` blocks) described by a text pattern DSL — `-` rectangular cells, `o` circular cells, spaces as gaps — with unit `Size`, `Shimmer`/`Fade` animations, and a `None` static frame.
 - **Spinner:** Ring, Dots, and Ticks geometric styles in `Accent` / `TextMuted` / `Divider`; animates by default and holds a static frame under reduced motion or `SpinnerStatic`.
 
 ## 7. New Component Authoring Checklist

@@ -33,7 +33,7 @@ A focusable collection of removable tags for interactive labeling.
 _Avoid_: ChipGroup, TagInput
 
 **Skeleton**:
-A halftone-textured loading placeholder composed from a text pattern DSL (`-` rectangle, `o` circle, space gap) whose `Width` and `Height` set unit cell dimensions, with `SkeletonShimmer`, `SkeletonFade`, and `SkeletonNone` animation modes.
+A halftone-textured loading placeholder composed from a text pattern DSL (`-` rectangle, `o` circle, space gap) whose `Size` sets the unit cell dimensions, with `SkeletonShimmer`, `SkeletonFade`, and `SkeletonNone` animation modes.
 _Avoid_: Dummy block, Loading bar
 
 **Spinner**:

@@ -28,12 +28,11 @@ const (
 // Pattern is a compact text composition: each "-" is a rectangular cell, each
 // "o" is a circular cell, and spaces are empty gap cells. Leading/trailing blank
 // lines are ignored, and each line's character count sets its relative width.
-// Width and Height are the unit cell dimensions (not the overall dimensions):
-// a row of 4 dashes with Width 12 renders 48 DIPs wide, and the stack height is
-// rows*Height plus the 4 DIP row gaps.
+// Size is the unit cell dimension (not the overall dimension): a row of 4 dashes
+// with Size 12 renders 48 DIPs wide, and the stack height is rows*Size plus the
+// 4 DIP row gaps.
 type SkeletonProps struct {
-	Width     float32 // Unit cell width in DIPs; defaults to t.Space(3) (12)
-	Height    float32 // Unit cell height in DIPs; defaults to t.Space(3) (12)
+	Size      float32 // Unit cell width and height in DIPs; defaults to t.Space(3) (12)
 	Pattern   string  // Composition DSL; defaults to "-"
 	Animation SkeletonAnimation
 	Phase     *float32 // Optional manual phase (0..1); fixes the frame when non-nil
@@ -109,19 +108,15 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 	pal := t.Palette
 	m := t.Metrics
 
-	cellW := p.Width
-	if cellW <= 0 {
-		cellW = t.Space(3)
-	}
-	cellH := p.Height
-	if cellH <= 0 {
-		cellH = t.Space(3)
+	cellSize := p.Size
+	if cellSize <= 0 {
+		cellSize = t.Space(3)
 	}
 	rowGap := t.Space(1)
 	layout := parseSkeletonPattern(p.Pattern)
 	rows := len(layout.rows)
-	totalW := float32(layout.cols) * cellW
-	totalH := float32(rows)*cellH + float32(rows-1)*rowGap
+	totalW := float32(layout.cols) * cellSize
+	totalH := float32(rows)*cellSize + float32(rows-1)*rowGap
 
 	label := p.Label
 	if label == "" {
@@ -143,6 +138,12 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 	fill := pal.Surface
 	border := pal.BorderSubtle
 	bw := m.BorderDefault
+	halftone := pal.HalftoneInk
+	if pal.Dark {
+		// HalftoneInk is near-black and disappears on dark Surface; use muted ink
+		// as a lighter, legible halftone print on the dark paper ground.
+		halftone = theme.WithAlpha(pal.TextMuted, 0.55)
+	}
 
 	root := ui.Box(c).
 		Size(totalW, totalH).
@@ -169,7 +170,7 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 				vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 					Spacing: 3.0,
 					Density: density,
-					Color:   pal.HalftoneInk,
+					Color:   halftone,
 					Mode:    vfx.HalftoneUniform,
 				})
 				if p.Animation == SkeletonShimmer {
@@ -181,7 +182,7 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 							vfx.DrawHalftone(painter, r, vfx.HalftoneOptions{
 								Spacing: 2.4,
 								Density: 0.34,
-								Color:   pal.HalftoneInk,
+								Color:   halftone,
 								Mode:    vfx.HalftoneUniform,
 							})
 						})
@@ -192,25 +193,24 @@ func Skeleton(c *ui.Context, props ...SkeletonProps) ui.Element {
 		}
 
 		for row := 0; row < rows; row++ {
-			y := r.Y + float32(row)*(cellH+rowGap)
+			y := r.Y + float32(row)*(cellSize+rowGap)
 			for _, cell := range layout.cells(row) {
 				if cell.shape == 'o' {
-					cellX := r.X + float32(cell.col)*cellW
-					diam := min(cellW, cellH)
+					cellX := r.X + float32(cell.col)*cellSize
 					shape := ui.Rect{
-						X: cellX + (cellW-diam)/2,
-						Y: y + (cellH-diam)/2,
-						W: diam,
-						H: diam,
+						X: cellX,
+						Y: y,
+						W: cellSize,
+						H: cellSize,
 					}
-					drawShape(shape, diam/2)
+					drawShape(shape, cellSize/2)
 					continue
 				}
 				shape := ui.Rect{
-					X: r.X + float32(cell.col)*cellW,
+					X: r.X + float32(cell.col)*cellSize,
 					Y: y,
-					W: float32(cell.length) * cellW,
-					H: cellH,
+					W: float32(cell.length) * cellSize,
+					H: cellSize,
 				}
 				drawShape(shape, 0)
 			}
