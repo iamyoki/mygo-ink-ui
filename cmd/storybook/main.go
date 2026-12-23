@@ -47,6 +47,7 @@ type storybookApp struct {
 	grainOn          bool
 	openCode         map[string]bool
 	code             codeBlockCache
+	search           sidebarSearch
 	stories          []storyModule
 	setLocale        func(tag string)
 }
@@ -120,6 +121,7 @@ func (a *storybookApp) tokens() theme.Tokens {
 func (a *storybookApp) view(c *ui.Context) {
 	t := a.tokens()
 	theme.Apply(c, t)
+	a.search.registerShortcuts(c)
 
 	root := data.Surface(c, func() {
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
@@ -257,6 +259,10 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 				data.Badge(c, "v2.0")
 			})
 
+			a.search.renderInput(c, t, a.stories, func(i int) {
+				a.openStoryByIndex(i)
+			})
+
 			ui.Column(c).
 				FillWidth().
 				Padding(t.Space(2), t.Space(3)).
@@ -333,8 +339,14 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 
 			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 				ui.Column(c).FillWidth().Padding(t.Space(3)).Gap(t.Space(0.5)).Children(func() {
+					filtered := a.search.filteredStories(a.stories)
+					if len(filtered) == 0 {
+						a.search.renderEmptyState(c, t)
+						return
+					}
 					lastCat := ""
-					for i, st := range a.stories {
+					for pos, i := range filtered {
+						st := a.stories[i]
 						if st.Category != lastCat {
 							if lastCat != "" {
 								ui.Box(c).Height(t.Space(2.5))
@@ -349,6 +361,7 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 							lastCat = st.Category
 						}
 						selected := !a.showOverview && !a.showDesignSystem && i == a.active
+						highlighted := a.search.isHighlighted(c, pos)
 						row := ui.ButtonBase(c.Key("story-"+st.ID)).
 							Role(ui.RoleButton).
 							Label(st.Name).
@@ -360,10 +373,17 @@ func (a *storybookApp) sidebar(c *ui.Context, t theme.Tokens) {
 						hovered := row.Hovered() && !selected
 						if row.Clicked() {
 							a.openStoryByIndex(i)
+							a.search.highlight = pos
+						}
+						if a.search.consumeScrollPending(pos) {
+							row.ScrollIntoView()
 						}
 						row.Draw(func(p *ui.Painter, r ui.Rect) {
-							if hovered {
+							if highlighted || hovered {
 								p.Fill(r, pal.SurfaceHover, 0)
+							}
+							if highlighted {
+								p.Fill(ui.Rect{X: r.X, Y: r.Y, W: 2, H: r.H}, pal.Accent, 0)
 							}
 						})
 						row.Children(func() {

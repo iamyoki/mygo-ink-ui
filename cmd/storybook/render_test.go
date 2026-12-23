@@ -813,3 +813,294 @@ func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
 		t.Fatalf("package index jump for ink/vfx opened %q, want %q", got, firstStory["ink/vfx"])
 	}
 }
+
+func TestSidebarSearchRendersBelowBrandHeader(t *testing.T) {
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	brand, ok := tt.Find("mygo-ink")
+	if !ok {
+		t.Fatal("brand header 'mygo-ink' not found")
+	}
+	searchRect, ok := tt.Find("Search components")
+	if !ok {
+		t.Fatal("EN search input 'Search components' not found")
+	}
+	if searchRect.Y <= brand.Y {
+		t.Fatalf("expected search input (y=%.1f) below brand header (y=%.1f)", searchRect.Y, brand.Y)
+	}
+	if searchRect.X >= 232 {
+		t.Fatalf("expected search input inside sidebar (x=%.1f < 232)", searchRect.X)
+	}
+	node, ok := tt.Access("Search components")
+	if !ok {
+		t.Fatal("EN search input accessibility node not found")
+	}
+	if node.Placeholder != "Search..." {
+		t.Fatalf("EN search placeholder = %q, want %q", node.Placeholder, "Search...")
+	}
+
+	tt.SetLocale("zh-Hans")
+	zhNode, ok := tt.Access("搜索组件")
+	if !ok {
+		t.Fatal("ZH search input accessibility node '搜索组件' not found")
+	}
+	if zhNode.Placeholder != "搜索组件..." {
+		t.Fatalf("ZH search placeholder = %q, want %q", zhNode.Placeholder, "搜索组件...")
+	}
+}
+
+func sidebarStoryNames(tt *ui.Tester) []string {
+	var names []string
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleButton && n.Bounds.X < 232 && n.Bounds.Y > 80 &&
+			n.Name != "Overview" && n.Name != "概览" &&
+			n.Name != "Design System" && n.Name != "设计系统" {
+			names = append(names, n.Name)
+		}
+	}
+	return names
+}
+
+func containsName(names []string, want string) bool {
+	for _, n := range names {
+		if n == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestSidebarSearchFiltersLive(t *testing.T) {
+	app := newStorybookApp()
+	app.openStoryByID("button")
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	if err := tt.Click("Search components"); err != nil {
+		t.Fatalf("focus search input: %v", err)
+	}
+
+	// Filter by EN component name; active story stays Button until selected.
+	tt.Type("combobox")
+	names := sidebarStoryNames(tt)
+	if !containsName(names, "Combobox") || containsName(names, "Table") {
+		t.Fatalf("query 'combobox': got sidebar stories %v", names)
+	}
+	if got := app.stories[app.active].ID; got != "button" {
+		t.Fatalf("typing changed active story to %q, want 'button'", got)
+	}
+
+	// Filter by package name.
+	app.search.query = ""
+	tt.Frame()
+	if err := tt.Click("Search components"); err != nil {
+		t.Fatalf("refocus search input: %v", err)
+	}
+	tt.Type("overlay")
+	names = sidebarStoryNames(tt)
+	if !containsName(names, "Modal") || !containsName(names, "Drawer") || containsName(names, "Combobox") {
+		t.Fatalf("query 'overlay': got sidebar stories %v", names)
+	}
+
+	// Filter by EN category.
+	app.search.query = "NAVIGATION"
+	tt.Frame()
+	names = sidebarStoryNames(tt)
+	if !containsName(names, "Tabs") || !containsName(names, "Segmented") || containsName(names, "Modal") {
+		t.Fatalf("query 'NAVIGATION': got sidebar stories %v", names)
+	}
+
+	// Filter by ZH category even while UI locale is EN.
+	app.search.query = "表单"
+	tt.Frame()
+	names = sidebarStoryNames(tt)
+	if !containsName(names, "Combobox") || !containsName(names, "Select") || containsName(names, "Table") {
+		t.Fatalf("query '表单': got sidebar stories %v", names)
+	}
+
+	// Filter by EN summary keyword.
+	app.search.query = "floating panel"
+	tt.Frame()
+	names = sidebarStoryNames(tt)
+	if !containsName(names, "Combobox") || containsName(names, "Tabs") {
+		t.Fatalf("query 'floating panel': got sidebar stories %v", names)
+	}
+
+	// Filter by ZH summary keyword.
+	app.search.query = "可搜索选择器"
+	tt.Frame()
+	names = sidebarStoryNames(tt)
+	if !containsName(names, "Combobox") || containsName(names, "Table") {
+		t.Fatalf("query '可搜索选择器': got sidebar stories %v", names)
+	}
+
+	// Active story still unchanged throughout filtering.
+	if got := app.stories[app.active].ID; got != "button" {
+		t.Fatalf("filtering changed active story to %q, want 'button'", got)
+	}
+}
+
+func TestSidebarSearchFocusShortcuts(t *testing.T) {
+	app := newStorybookApp()
+	app.openStoryByID("button")
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Cmd/Ctrl+K focuses search input from anywhere.
+	tt.Key(ui.Cmd, ui.KeyK)
+	if !tt.Focused("Search components") {
+		t.Fatal("expected Cmd/Ctrl+K to focus search input")
+	}
+
+	// Move focus to a non-editable button and press '/'.
+	if err := tt.Click("Switch to dark theme"); err != nil {
+		t.Fatalf("click theme button: %v", err)
+	}
+	if tt.Focused("Search components") {
+		t.Fatal("expected focus to leave search input after clicking theme button")
+	}
+	tt.Key(0, ui.KeySlash)
+	if !tt.Focused("Search components") {
+		t.Fatal("expected '/' outside editable input to focus search input")
+	}
+
+	// '/' must NOT steal focus from an editable text input.
+	app.openStoryByID("input")
+	tt.Frame()
+	if err := tt.Click("请输入内容..."); err != nil {
+		t.Fatalf("focus editable input on input story: %v", err)
+	}
+	if !tt.Focused("请输入内容...") {
+		t.Fatal("expected editable input to hold focus")
+	}
+	tt.Key(0, ui.KeySlash)
+	if tt.Focused("Search components") {
+		t.Fatal("expected '/' NOT to steal focus from an editable text input")
+	}
+
+	// Cmd/Ctrl+K DOES focus search even when an editable text input is focused.
+	tt.Key(ui.Cmd, ui.KeyK)
+	if !tt.Focused("Search components") {
+		t.Fatal("expected Cmd/Ctrl+K to focus search input even from an editable text input")
+	}
+}
+
+func TestSidebarSearchKeyboardNavigation(t *testing.T) {
+	app := newStorybookApp()
+	app.openStoryByID("button")
+	app.showDesignSystem = true
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Filter to ink/navigation (Tabs, Segmented) while active story stays button.
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Type("ink/navigation")
+	if got := app.stories[app.active].ID; got != "button" {
+		t.Fatalf("typing changed active story to %q, want 'button'", got)
+	}
+	if !app.showDesignSystem {
+		t.Fatal("typing should keep Design System open until a result is selected")
+	}
+
+	// Highlight starts at first match (Tabs); ArrowDown moves to Segmented; Enter opens it and exits Design System.
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	if got := app.stories[app.active].ID; got != "segmented" {
+		t.Fatalf("ArrowDown+Enter opened %q, want 'segmented'", got)
+	}
+	if app.showDesignSystem {
+		t.Fatal("expected Enter on a search result to exit Design System view")
+	}
+
+	// Escape clears query and restores full sidebar list.
+	tt.Key(0, ui.KeyEscape)
+	if app.search.query != "" {
+		t.Fatalf("Escape left query %q, want empty", app.search.query)
+	}
+	if got := len(sidebarStoryNames(tt)); got != 40 {
+		t.Fatalf("after Escape, expected 40 sidebar stories, got %d", got)
+	}
+
+	// ArrowDown then ArrowUp returns to Tabs; Enter navigates to Tabs.
+	tt.Type("ink/navigation")
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyUp)
+	tt.Key(0, ui.KeyEnter)
+	if got := app.stories[app.active].ID; got != "tabs" {
+		t.Fatalf("ArrowDown+ArrowUp+Enter opened %q, want 'tabs'", got)
+	}
+
+	// ArrowUp from first match wraps to last match (Segmented).
+	tt.Key(0, ui.KeyUp)
+	tt.Key(0, ui.KeyEnter)
+	if got := app.stories[app.active].ID; got != "segmented" {
+		t.Fatalf("ArrowUp wrap + Enter opened %q, want 'segmented'", got)
+	}
+
+	// Clicking the inline clear button also clears query and restores all stories.
+	if err := tt.Click("Clear search"); err != nil {
+		t.Fatalf("click inline Clear search button: %v", err)
+	}
+	if app.search.query != "" {
+		t.Fatalf("Clear search button left query %q, want empty", app.search.query)
+	}
+	if got := len(sidebarStoryNames(tt)); got != 40 {
+		t.Fatalf("after clicking Clear search, expected 40 sidebar stories, got %d", got)
+	}
+}
+
+func TestSidebarSearchEmptyStateAndClear(t *testing.T) {
+	app := newStorybookApp()
+	app.openStoryByID("button")
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Zero matches in EN renders compact EmptyState with clear button.
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Type("zzzz-no-such-component")
+	if !tt.HasText("No matching stories") {
+		t.Fatal("expected EN empty state title 'No matching stories'")
+	}
+	if !tt.HasText("Clear search") {
+		t.Fatal("expected EN empty state action 'Clear search'")
+	}
+	if got := app.stories[app.active].ID; got != "button" {
+		t.Fatalf("empty search changed active story to %q, want 'button'", got)
+	}
+
+	// Zero matches in ZH renders localized EmptyState.
+	tt.SetLocale("zh-Hans")
+	if !tt.HasText("无匹配组件") {
+		t.Fatal("expected ZH empty state title '无匹配组件'")
+	}
+	if !tt.HasText("清空搜索") {
+		t.Fatal("expected ZH empty state action '清空搜索'")
+	}
+
+	// Clicking the EmptyState action button clears search and restores all 40 stories.
+	// Use the button inside the EmptyState (positioned below the search input box).
+	tt.SetLocale("en")
+	var actionBtn ui.AccessInfo
+	found := false
+	for _, n := range tt.AccessAll() {
+		if n.Role == ui.RoleButton && n.Name == "Clear search" && n.Bounds.Y > actionBtn.Bounds.Y {
+			actionBtn = n
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("EmptyState 'Clear search' button not found")
+	}
+	tt.ClickAt(actionBtn.Bounds.X+actionBtn.Bounds.W/2, actionBtn.Bounds.Y+actionBtn.Bounds.H/2)
+	if app.search.query != "" {
+		t.Fatalf("EmptyState clear left query %q, want empty", app.search.query)
+	}
+	if tt.HasText("No matching stories") {
+		t.Fatal("expected EmptyState to disappear after clearing search")
+	}
+	if got := len(sidebarStoryNames(tt)); got != 40 {
+		t.Fatalf("after EmptyState clear, expected 40 sidebar stories, got %d", got)
+	}
+}

@@ -25,6 +25,10 @@ func categoryLabel(c *ui.Context, cat string) string {
 	if !isZH(c) {
 		return cat
 	}
+	return categoryLabelZH(cat)
+}
+
+func categoryLabelZH(cat string) string {
 	switch cat {
 	case "ACTIONS":
 		return "操作"
