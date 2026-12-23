@@ -84,9 +84,9 @@ func TestAllStoriesRender(t *testing.T) {
 	ttZH.SetLocale("zh-Hans")
 
 	for i, st := range appEN.stories {
-		appEN.active = i
+		appEN.openStoryByIndex(i)
 		appEN.dark = false
-		appZH.active = i
+		appZH.openStoryByIndex(i)
 		appZH.dark = false
 
 		if strings.TrimSpace(st.Summary) == "" {
@@ -161,7 +161,7 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "button") {
 		app.dark = false
-		app.active = storyIndex(t, app, "button")
+		app.openStoryByID("button")
 		tt.Frame()
 		saveShot(t, dir, "button-light.png", tt)
 
@@ -179,7 +179,7 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "input") {
 		app.dark = false
-		app.active = storyIndex(t, app, "input")
+		app.openStoryByID("input")
 		tt.Frame()
 		saveShot(t, dir, "input-light.png", tt)
 	}
@@ -187,7 +187,7 @@ func TestStorybookRenders(t *testing.T) {
 	if shouldCapture(filter, "select") {
 		// Verify OPEN dropdown rendering & shadow layering.
 		app.dark = false
-		app.active = storyIndex(t, app, "select")
+		app.openStoryByID("select")
 		tt.Frame()
 		if err := tt.Click("Cobalt Blue · 钴蓝"); err != nil {
 			t.Fatalf("open select in snapshot test: %v", err)
@@ -198,14 +198,14 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "accordion") {
 		app.dark = false
-		app.active = storyIndex(t, app, "accordion")
+		app.openStoryByID("accordion")
 		tt.Frame()
 		saveShot(t, dir, "accordion-light.png", tt)
 	}
 
 	if shouldCapture(filter, "table") {
 		app.dark = false
-		app.active = storyIndex(t, app, "table")
+		app.openStoryByID("table")
 		tt.Frame()
 		saveShot(t, dir, "table-light.png", tt)
 
@@ -216,14 +216,14 @@ func TestStorybookRenders(t *testing.T) {
 
 	if shouldCapture(filter, "segmented") {
 		app.dark = false
-		app.active = storyIndex(t, app, "segmented")
+		app.openStoryByID("segmented")
 		tt.Frame()
 		saveShot(t, dir, "segmented-light.png", tt)
 	}
 
 	if shouldCapture(filter, "menu") {
 		app.dark = false
-		app.active = storyIndex(t, app, "menu")
+		app.openStoryByID("menu")
 		tt.Frame()
 		if err := tt.Click("更多操作"); err != nil {
 			t.Fatalf("open menu in snapshot test: %v", err)
@@ -235,7 +235,7 @@ func TestStorybookRenders(t *testing.T) {
 	for _, id := range []string{"vfx-image", "vfx-texture", "vfx-gradient", "vfx-shadow", "vfx-filter"} {
 		if shouldCapture(filter, id) {
 			app.dark = false
-			app.active = storyIndex(t, app, id)
+			app.openStoryByID(id)
 			tt.Frame()
 			saveShot(t, dir, id+".png", tt)
 		}
@@ -252,7 +252,7 @@ func TestUtilityClusterLocaleAndThemeToggle(t *testing.T) {
 	var gotLocale string
 	app.setLocale = func(tag string) { gotLocale = tag }
 	tt := ui.NewTester(app.view, 1260, 1180)
-	app.active = storyIndex(t, app, "button")
+	app.openStoryByID("button")
 	tt.Frame()
 
 	// English is the default when c.Locale() is empty.
@@ -319,7 +319,7 @@ func TestUtilityClusterLocaleAndThemeToggle(t *testing.T) {
 func TestCodeCopyUpdatesClipboard(t *testing.T) {
 	app := newStorybookApp()
 	tt := ui.NewTester(app.view, 1260, 1180)
-	app.active = storyIndex(t, app, "button")
+	app.openStoryByID("button")
 	tt.Frame()
 
 	// English copy success.
@@ -371,7 +371,7 @@ func TestCodeToggleStaysCentered(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			app := newStorybookApp()
 			tt := ui.NewTester(app.view, 1260, 1180)
-			app.active = storyIndex(t, app, "button")
+			app.openStoryByID("button")
 			tt.SetLocale(tc.locale)
 
 			before, ok := tt.Find(tc.viewLbl)
@@ -537,5 +537,279 @@ func TestDesignSystemView(t *testing.T) {
 	}
 	if !tt.HasText("CONTROLS") {
 		t.Error("expected Button story usage controls rendered after leaving Design System")
+	}
+}
+
+func TestOverviewDefaultLandingAndNav(t *testing.T) {
+	app := newStorybookApp()
+	if !app.showOverview {
+		t.Fatal("expected Storybook to default to Overview view")
+	}
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Default landing renders Overview while keeping Sidebar entries visible.
+	for _, want := range []string{
+		"Overview",
+		"Design System",
+		"Button",
+		"Sharp Print Brutalism × Restrained E-Ink for Go.",
+		"go get github.com/iamyoki/mygo-ink-ui",
+		"Browse components",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("Overview [EN/Light]: expected %q rendered", want)
+		}
+	}
+
+	// Dark mode polarity renders cleanly.
+	if err := tt.Click("Switch to dark theme"); err != nil {
+		t.Fatalf("switch to dark theme on Overview: %v", err)
+	}
+	tt.Frame()
+	if !app.dark || !tt.HasText("Sharp Print Brutalism × Restrained E-Ink for Go.") {
+		t.Error("Overview [EN/Dark]: expected hero headline rendered in dark mode")
+	}
+
+	// Chinese locale renders translated copy.
+	tt.SetLocale("zh-Hans")
+	for _, want := range []string{"概览", "设计系统", "浏览组件", "go get github.com/iamyoki/mygo-ink-ui"} {
+		if !tt.HasText(want) {
+			t.Errorf("Overview [ZH/Dark]: expected %q rendered", want)
+		}
+	}
+	tt.SetLocale("en")
+
+	// Clicking Design System leaves Overview; clicking pinned Overview returns.
+	if err := tt.Click("Design System"); err != nil {
+		t.Fatalf("click Design System: %v", err)
+	}
+	tt.Frame()
+	if app.showOverview || !app.showDesignSystem {
+		t.Fatal("expected clicking Design System to leave Overview")
+	}
+	if err := tt.Click("Overview"); err != nil {
+		t.Fatalf("click pinned Overview entry: %v", err)
+	}
+	tt.Frame()
+	if !app.showOverview || app.showDesignSystem {
+		t.Fatal("expected clicking pinned Overview to return to Overview")
+	}
+
+	// Clicking a story leaves Overview; clicking the Sidebar brand header returns.
+	if err := tt.Click("Button"); err != nil {
+		t.Fatalf("click Button story: %v", err)
+	}
+	tt.Frame()
+	if app.showOverview || app.showDesignSystem {
+		t.Fatal("expected clicking Button story to leave Overview")
+	}
+	if err := tt.Click("mygo-ink Overview"); err != nil {
+		t.Fatalf("click Sidebar brand header: %v", err)
+	}
+	tt.Frame()
+	if !app.showOverview || app.showDesignSystem {
+		t.Fatal("expected clicking Sidebar brand header to return to Overview")
+	}
+}
+
+func TestOverviewHeroCopyAndCTAs(t *testing.T) {
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1180)
+	tt.SetLocale("en")
+
+	// Copy install command updates clipboard and shows confirmation.
+	tt.SetClipboard("")
+	if err := tt.Click("Copy install command"); err != nil {
+		t.Fatalf("click copy install command: %v", err)
+	}
+	tt.Frame()
+	if got := tt.Clipboard(); got != "go get github.com/iamyoki/mygo-ink-ui" {
+		t.Fatalf("clipboard = %q, want %q", got, "go get github.com/iamyoki/mygo-ink-ui")
+	}
+	if !tt.HasText("Copied") {
+		t.Fatal("expected 'Copied' confirmation after copying install command")
+	}
+
+	// Confirmation expires after timer elapses.
+	tt.Advance(2 * time.Second)
+	if tt.HasText("Copied") {
+		t.Fatal("expected 'Copied' confirmation to expire after timeout")
+	}
+
+	// Clipboard failure must not show confirmation.
+	tt.SetClipboard("")
+	tt.FailClipboard(errors.New("clipboard denied"))
+	if err := tt.Click("Copy install command"); err != nil {
+		t.Fatalf("click copy install command under failure: %v", err)
+	}
+	tt.Frame()
+	if tt.HasText("Copied") {
+		t.Fatal("expected no 'Copied' confirmation when clipboard write fails")
+	}
+
+	// Chinese copy confirmation.
+	tt.FailClipboard(nil)
+	tt.SetLocale("zh-Hans")
+	if err := tt.Click("复制安装命令"); err != nil {
+		t.Fatalf("click 复制安装命令: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("已复制") {
+		t.Fatal("expected '已复制' confirmation in ZH mode")
+	}
+	tt.SetLocale("en")
+
+	// Hero CTA: Browse components opens story 0.
+	if err := tt.Click("Browse components"); err != nil {
+		t.Fatalf("click Browse components CTA: %v", err)
+	}
+	tt.Frame()
+	if app.showOverview || app.showDesignSystem || app.active != 0 {
+		t.Fatalf("expected Browse components CTA to open story 0, got overview=%v ds=%v active=%d", app.showOverview, app.showDesignSystem, app.active)
+	}
+
+	// Return and click Hero CTA: View Design System.
+	if err := tt.Click("Overview"); err != nil {
+		t.Fatalf("return to Overview: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("View Design System"); err != nil {
+		t.Fatalf("click View Design System CTA: %v", err)
+	}
+	tt.Frame()
+	if app.showOverview || !app.showDesignSystem {
+		t.Fatal("expected View Design System CTA to open Design System view")
+	}
+}
+
+func TestOverviewBentoShowcaseAndPackageIndex(t *testing.T) {
+	dir := os.Getenv("INK_SNAPSHOT_DIR")
+	filter := parseStoryFilter(os.Getenv("INK_SNAPSHOT_STORY"))
+
+	app := newStorybookApp()
+	tt := ui.NewTester(app.view, 1260, 1480)
+	tt.SetLocale("en")
+
+	// All 6 Bento showcase cards and Package Index render on Overview.
+	for _, want := range []string{
+		"01 · ACTIONS",
+		"02 · FORMS",
+		"03 · DATA",
+		"04 · NAVIGATION & PROGRESS",
+		"05 · OVERLAY & FEEDBACK",
+		"06 · VFX SHADERS",
+		"Package Index",
+		"ink/actions",
+		"ink/forms",
+		"ink/data",
+		"ink/navigation",
+		"ink/overlay",
+		"ink/feedback",
+		"ink/vfx",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("Overview [EN/Light]: expected %q rendered", want)
+		}
+	}
+
+	if shouldCapture(filter, "overview") {
+		saveShot(t, dir, "overview-light.png", tt)
+	}
+
+	// Interact with live Popover inside Bento card 05.
+	if err := tt.Click("Inspect elevation"); err != nil {
+		t.Fatalf("click Inspect elevation popover trigger: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("Floating Surface") {
+		t.Error("expected Popover Floating Surface to open inside Bento card 05")
+	}
+	if err := tt.Click("Close popover"); err != nil {
+		t.Fatalf("close popover in Bento card 05: %v", err)
+	}
+	tt.Frame()
+
+	// Interact with live Segmented inside Bento card 04.
+	if err := tt.Click("Proofed"); err != nil {
+		t.Fatalf("click Proofed segment in Bento card 04: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("100%") {
+		t.Error("expected progress bar to update to 100% when Proofed segment selected")
+	}
+
+	// Dark polarity snapshot & sanity check.
+	app.dark = true
+	tt.Frame()
+	if shouldCapture(filter, "overview") {
+		saveShot(t, dir, "overview-dark.png", tt)
+	}
+
+	// Chinese localization check.
+	app.dark = false
+	tt.SetLocale("zh-Hans")
+	for _, want := range []string{"交互预览", "包索引", "概览", "查看设计系统"} {
+		if !tt.HasText(want) {
+			t.Errorf("Overview [ZH/Light]: expected %q rendered", want)
+		}
+	}
+	if shouldCapture(filter, "overview") {
+		saveShot(t, dir, "overview-zh-light.png", tt)
+	}
+	tt.SetLocale("en")
+
+	// Verify all 6 Bento card jump links navigate to their matching Story Module.
+	bentoJumps := []struct {
+		label   string
+		storyID string
+	}{
+		{"Open Button", "button"},
+		{"Open Combobox", "combobox"},
+		{"Open Table", "table"},
+		{"Open Progress", "progress"},
+		{"Open Popover", "popover"},
+		{"Open Texture", "vfx-texture"},
+	}
+	for _, j := range bentoJumps {
+		if err := tt.Click(j.label); err != nil {
+			t.Fatalf("click Bento jump %q: %v", j.label, err)
+		}
+		tt.Frame()
+		got := app.stories[app.active].ID
+		if app.showOverview || app.showDesignSystem || got != j.storyID {
+			t.Fatalf("Bento jump %q opened story %q (overview=%v ds=%v), want %q", j.label, got, app.showOverview, app.showDesignSystem, j.storyID)
+		}
+		if err := tt.Click("Overview"); err != nil {
+			t.Fatalf("return to Overview after %q: %v", j.label, err)
+		}
+		tt.Frame()
+	}
+
+	// Verify Package Index counts match registered stories dynamically and jump links work.
+	wantCounts := map[string]int{}
+	firstStory := map[string]string{}
+	for _, st := range app.stories {
+		if _, ok := firstStory[st.Pkg]; !ok {
+			firstStory[st.Pkg] = st.ID
+		}
+		wantCounts[st.Pkg]++
+	}
+	summaries := packageSummaries(app.stories)
+	if len(summaries) != 7 {
+		t.Fatalf("expected 7 package summaries, got %d", len(summaries))
+	}
+	for _, s := range summaries {
+		if s.Count != wantCounts[s.Pkg] {
+			t.Errorf("package %s count = %d, want %d", s.Pkg, s.Count, wantCounts[s.Pkg])
+		}
+	}
+
+	if err := tt.Click("Browse ink/vfx"); err != nil {
+		t.Fatalf("click package index jump for ink/vfx: %v", err)
+	}
+	tt.Frame()
+	if got := app.stories[app.active].ID; app.showOverview || got != firstStory["ink/vfx"] {
+		t.Fatalf("package index jump for ink/vfx opened %q, want %q", got, firstStory["ink/vfx"])
 	}
 }
