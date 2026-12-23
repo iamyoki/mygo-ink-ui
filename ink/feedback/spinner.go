@@ -17,16 +17,37 @@ const (
 	SpinnerCompact
 )
 
+// SpinnerStyle selects the geometric form of the loading indicator.
+type SpinnerStyle uint8
+
+const (
+	SpinnerRing  SpinnerStyle = iota // Track ring with a rotating cobalt arc (default)
+	SpinnerDots                      // Orbiting square dots with a fading trail
+	SpinnerTicks                     // Radial tick ring
+)
+
+// SpinnerMotion selects whether the indicator animates.
+type SpinnerMotion uint8
+
+const (
+	SpinnerAnimate SpinnerMotion = iota // Animate by default unless ReduceMotion is active
+	SpinnerStatic                       // Hold a recognizable static frame
+)
+
 // SpinnerProps configures optional properties for Spinner.
 type SpinnerProps struct {
 	Label  string
 	Size   SpinnerSize
+	Style  SpinnerStyle
+	Motion SpinnerMotion
 	Phase  *float32 // Optional manual phase (0..1); fixes the frame when non-nil
 	Tokens *theme.Tokens
 }
 
 // Spinner creates a sharp, flat loading indicator with an optional visible label.
-// It always exposes an accessible progress role, falling back to "Loading".
+// It exposes an accessible progress role, falling back to "Loading", and animates
+// by default; Motion: SpinnerStatic or the desktop ReduceMotion preference holds
+// a recognizable static frame instead.
 func Spinner(c *ui.Context, props ...SpinnerProps) ui.Element {
 	var p SpinnerProps
 	if len(props) > 0 {
@@ -34,9 +55,8 @@ func Spinner(c *ui.Context, props ...SpinnerProps) ui.Element {
 	}
 	t := theme.Resolve(c, p.Tokens)
 	pal := t.Palette
-	m := t.Metrics
 
-	diameter := float32(24)
+	diameter := float32(28)
 	labelSize := t.Typography.BodySize
 	gap := t.Space(2.5)
 	if p.Size == SpinnerCompact {
@@ -49,10 +69,11 @@ func Spinner(c *ui.Context, props ...SpinnerProps) ui.Element {
 	if a11yName == "" {
 		a11yName = "Loading"
 	}
-	var phase float32
+	phase := float32(0.2)
+	animated := p.Motion == SpinnerAnimate && !c.Preferences().ReduceMotion
 	if p.Phase != nil {
 		phase = clampPhase(*p.Phase)
-	} else if !t.Motion.Instant && !c.Preferences().ReduceMotion {
+	} else if animated {
 		const periodMs = 900
 		phase = float32(c.Now().UnixMilli()%periodMs) / float32(periodMs)
 		c.After(16 * time.Millisecond)
@@ -68,7 +89,14 @@ func Spinner(c *ui.Context, props ...SpinnerProps) ui.Element {
 				Size(diameter, diameter).
 				Shrink(0).
 				Draw(func(painter *ui.Painter, r ui.Rect) {
-					drawSpinner(painter, r, pal, m, phase)
+					switch p.Style {
+					case SpinnerDots:
+						drawSpinnerDots(painter, r, pal, p.Size, phase)
+					case SpinnerTicks:
+						drawSpinnerTicks(painter, r, pal, p.Size, phase)
+					default:
+						drawSpinnerRing(painter, r, pal, p.Size, phase)
+					}
 				})
 			if p.Label != "" {
 				ui.Text(c, p.Label).
@@ -91,26 +119,84 @@ func clampPhase(v float32) float32 {
 	return v
 }
 
-func drawSpinner(painter *ui.Painter, r ui.Rect, pal theme.Palette, m theme.Metrics, phase float32) {
-	const spokes = 8
-	cx, cy := r.X+r.W/2, r.Y+r.H/2
-	radius := min(r.W, r.H) / 2
-	stroke := float32(2)
-	if radius <= 9 {
-		stroke = m.BorderDefault
+func spinnerStroke(size SpinnerSize, regular float32, compact float32) float32 {
+	if size == SpinnerCompact {
+		return compact
 	}
-	outer := radius - stroke/2
-	inner := radius * 0.42
+	return regular
+}
 
-	lead := int(math.Floor(float64(phase)*spokes)) % spokes
-	if lead < 0 {
-		lead += spokes
+func drawSpinnerRing(painter *ui.Painter, r ui.Rect, pal theme.Palette, size SpinnerSize, phase float32) {
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	stroke := spinnerStroke(size, 2.2, 1.8)
+	ring := min(r.W, r.H)/2 - stroke
+	if ring <= 0 {
+		return
 	}
-	for i := 0; i < spokes; i++ {
-		ang := float32(i)*2*math.Pi/spokes - math.Pi/2
+	track := (&ui.Path{}).Circle(cx, cy, ring)
+	track.Cap(ui.ButtCap)
+	painter.StrokePath(track, stroke, pal.Divider)
+
+	const arcSpan float32 = 0.28
+	start := phase
+	end := start + arcSpan
+	drawArc := func(from, to float32) {
+		arc := (&ui.Path{}).Circle(cx, cy, ring).Trim(from, to)
+		arc.Cap(ui.ButtCap)
+		painter.StrokePath(arc, stroke, pal.Accent)
+	}
+	if end <= 1 {
+		drawArc(start, end)
+	} else {
+		drawArc(start, 1)
+		drawArc(0, end-1)
+	}
+}
+
+func drawSpinnerDots(painter *ui.Painter, r ui.Rect, pal theme.Palette, size SpinnerSize, phase float32) {
+	const count = 8
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	dot := spinnerStroke(size, 3.2, 2.4)
+	orbit := min(r.W, r.H)/2 - dot/2 - spinnerStroke(size, 1.0, 0.5)
+	if orbit <= 0 {
+		return
+	}
+	lead := int(math.Floor(float64(phase)*count)) % count
+	if lead < 0 {
+		lead += count
+	}
+	for i := 0; i < count; i++ {
+		ang := float64(i)*2*math.Pi/count - math.Pi/2
+		px := cx + float32(math.Cos(ang))*orbit
+		py := cy + float32(math.Sin(ang))*orbit
+		age := (lead - i + count) % count
+		alpha := 0.28 + 0.72*(1-float32(age)/count)
+		col := theme.WithAlpha(pal.TextMuted, alpha)
+		if i == lead {
+			col = pal.Accent
+		}
+		painter.Fill(ui.Rect{X: px - dot/2, Y: py - dot/2, W: dot, H: dot}, col, 0)
+	}
+}
+
+func drawSpinnerTicks(painter *ui.Painter, r ui.Rect, pal theme.Palette, size SpinnerSize, phase float32) {
+	const count = 8
+	stroke := spinnerStroke(size, 2.4, 1.8)
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	outer := min(r.W, r.H)/2 - stroke/2
+	inner := outer * 0.54
+	if outer <= 0 {
+		return
+	}
+	lead := int(math.Floor(float64(phase)*float64(count))) % count
+	if lead < 0 {
+		lead += count
+	}
+	for i := 0; i < count; i++ {
+		ang := float32(i)*2*math.Pi/float32(count) - math.Pi/2
 		dx, dy := float32(math.Cos(float64(ang))), float32(math.Sin(float64(ang)))
-		age := (lead - i + spokes) % spokes
-		alpha := 1 - float32(age)/spokes*0.85
+		age := (lead - i + count) % count
+		alpha := 0.3 + 0.7*(1-float32(age)/float32(count))
 		col := theme.WithAlpha(pal.TextMuted, alpha)
 		if i == lead {
 			col = pal.Accent

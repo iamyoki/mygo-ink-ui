@@ -2,6 +2,7 @@ package feedback
 
 import (
 	"bytes"
+	"image"
 	"testing"
 	"time"
 
@@ -16,14 +17,14 @@ func TestSpinnerSizesAndLabels(t *testing.T) {
 	t.Run("label is visible and names the progress indicator", func(t *testing.T) {
 		tt := ui.NewTester(func(c *ui.Context) {
 			theme.Apply(c, tok)
-			Spinner(c, SpinnerProps{Label: "建立索引", Size: SpinnerRegular})
+			Spinner(c, SpinnerProps{Label: "加载中", Size: SpinnerRegular})
 		}, 240, 100)
 		tt.Frame()
 
-		if !tt.HasText("建立索引") {
+		if !tt.HasText("加载中") {
 			t.Fatal("expected spinner label text to render")
 		}
-		if _, ok := tt.AccessByRole(ui.RoleProgress, "建立索引"); !ok {
+		if _, ok := tt.AccessByRole(ui.RoleProgress, "加载中"); !ok {
 			t.Fatal("expected accessible spinner named by Label")
 		}
 	})
@@ -84,16 +85,24 @@ func spinnerPixelsAfterAdvance(t *testing.T, tok theme.Tokens, opts *ui.TesterOp
 	return before, after
 }
 
-func TestSpinnerInstantMotionModeStaysStill(t *testing.T) {
-	tok := theme.LightPaper() // default Motion.Instant = true: zero-animation mode
-	before, after := spinnerPixelsAfterAdvance(t, tok, nil, SpinnerProps{Label: "加载中"}, 400*time.Millisecond)
+func TestSpinnerAnimatesByDefault(t *testing.T) {
+	tok := theme.LightPaper() // default tokens still animate loading indicators
+	before, after := spinnerPixelsAfterAdvance(t, tok, nil, SpinnerProps{Label: "加载中"}, 350*time.Millisecond)
+	if bytes.Equal(before, after) {
+		t.Fatal("expected spinner to animate by default")
+	}
+}
+
+func TestSpinnerStaticMotionStaysStill(t *testing.T) {
+	tok := theme.LightPaper()
+	before, after := spinnerPixelsAfterAdvance(t, tok, nil, SpinnerProps{Label: "加载中", Motion: SpinnerStatic}, 400*time.Millisecond)
 	if !bytes.Equal(before, after) {
-		t.Fatal("expected spinner to stay static with Motion.Instant enabled")
+		t.Fatal("expected spinner to stay static with Motion: SpinnerStatic")
 	}
 }
 
 func TestSpinnerReducedMotionPreferenceStaysStill(t *testing.T) {
-	tok := theme.LightPaper().WithInstantMotion(false)
+	tok := theme.LightPaper()
 	before, after := spinnerPixelsAfterAdvance(t, tok, &ui.TesterOptions{
 		Preferences: ui.Preferences{ReduceMotion: true},
 	}, SpinnerProps{Label: "加载中"}, 400*time.Millisecond)
@@ -102,16 +111,8 @@ func TestSpinnerReducedMotionPreferenceStaysStill(t *testing.T) {
 	}
 }
 
-func TestSpinnerAnimatesWhenMotionAllowed(t *testing.T) {
-	tok := theme.LightPaper().WithInstantMotion(false)
-	before, after := spinnerPixelsAfterAdvance(t, tok, nil, SpinnerProps{Label: "加载中"}, 350*time.Millisecond)
-	if bytes.Equal(before, after) {
-		t.Fatal("expected spinner spokes to advance when instant motion mode is off")
-	}
-}
-
 func TestSpinnerManualPhaseIsDeterministic(t *testing.T) {
-	tok := theme.LightPaper().WithInstantMotion(false)
+	tok := theme.LightPaper()
 	phaseZero := float32(0)
 	phaseHalf := float32(0.5)
 	beforeA, afterA := spinnerPixelsAfterAdvance(t, tok, nil, SpinnerProps{Phase: &phaseZero}, 350*time.Millisecond)
@@ -122,4 +123,58 @@ func TestSpinnerManualPhaseIsDeterministic(t *testing.T) {
 	if bytes.Equal(beforeA, beforeB) {
 		t.Fatal("expected different explicit Phase values to render different frames")
 	}
+}
+
+func TestSpinnerStylesRenderDistinctMarks(t *testing.T) {
+	tok := theme.LightPaper()
+	pal := tok.Palette
+	phase := float32(0.25)
+	var shots [][]byte
+	for _, style := range []SpinnerStyle{SpinnerRing, SpinnerDots, SpinnerTicks} {
+		style := style
+		tt := ui.NewTester(func(c *ui.Context) {
+			theme.Apply(c, tok)
+			Spinner(c, SpinnerProps{Style: style, Phase: &phase, Tokens: &tok})
+		}, 120, 100)
+		tt.Frame()
+		img := tt.Image()
+		if !imageHasColor(img, pal.Background, 2) {
+			t.Fatalf("style %d: expected background pixels", style)
+		}
+		if !imageHasAccent(img, pal.Accent, 20) {
+			t.Fatalf("style %d: expected cobalt accent pixels", style)
+		}
+		shots = append(shots, append([]byte(nil), img.Pix...))
+	}
+	for i := 1; i < len(shots); i++ {
+		if bytes.Equal(shots[0], shots[i]) {
+			t.Fatalf("expected spinner style %d to render differently from style 0", i)
+		}
+	}
+}
+
+func imageHasColor(img *image.RGBA, want ui.Color, tolerance int) bool {
+	target := [3]int{int(want.R), int(want.G), int(want.B)}
+	for y := 0; y < img.Rect.Dy(); y++ {
+		for x := 0; x < img.Rect.Dx(); x++ {
+			r, g, b, _ := img.At(x, y).RGBA()
+			if absInt(int(r>>8)-target[0]) <= tolerance &&
+				absInt(int(g>>8)-target[1]) <= tolerance &&
+				absInt(int(b>>8)-target[2]) <= tolerance {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func imageHasAccent(img *image.RGBA, accent ui.Color, tolerance int) bool {
+	return imageHasColor(img, accent, tolerance)
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }

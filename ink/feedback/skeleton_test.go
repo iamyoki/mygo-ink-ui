@@ -1,203 +1,288 @@
 package feedback
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
 	"github.com/egoist/mygo/ui"
 )
 
-func pixelNear(img *image.RGBA, x, y int, want ui.Color) bool {
-	if !image.Pt(x, y).In(img.Bounds()) {
-		return false
-	}
-	r, g, b, _ := img.At(x, y).RGBA()
-	dr := int(r>>8) - int(want.R)
-	dg := int(g>>8) - int(want.G)
-	db := int(b>>8) - int(want.B)
-	return dr*dr+dg*dg+db*db <= 100
-}
-
-func nearColor(c color.Color, want ui.Color) bool {
+func skeletonNear(c color.Color, want ui.Color, tolerance int) bool {
 	r, g, b, _ := c.RGBA()
 	dr := int(r>>8) - int(want.R)
 	dg := int(g>>8) - int(want.G)
 	db := int(b>>8) - int(want.B)
-	return dr*dr+dg*dg+db*db <= 100
+	return dr*dr+dg*dg+db*db <= tolerance*tolerance
 }
 
-func TestSkeletonSingleBlock(t *testing.T) {
+func skeletonPixelNear(img *image.RGBA, x, y int, want ui.Color, tolerance int) bool {
+	if !image.Pt(x, y).In(img.Bounds()) {
+		return false
+	}
+	return skeletonNear(img.At(x, y), want, tolerance)
+}
+
+func skeletonHasNear(img *image.RGBA, r ui.Rect, want ui.Color, tolerance int) bool {
+	x0, y0 := int(r.X), int(r.Y)
+	x1, y1 := int(r.X+r.W), int(r.Y+r.H)
+	for y := max(0, y0); y < min(y1, img.Rect.Dy()); y++ {
+		for x := max(0, x0); x < min(x1, img.Rect.Dx()); x++ {
+			if skeletonNear(img.At(x, y), want, tolerance) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func TestSkeletonPatternComposition(t *testing.T) {
 	tok := theme.LightPaper()
+	pal := tok.Palette
+	pattern := "o ----\n------\n------\n---"
+	cellW, cellH := float32(20), float32(20)
+	const rowGap = float32(4)
 
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
-		ui.Box(c).Fill().Background(tok.Palette.Background).Padding(16).Children(func() {
-			Skeleton(c, SkeletonProps{Width: 180, Height: 48, Label: "加载占位"})
+		ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
+			Skeleton(c, SkeletonProps{
+				Pattern:   pattern,
+				Width:     cellW,
+				Height:    cellH,
+				Animation: SkeletonNone,
+				Label:     "构图占位",
+			})
 		})
-	}, 300, 140)
+	}, 280, 240)
 	tt.Frame()
 
-	info, ok := tt.AccessByRole(ui.RoleStatus, "加载占位")
+	info, ok := tt.AccessByRole(ui.RoleStatus, "构图占位")
 	if !ok {
 		t.Fatal("could not locate Skeleton accessibility node")
-	}
-	if math.Abs(float64(info.Bounds.W-180)) > 0.5 || math.Abs(float64(info.Bounds.H-48)) > 0.5 {
-		t.Fatalf("expected exact 180x48 placeholder bounds, got %.1fx%.1f", info.Bounds.W, info.Bounds.H)
 	}
 	if !info.Busy {
 		t.Fatal("expected Skeleton status to report busy")
 	}
+	wantW := 6 * cellW
+	wantH := 4*cellH + 3*rowGap
+	if math.Abs(float64(info.Bounds.W-wantW)) > 0.5 || math.Abs(float64(info.Bounds.H-wantH)) > 0.5 {
+		t.Fatalf("expected %.1fx%.1f pattern bounds, got %.1fx%.1f", wantW, wantH, info.Bounds.W, info.Bounds.H)
+	}
 
 	img := tt.Image()
-	bx := int(math.Round(float64(info.Bounds.X)))
-	by := int(math.Round(float64(info.Bounds.Y)))
-	bw := int(math.Round(float64(info.Bounds.W)))
-	bh := int(math.Round(float64(info.Bounds.H)))
-
-	if !pixelNear(img, bx+bw/2, by+bh/2, tok.Palette.SurfaceSunken) {
-		t.Fatal("expected Skeleton fill to use SurfaceSunken")
+	x, y := int(info.Bounds.X), int(info.Bounds.Y)
+	// The first cell is a circle: its square corner is outside the circle.
+	if !skeletonPixelNear(img, x+1, y+1, pal.Background, 12) {
+		t.Fatalf("circle corner = %v, want Background %v", img.At(x+1, y+1), pal.Background)
 	}
-
-	foundBorder := false
-	for x := bx; x < bx+bw && !foundBorder; x++ {
-		for _, y := range []int{by, by + 1, by + bh - 2, by + bh - 1} {
-			if nearColor(img.At(x, y), tok.Palette.BorderSubtle) {
-				foundBorder = true
-				break
-			}
-		}
+	if skeletonPixelNear(img, x+int(cellW/2), y+int(cellH/2), pal.Background, 6) {
+		t.Fatal("circle center should be drawn, not background")
 	}
-	if !foundBorder {
-		t.Fatal("expected Skeleton border to use BorderSubtle")
+	// Rows 2 and 3 are full-width bars; row 4 is half width.
+	if skeletonPixelNear(img, x+int(wantW)-4, y+int(cellH+rowGap+cellH/2), pal.Background, 6) {
+		t.Fatal("full-width bar should reach the right edge")
 	}
-
-	if !pixelNear(img, bx+bw+2, by+bh/2, tok.Palette.Background) {
-		t.Fatal("expected flat Skeleton with no cast shadow outside its bounds")
+	row4y := y + int(3*(cellH+rowGap)+cellH/2)
+	if !skeletonPixelNear(img, x+int(wantW)-4, row4y, pal.Background, 12) {
+		t.Fatalf("short bar right side = %v, want Background", img.At(x+int(wantW)-4, row4y))
 	}
-	if !pixelNear(img, bx+bw/2, by+bh+2, tok.Palette.Background) {
-		t.Fatal("expected flat Skeleton with no cast shadow below its bounds")
+	if skeletonPixelNear(img, x+int(2*cellW), row4y, pal.Background, 6) {
+		t.Fatal("short bar should be drawn on its left half")
 	}
 }
 
-func checkSkeletonMultiline(t *testing.T, tok theme.Tokens) {
-	t.Helper()
-	const (
-		width   = 200
-		height  = 12
-		lines   = 3
-		lineGap = 8
-	)
+func TestSkeletonHalftoneFill(t *testing.T) {
+	tok := theme.LightPaper()
+	pal := tok.Palette
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
-		ui.Box(c).Fill().Background(tok.Palette.Background).Padding(16).Children(func() {
-			Skeleton(c, SkeletonProps{Width: width, Height: height, Lines: lines, Label: "多行占位"})
+		ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
+			Skeleton(c, SkeletonProps{
+				Pattern:   "--------",
+				Width:     20,
+				Height:    24,
+				Animation: SkeletonNone,
+				Label:     "半调占位",
+			})
 		})
-	}, 320, 160)
+	}, 260, 120)
 	tt.Frame()
 
-	info, ok := tt.AccessByRole(ui.RoleStatus, "多行占位")
+	info, ok := tt.AccessByRole(ui.RoleStatus, "半调占位")
 	if !ok {
-		t.Fatal("could not locate multiline Skeleton accessibility node")
+		t.Fatal("could not locate Skeleton accessibility node")
 	}
-	wantH := float32(lines*height + (lines-1)*lineGap)
-	if math.Abs(float64(info.Bounds.W-width)) > 0.5 || math.Abs(float64(info.Bounds.H-wantH)) > 0.5 {
-		t.Fatalf("expected %dx%.0f multiline placeholder bounds, got %.1fx%.1f", width, wantH, info.Bounds.W, info.Bounds.H)
-	}
-
 	img := tt.Image()
-	bx := int(math.Round(float64(info.Bounds.X)))
-	by := int(math.Round(float64(info.Bounds.Y)))
-	bw := int(math.Round(float64(info.Bounds.W)))
-
-	for i := 0; i < lines; i++ {
-		cy := by + i*(height+lineGap) + height/2
-		if !pixelNear(img, bx+bw/2, cy, tok.Palette.SurfaceSunken) {
-			t.Fatalf("expected line %d fill to use SurfaceSunken", i)
+	b := info.Bounds
+	if !skeletonHasNear(img, b, pal.Surface, 8) {
+		t.Fatal("expected Skeleton ground fill to use Surface")
+	}
+	if !skeletonHasNear(img, b, pal.BorderSubtle, 12) {
+		t.Fatal("expected Skeleton quiet outline to use BorderSubtle")
+	}
+	// Halftone dots create many tonal steps between Surface and HalftoneInk.
+	distinct := map[uint32]bool{}
+	for yy := int(b.Y) + 4; yy < int(b.Y+b.H)-4; yy++ {
+		for xx := int(b.X) + 4; xx < int(b.X+b.W)-4; xx++ {
+			r, g, bl, _ := img.At(xx, yy).RGBA()
+			distinct[(r>>8)<<16|(g>>8)<<8|(bl>>8)] = true
 		}
-		if i < lines-1 {
-			gy := by + (i+1)*height + i*lineGap + lineGap/2
-			if !pixelNear(img, bx+bw/2, gy, tok.Palette.Background) {
-				t.Fatalf("expected gap %d between lines to stay background", i)
-			}
-		}
+	}
+	if len(distinct) < 4 {
+		t.Fatalf("expected halftone tonal variation inside Skeleton, got %d colors", len(distinct))
+	}
+	// No cast shadow / flatness: the area outside the block stays page background.
+	if !skeletonPixelNear(img, int(b.X)+int(b.W)+3, int(b.Y)+int(b.H/2), pal.Background, 10) {
+		t.Fatal("expected flat Skeleton without shadow outside bounds")
 	}
 }
 
-func TestSkeletonMultiline(t *testing.T) {
-	checkSkeletonMultiline(t, theme.LightPaper())
-}
-
-func TestSkeletonThemeSwitch(t *testing.T) {
-	tok := theme.LightPaper()
-	tt := ui.NewTester(func(c *ui.Context) {
-		theme.Apply(c, tok)
-		ui.Box(c).Fill().Background(tok.Palette.Background).Padding(16).Children(func() {
-			Skeleton(c, SkeletonProps{Width: 200, Height: 40, Label: "主题占位"})
-		})
-	}, 300, 120)
-	tt.Frame()
-
-	checkFillAndBorder := func(label string, want theme.Tokens) {
-		t.Helper()
-		info, ok := tt.AccessByRole(ui.RoleStatus, "主题占位")
-		if !ok {
-			t.Fatalf("%s: could not locate Skeleton accessibility node", label)
-		}
-		img := tt.Image()
-		bx := int(math.Round(float64(info.Bounds.X)))
-		by := int(math.Round(float64(info.Bounds.Y)))
-		bw := int(math.Round(float64(info.Bounds.W)))
-		bh := int(math.Round(float64(info.Bounds.H)))
-		if !pixelNear(img, bx+bw/2, by+bh/2, want.Palette.SurfaceSunken) {
-			t.Fatalf("%s: expected SurfaceSunken fill", label)
-		}
-		foundBorder := false
-		for x := bx; x < bx+bw && !foundBorder; x++ {
-			for _, y := range []int{by, by + 1, by + bh - 2, by + bh - 1} {
-				if nearColor(img.At(x, y), want.Palette.BorderSubtle) {
-					foundBorder = true
-					break
-				}
-			}
-		}
-		if !foundBorder {
-			t.Fatalf("%s: expected BorderSubtle border", label)
-		}
-		if !pixelNear(img, bx+bw+2, by+bh/2, want.Palette.Background) {
-			t.Fatalf("%s: expected flat background outside placeholder", label)
-		}
+func TestSkeletonPatternTrimsBlankLinesAndDefaults(t *testing.T) {
+	layout := parseSkeletonPattern("\n\n  --\n- \n\n")
+	if len(layout.rows) != 2 || layout.cols != 4 {
+		t.Fatalf("expected 2 rows with 4 columns after trimming, got rows=%d cols=%d", len(layout.rows), layout.cols)
 	}
-
-	checkFillAndBorder("light", tok)
-
-	tok = theme.DarkCarbon()
-	tt.Frame()
-	checkFillAndBorder("dark", tok)
-	checkSkeletonMultiline(t, theme.DarkCarbon())
+	// Leading space is a gap cell; trailing spaces are trimmed.
+	cells := layout.cells(0)
+	if len(cells) != 1 || cells[0].col != 2 || cells[0].length != 2 {
+		t.Fatalf("unexpected row 0 cells: %+v", cells)
+	}
+	blank := parseSkeletonPattern(" \n\t\n")
+	if len(blank.rows) != 1 || blank.cols != 1 || blank.rows[0][0] != '-' {
+		t.Fatalf("blank pattern should default to single '-', got %+v", blank)
+	}
 }
 
-func TestSkeletonDefaults(t *testing.T) {
+func TestSkeletonDefaultDimensions(t *testing.T) {
 	tok := theme.LightPaper()
 	tt := ui.NewTester(func(c *ui.Context) {
 		theme.Apply(c, tok)
-		ui.Box(c).Fill().Padding(16).Children(func() {
-			Skeleton(c)
-		})
-	}, 300, 120)
+		Skeleton(c)
+	}, 200, 120)
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleStatus, "Loading")
 	if !ok {
 		t.Fatal("expected default Loading status node for Skeleton")
 	}
-	if math.Abs(float64(info.Bounds.H-tok.Space(3))) > 0.5 {
-		t.Fatalf("expected default height %.1f, got %.1f", tok.Space(3), info.Bounds.H)
+	if math.Abs(float64(info.Bounds.W-tok.Space(3))) > 0.5 || math.Abs(float64(info.Bounds.H-tok.Space(3))) > 0.5 {
+		t.Fatalf("expected default %vx%v cell bounds, got %.1fx%.1f", tok.Space(3), tok.Space(3), info.Bounds.W, info.Bounds.H)
 	}
-	if info.Bounds.W <= 0 {
-		t.Fatalf("expected default skeleton to fill available width, got %.1f", info.Bounds.W)
+}
+
+func skeletonPixelsAfterAdvance(t *testing.T, tok theme.Tokens, opts *ui.TesterOptions, props SkeletonProps, d time.Duration) (before, after []byte) {
+	t.Helper()
+	props.Tokens = &tok
+	view := func(c *ui.Context) {
+		theme.Apply(c, tok)
+		ui.Box(c).Fill().Background(tok.Palette.Background).Padding(12).Children(func() {
+			Skeleton(c, props)
+		})
+	}
+	var tt *ui.Tester
+	if opts != nil {
+		tt = ui.NewTesterWith(view, 220, 120, *opts)
+	} else {
+		tt = ui.NewTester(view, 220, 120)
+	}
+	tt.Frame()
+	before = append([]byte(nil), tt.Image().Pix...)
+	tt.Advance(d)
+	after = append([]byte(nil), tt.Image().Pix...)
+	return before, after
+}
+
+func TestSkeletonAnimations(t *testing.T) {
+	tok := theme.LightPaper()
+	base := SkeletonProps{Pattern: "--------", Width: 20, Height: 16, Label: "加载"}
+
+	shimmer := base
+	before, after := skeletonPixelsAfterAdvance(t, tok, nil, shimmer, 400*time.Millisecond)
+	if bytes.Equal(before, after) {
+		t.Fatal("expected default SkeletonShimmer to animate")
+	}
+
+	fade := base
+	fade.Animation = SkeletonFade
+	before, after = skeletonPixelsAfterAdvance(t, tok, nil, fade, 300*time.Millisecond)
+	if bytes.Equal(before, after) {
+		t.Fatal("expected SkeletonFade to animate")
+	}
+
+	static := base
+	static.Animation = SkeletonNone
+	before, after = skeletonPixelsAfterAdvance(t, tok, nil, static, 400*time.Millisecond)
+	if !bytes.Equal(before, after) {
+		t.Fatal("expected SkeletonNone to stay static")
+	}
+}
+
+func TestSkeletonReducedMotionStaysStill(t *testing.T) {
+	tok := theme.LightPaper()
+	before, after := skeletonPixelsAfterAdvance(t, tok, &ui.TesterOptions{
+		Preferences: ui.Preferences{ReduceMotion: true},
+	}, SkeletonProps{Pattern: "----", Width: 20, Height: 16}, 400*time.Millisecond)
+	if !bytes.Equal(before, after) {
+		t.Fatal("expected Skeleton to stay static when desktop requests reduced motion")
+	}
+}
+
+func TestSkeletonManualPhaseIsDeterministic(t *testing.T) {
+	tok := theme.LightPaper()
+	phaseA := float32(0.15)
+	phaseB := float32(0.55)
+	beforeA, afterA := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Width: 20, Height: 16, Phase: &phaseA}, 350*time.Millisecond)
+	beforeB, _ := skeletonPixelsAfterAdvance(t, tok, nil, SkeletonProps{Pattern: "----", Width: 20, Height: 16, Phase: &phaseB}, 0)
+	if !bytes.Equal(beforeA, afterA) {
+		t.Fatal("expected explicit Phase to keep Skeleton fixed")
+	}
+	if bytes.Equal(beforeA, beforeB) {
+		t.Fatal("expected different Phase values to render different shimmer frames")
+	}
+}
+
+func TestSkeletonThemeSwitch(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		tok  theme.Tokens
+	}{
+		{"light", theme.LightPaper()},
+		{"dark", theme.DarkCarbon()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tok := tc.tok
+			pal := tok.Palette
+			tt := ui.NewTester(func(c *ui.Context) {
+				theme.Apply(c, tok)
+				ui.Box(c).Fill().Background(pal.Background).Padding(16).Children(func() {
+					Skeleton(c, SkeletonProps{
+						Pattern:   "o ---\n-----",
+						Width:     12,
+						Height:    12,
+						Animation: SkeletonNone,
+						Label:     "主题占位",
+					})
+				})
+			}, 200, 120)
+			tt.Frame()
+
+			info, ok := tt.AccessByRole(ui.RoleStatus, "主题占位")
+			if !ok {
+				t.Fatalf("%s: missing Skeleton status node", tc.name)
+			}
+			img := tt.Image()
+			if !skeletonHasNear(img, info.Bounds, pal.Surface, 8) {
+				t.Fatalf("%s: expected Surface fill", tc.name)
+			}
+			if !skeletonHasNear(img, info.Bounds, pal.BorderSubtle, 12) {
+				t.Fatalf("%s: expected BorderSubtle outline", tc.name)
+			}
+		})
 	}
 }

@@ -49,10 +49,11 @@ const (
 	defaultListBoxEmptyTxt         = "暂无选项"
 )
 
-// ListBox creates a sharp 0px selectable list on a sunken tray. Single and multi
-// selection rows lift to a borderless Surface plate marked by a 5px cobalt square
-// dot; keyboard navigation moves focus through enabled options with arrow keys,
-// Home and End, while Space and Enter activate the focused option.
+// ListBox creates a sharp 0px selectable list on a Background paper ground.
+// Single and multi selection rows lift to a borderless Surface plate marked by
+// a 5px cobalt square dot; keyboard navigation moves focus through enabled
+// options with arrow keys, Home and End, while Space and Enter activate the
+// focused option.
 func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBoxProps) ui.Element {
 	var p ListBoxProps
 	if len(props) > 0 {
@@ -70,7 +71,7 @@ func ListBox(c *ui.Context, key string, options []ListBoxOption, props ...ListBo
 	root := ui.Column(c.Key("ink-listbox-"+key)).
 		FillWidth().
 		Padding(t.Space(1)).
-		Background(pal.SurfaceSunken).
+		Background(pal.Background).
 		Border(m.BorderDefault, pal.Border).
 		Role(ui.RoleListBox).
 		Label(a11y).

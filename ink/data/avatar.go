@@ -25,10 +25,49 @@ const (
 	DefaultDiceBearBaseURL = "https://api.dicebear.com/11.x"
 )
 
+// AvatarVariant selects which avatar source to render.
+type AvatarVariant uint8
+
+const (
+	// AvatarAuto uses Image when present, otherwise DiceBear when Seed is set,
+	// otherwise initials.
+	AvatarAuto AvatarVariant = iota
+	// AvatarInitials forces the initials monogram, ignoring Image and Seed.
+	AvatarInitials
+	// AvatarDiceBear forces a DiceBear avatar, using Seed or the Name as seed.
+	AvatarDiceBear
+)
+
+// AvatarShape selects the corner geometry of an avatar.
+type AvatarShape uint8
+
+const (
+	AvatarSquare AvatarShape = iota // Sharp 0px rectangle (default)
+	AvatarCircle                    // Circular clip
+)
+
+// DiceBearStyles returns the recommended DiceBear style identifiers that can
+// be passed as AvatarProps.DiceBearStyle. The public DiceBear API accepts many
+// more style names; these are the curated defaults.
+func DiceBearStyles() []string {
+	return []string{
+		"lorelei",
+		"bottts",
+		"thumbs",
+		"adventurer",
+		"avataaars",
+		"micah",
+		"notionists",
+		"open-peeps",
+	}
+}
+
 // AvatarProps configures optional properties for Avatar.
 type AvatarProps struct {
 	Image           *ui.Bitmap
-	Seed            string // DiceBear seed; generates a deterministic avatar when Image is nil
+	Variant         AvatarVariant
+	Shape           AvatarShape
+	Seed            string // DiceBear seed; generates a deterministic avatar when used
 	DiceBearStyle   string // Defaults to lorelei
 	DiceBearBaseURL string // Defaults to the public DiceBear 11.x API
 	Size            int    // Defaults to 40
@@ -54,9 +93,12 @@ var avatarCache = struct {
 	entries map[string]*avatarCacheEntry
 }{entries: map[string]*avatarCacheEntry{}}
 
-// Avatar renders a sharp 0px square identity mark: Image > Seed-generated DiceBear avatar > initials.
-// DiceBear requests run off the UI thread, are cached in memory by URL, and silently fall back
-// to initials while loading or when the request or decode fails.
+// Avatar renders a sharp identity mark: Image > Seed-generated DiceBear avatar >
+// initials in AvatarAuto mode, or the explicitly selected Initials / DiceBear
+// variant. Square is the default 0px die-cut shape; AvatarCircle clips the same
+// mark to a circle. DiceBear requests run off the UI thread, are cached in
+// memory by URL, and silently fall back to initials while loading or when the
+// request or decode fails.
 func Avatar(c *ui.Context, name string, props ...AvatarProps) ui.Element {
 	var p AvatarProps
 	if len(props) > 0 {
@@ -73,7 +115,7 @@ func Avatar(c *ui.Context, name string, props ...AvatarProps) ui.Element {
 	s := float32(size)
 	bw := m.BorderDefault
 
-	bg := pal.SurfaceSunken
+	bg := pal.Background
 	border := pal.Border
 	fg := pal.Text
 	if p.Disabled {
@@ -97,22 +139,58 @@ func Avatar(c *ui.Context, name string, props ...AvatarProps) ui.Element {
 		Role(ui.RoleImage).
 		Label(label).
 		FocusRingColor(pal.Accent)
+	if p.Shape == AvatarCircle {
+		root.Radius(s / 2)
+	}
 	if p.Disabled {
 		root.Disabled(true)
 	}
-	chrome.ApplyDarkInnerRim(root, t, bw)
+	if p.Shape == AvatarCircle {
+		if pal.Dark {
+			root.DrawOver(func(painter *ui.Painter, r ui.Rect) {
+				inner := ui.Rect{
+					X: r.X + bw,
+					Y: r.Y + bw,
+					W: max(0, r.W-bw*2),
+					H: max(0, r.H-bw*2),
+				}
+				painter.Stroke(inner, pal.BorderSubtle, min(inner.W, inner.H)/2, 1)
+			})
+		}
+	} else {
+		chrome.ApplyDarkInnerRim(root, t, bw)
+	}
 
 	inner := s - bw*2
 	root.Children(func() {
 		var src ui.ImageSource
-		if p.Image != nil {
-			src = p.Image
-		} else if p.Seed != "" {
-			if asset := seedAvatarSource(c, p.DiceBearBaseURL, p.DiceBearStyle, p.Seed); asset != nil {
-				if asset.svg != nil {
-					src = asset.svg
-				} else if asset.bmp != nil {
-					src = asset.bmp
+		switch p.Variant {
+		case AvatarInitials:
+			// Force the initials monogram.
+		case AvatarDiceBear:
+			seed := p.Seed
+			if seed == "" {
+				seed = name
+			}
+			if seed != "" {
+				if asset := seedAvatarSource(c, p.DiceBearBaseURL, p.DiceBearStyle, seed); asset != nil {
+					if asset.svg != nil {
+						src = asset.svg
+					} else if asset.bmp != nil {
+						src = asset.bmp
+					}
+				}
+			}
+		default: // AvatarAuto
+			if p.Image != nil {
+				src = p.Image
+			} else if p.Seed != "" {
+				if asset := seedAvatarSource(c, p.DiceBearBaseURL, p.DiceBearStyle, p.Seed); asset != nil {
+					if asset.svg != nil {
+						src = asset.svg
+					} else if asset.bmp != nil {
+						src = asset.bmp
+					}
 				}
 			}
 		}

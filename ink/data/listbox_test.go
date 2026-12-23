@@ -430,10 +430,10 @@ func TestListBoxSelectionPatternLightAndDark(t *testing.T) {
 			if got := img.RGBAAt(sx, sy); !listBoxTestNear(got, pal.Surface, 8) {
 				t.Fatalf("selected row plate = %v, want Surface %v", got, pal.Surface)
 			}
-			// Unselected row shows the sunken tray.
+			// Unselected row shows the Background paper ground.
 			ux, uy := rowPoint(unselected.Bounds)
-			if got := img.RGBAAt(ux, uy); !listBoxTestNear(got, pal.SurfaceSunken, 8) {
-				t.Fatalf("unselected row = %v, want SurfaceSunken %v", got, pal.SurfaceSunken)
+			if got := img.RGBAAt(ux, uy); !listBoxTestNear(got, pal.Background, 8) {
+				t.Fatalf("unselected row = %v, want Background %v", got, pal.Background)
 			}
 
 			// Selected row carries the 5px cobalt square dot near its leading edge.
@@ -474,15 +474,15 @@ func TestListBoxSelectionPatternLightAndDark(t *testing.T) {
 				t.Fatalf("hovered row = %v, want SurfaceHover %v", got, pal.SurfaceHover)
 			}
 
-			// Disabled rows ignore hover and keep the tray ground.
+			// Disabled rows ignore hover and keep the paper ground.
 			dcx := disabled.Bounds.X + disabled.Bounds.W*0.5
 			dcy := disabled.Bounds.Y + disabled.Bounds.H*0.5
 			tt.Move(dcx, dcy)
 			tt.Frame()
 			img = tt.Image()
 			dx, dy := rowPoint(disabled.Bounds)
-			if got := img.RGBAAt(dx, dy); !listBoxTestNear(got, pal.SurfaceSunken, 8) {
-				t.Fatalf("disabled row hovered = %v, want SurfaceSunken %v", got, pal.SurfaceSunken)
+			if got := img.RGBAAt(dx, dy); !listBoxTestNear(got, pal.Background, 8) {
+				t.Fatalf("disabled row hovered = %v, want Background %v", got, pal.Background)
 			}
 		})
 	}

@@ -66,8 +66,13 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 			label := tag
 			tagEl := ui.Row(c.Key("ink-taggroup-"+key+"-tag-"+strconv.Itoa(idx))).
 				AlignItems(ui.Center).
-				Padding(3, 7, 3, 3).
-				Gap(t.Space(0.75))
+				Padding(t.Space(1), t.Space(1.5), t.Space(1), t.Space(1)).
+				Gap(t.Space(1))
+			if p.ReadOnly && !p.Disabled {
+				// Read-only tags have no trailing remove control, so keep the
+				// label padding optically symmetric.
+				tagEl.Padding(t.Space(1), t.Space(1.5))
+			}
 			if p.ReadOnly && !p.Disabled {
 				// Read-only tags are the focusable items in the FocusGroup so
 				// the collection remains keyboard reachable and arrow-navigable.
@@ -131,7 +136,7 @@ func TagGroup(c *ui.Context, key string, tags *[]string, props ...TagGroupProps)
 					icColor = pal.Accent
 				}
 				btn.Children(func() {
-					ui.Icon(c, lucide.X()).Size(11, 11).TextColor(icColor)
+					ui.Icon(c, lucide.X()).Size(12, 12).TextColor(icColor)
 				})
 				if !p.Disabled && btn.Clicked() {
 					removeAt = idx

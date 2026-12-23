@@ -188,8 +188,8 @@ func TestTableSingleSelectionAndActivation(t *testing.T) {
 	if !tablePixelMatches(tt, int(beta.X)+80, int(beta.Y+beta.H/2), pal.Surface) {
 		t.Fatal("selected row should use lifted Surface plate")
 	}
-	if !tablePixelMatches(tt, int(alpha.X)+80, int(alpha.Y+alpha.H/2), pal.SurfaceSunken) {
-		t.Fatal("unselected row should sit on SurfaceSunken tray")
+	if !tablePixelMatches(tt, int(alpha.X)+80, int(alpha.Y+alpha.H/2), pal.Background) {
+		t.Fatal("unselected row should sit on the Background paper ground")
 	}
 	if !tablePixelMatches(tt, int(beta.X)-10, int(beta.Y+beta.H/2), pal.Accent) {
 		t.Fatal("selected row should show a 5px cobalt square dot")

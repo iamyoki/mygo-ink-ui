@@ -40,7 +40,7 @@ func resolveBadgeTagChrome(t theme.Tokens) badgeTagChrome {
 		border = pal.BorderSubtle
 	}
 	return badgeTagChrome{
-		Bg:          pal.SurfaceSunken,
+		Bg:          pal.Background,
 		Fg:          pal.Text,
 		Border:      border,
 		BorderWidth: t.Metrics.BorderThin,

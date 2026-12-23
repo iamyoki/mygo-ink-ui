@@ -87,7 +87,7 @@ func Table(c *ui.Context, key string, columns []TableColumn, n int, cell func(ro
 	ink := pal.Text
 	muted := pal.TextMuted
 	border := pal.Border
-	bodyBg := pal.SurfaceSunken
+	bodyBg := pal.Background
 	headerBg := pal.Surface
 	shellBg := pal.Surface
 	if p.Disabled {
