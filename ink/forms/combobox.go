@@ -11,7 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const comboboxNoMatchText = "无匹配结果"
+const comboboxNoMatchText = "No matches"
 
 // ComboboxProps configures optional properties for Combobox.
 type ComboboxProps struct {
@@ -22,7 +22,12 @@ type ComboboxProps struct {
 	Disabled    bool
 	State       ValidationState
 	Width       float32
-	Tokens      *theme.Tokens
+	// Empty builds custom empty-state content when no option matches,
+	// for example by composing data.EmptyState.
+	Empty func()
+	// EmptyText is the fallback empty-state caption (default "No matches").
+	EmptyText string
+	Tokens    *theme.Tokens
 }
 
 // Combobox builds a searchable selector on top of MyGo's native ui.ComboboxBase:
@@ -139,9 +144,17 @@ func Combobox(c *ui.Context, key string, value *string, options []SelectOption, 
 				}
 
 				if len(shown) == 0 {
+					if p.Empty != nil {
+						p.Empty()
+						return
+					}
+					emptyText := p.EmptyText
+					if emptyText == "" {
+						emptyText = comboboxNoMatchText
+					}
 					data.EmptyState(c, data.EmptyStateProps{
 						Icon:    lucide.Search(),
-						Title:   comboboxNoMatchText,
+						Title:   emptyText,
 						Compact: true,
 						Tokens:  &t,
 					})

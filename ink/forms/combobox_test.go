@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/theme"
 
 	"github.com/egoist/mygo/ui"
@@ -385,10 +386,10 @@ func TestComboboxNoMatchEmptyState(t *testing.T) {
 	tt.Frame()
 	tt.Type("zzz")
 	tt.Frame()
-	if !tt.HasText("无匹配结果") {
+	if !tt.HasText("No matches") {
 		t.Fatalf("no match should show compact empty state, texts=%q", tt.Texts())
 	}
-	if _, ok := tt.AccessByRole(ui.RoleGroup, "无匹配结果"); !ok {
+	if _, ok := tt.AccessByRole(ui.RoleGroup, "No matches"); !ok {
 		t.Error("no match should expose the compact EmptyState group")
 	}
 	if tt.HasText("Alpha") || tt.HasText("Beta") {
@@ -402,7 +403,70 @@ func TestComboboxNoMatchEmptyState(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if tt.HasText("无匹配结果") {
+	if tt.HasText("No matches") {
 		t.Error("Escape should close the empty popup")
 	}
+}
+
+func TestComboboxCustomEmptyProps(t *testing.T) {
+	tok := theme.LightPaper()
+	opts := comboboxTestOptions()
+
+	t.Run("EmptyText overrides default", func(t *testing.T) {
+		val := ""
+		tt := ui.NewTester(func(c *ui.Context) {
+			theme.Apply(c, tok)
+			ui.Box(c).Fill().Padding(16).Children(func() {
+				Combobox(c, "empty-text", &val, opts, ComboboxProps{
+					Label:       "Filter",
+					Placeholder: "Filter...",
+					EmptyText:   "Nothing found",
+				})
+			})
+		}, 320, 260)
+		tt.Frame()
+
+		clickRole(t, tt, ui.RoleComboBox, "Filter")
+		tt.Frame()
+		tt.Type("zzz")
+		tt.Frame()
+		if !tt.HasText("Nothing found") {
+			t.Fatalf("expected custom EmptyText %q, texts=%q", "Nothing found", tt.Texts())
+		}
+		if tt.HasText("No matches") {
+			t.Errorf("default empty text should not render when EmptyText is set, texts=%q", tt.Texts())
+		}
+	})
+
+	t.Run("Empty callback overrides EmptyText and default", func(t *testing.T) {
+		val := ""
+		tt := ui.NewTester(func(c *ui.Context) {
+			theme.Apply(c, tok)
+			ui.Box(c).Fill().Padding(16).Children(func() {
+				Combobox(c, "empty-fn", &val, opts, ComboboxProps{
+					Label:       "FilterFn",
+					Placeholder: "Filter...",
+					EmptyText:   "Should be ignored",
+					Empty: func() {
+						data.EmptyState(c, data.EmptyStateProps{
+							Title:   "Custom combobox empty",
+							Compact: true,
+						})
+					},
+				})
+			})
+		}, 320, 260)
+		tt.Frame()
+
+		clickRole(t, tt, ui.RoleComboBox, "FilterFn")
+		tt.Frame()
+		tt.Type("zzz")
+		tt.Frame()
+		if !tt.HasText("Custom combobox empty") {
+			t.Fatalf("expected custom Empty callback output, texts=%q", tt.Texts())
+		}
+		if tt.HasText("Should be ignored") || tt.HasText("No matches") {
+			t.Errorf("Empty callback should override EmptyText and default, texts=%q", tt.Texts())
+		}
+	})
 }

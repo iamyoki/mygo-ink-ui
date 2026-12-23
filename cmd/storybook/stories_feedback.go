@@ -39,18 +39,18 @@ func feedbackToneLabel(t feedback.Tone) string {
 
 func feedbackStories() []storyModule {
 	alertVisible := true
-	alertMessage := "设计规范已同步至 v2.0"
-	alertTitle := "已更新"
+	alertMessage := "Design spec synced to v2.0"
+	alertTitle := "Updated"
 	alertTone := feedback.ToneSuccess
 	alertDismissible := true
 
 	toastVisible := true
-	toastMessage := "设计规范变更已写入本地工作区"
+	toastMessage := "Design spec changes saved to local workspace"
 	toastCode := "SAVED"
 	toastTone := feedback.ToneSuccess
 	toastClosable := true
 
-	spinnerLabel := "加载中"
+	spinnerLabel := "Loading"
 	spinnerSize := feedback.SpinnerRegular
 	spinnerStyle := feedback.SpinnerRing
 	spinnerAnimate := true
@@ -58,7 +58,7 @@ func feedbackStories() []storyModule {
 	skSize := float32(16)
 	skPattern := "o -------\n--------\n--------\n----"
 	skAnimation := feedback.SkeletonShimmer
-	skLabel := "内容加载中"
+	skLabel := "Loading content"
 
 	alertSnippet := func() string {
 		fields := []string{}
@@ -131,23 +131,24 @@ func feedbackStories() []storyModule {
 			Category: "FEEDBACK",
 			Name:     "Alert",
 			Pkg:      "ink/feedback",
-			Summary:  "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。",
+			Summary:   "Full-bordered semantic alert bar supporting Info / Success / Warning / Danger tones and optional dismissal.",
+			SummaryZH: "全包围语义提醒条，支持 Info / Success / Warning / Danger 与关闭。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "alert-usage", alertSnippet, func() {
 					alertVisible = true
-					alertMessage = "设计规范已同步至 v2.0"
-					alertTitle = "已更新"
+					alertMessage = "Design spec synced to v2.0"
+					alertTitle = "Updated"
 					alertTone = feedback.ToneSuccess
 					alertDismissible = true
 				}, func() {
-					controlRow(c, t, "提示内容", func() {
-						forms.Input(c, &alertMessage, forms.InputProps{Placeholder: "提示内容"})
+					controlRow(c, t, "Message", func() {
+						forms.Input(c, &alertMessage, forms.InputProps{Placeholder: "Message"})
 					})
-					controlRow(c, t, "标题 Title", func() {
-						forms.Input(c, &alertTitle, forms.InputProps{Placeholder: "可选标题"})
+					controlRow(c, t, "Title", func() {
+						forms.Input(c, &alertTitle, forms.InputProps{Placeholder: "Optional title"})
 					})
-					controlRow(c, t, "语义 Tone", func() {
+					controlRow(c, t, "Tone", func() {
 						items := []choiceItem{}
 						for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
 							tt := tone
@@ -155,7 +156,7 @@ func feedbackStories() []storyModule {
 						}
 						choiceButtons(c, "alt-tone", items)
 					})
-					controlSwitch(c, t, "可关闭 Dismissible", "alt-dismiss", &alertDismissible)
+					controlSwitch(c, t, "Dismissible", "alt-dismiss", &alertDismissible)
 				}, func() {
 					if alertVisible {
 						feedback.Alert(c, alertMessage, feedback.AlertProps{
@@ -164,7 +165,7 @@ func feedbackStories() []storyModule {
 							Dismissible: alertDismissible,
 							OnDismiss:   func() { alertVisible = false },
 						})
-					} else if actions.Button(c.Key("alt-restore"), "恢复 Alert", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.RefreshCcw()}).Clicked() {
+					} else if actions.Button(c.Key("alt-restore"), tr(c, "Restore Alert", "恢复 Alert"), actions.ButtonProps{Variant: actions.Primary, Icon: lucide.RefreshCcw()}).Clicked() {
 						alertVisible = true
 					}
 				})
@@ -177,32 +178,32 @@ func feedbackStories() []storyModule {
 					mat = append(mat, matrixCell{
 						Label: label,
 						Preview: func() {
-							feedback.Alert(c, label+" 语义提醒条", feedback.AlertProps{Title: label, Tone: tt, Dismissible: true})
+							feedback.Alert(c, label+" alert banner", feedback.AlertProps{Title: label, Tone: tt, Dismissible: true})
 						},
 					})
 				}
 				host.matrixCard(c, t, "alert-matrix", `for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
-	feedback.Alert(c, "语义提醒条", feedback.AlertProps{Title: "Notice", Tone: tone, Dismissible: true})
+	feedback.Alert(c, "Semantic alert message", feedback.AlertProps{Title: "Notice", Tone: tone, Dismissible: true})
 }`, 2, mat)
 
-				host.exampleCard(c, t, "alert-success", "ALERT · Success 可关闭提醒", `feedback.Alert(c, "设计规范已同步至 v2.0", feedback.AlertProps{
-	Title:       "已更新",
+				host.exampleCard(c, t, "alert-success", tr(c, "ALERT · Dismissible success", "ALERT · Success 可关闭提醒"), `feedback.Alert(c, "Design spec synced to v2.0", feedback.AlertProps{
+	Title:       "Updated",
 	Tone:        feedback.ToneSuccess,
 	Dismissible: true,
 	OnDismiss:   func() { visible = false },
 })`, func() {
-					feedback.Alert(c, "设计规范已同步至 v2.0", feedback.AlertProps{
-						Title:       "已更新",
+					feedback.Alert(c, "Design spec synced to v2.0", feedback.AlertProps{
+						Title:       "Updated",
 						Tone:        feedback.ToneSuccess,
 						Dismissible: true,
 						OnDismiss:   func() {},
 					}).Width(460)
 				})
 
-				host.exampleCard(c, t, "alert-danger", "ALERT · Danger 错误提醒", `feedback.Alert(c, "连接远程索引服务失败", feedback.AlertProps{
+				host.exampleCard(c, t, "alert-danger", tr(c, "ALERT · Danger error", "ALERT · Danger 错误提醒"), `feedback.Alert(c, "Failed to connect to remote index service", feedback.AlertProps{
 	Tone: feedback.ToneDanger,
 })`, func() {
-					feedback.Alert(c, "连接远程索引服务失败", feedback.AlertProps{Tone: feedback.ToneDanger}).Width(460)
+					feedback.Alert(c, "Failed to connect to remote index service", feedback.AlertProps{Tone: feedback.ToneDanger}).Width(460)
 				})
 				_ = data.CardFlat
 			},
@@ -212,23 +213,24 @@ func feedbackStories() []storyModule {
 			Category: "FEEDBACK",
 			Name:     "Toast",
 			Pkg:      "ink/feedback",
-			Summary:  "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。",
+			Summary:   "Floating notification card using ElevationMD (y+6, spread 14 vertical IGN fading shadow).",
+			SummaryZH: "浮动通知卡片，使用 ElevationMD（y+6, spr 14 垂直 IGN 渐隐阴影）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "toast-usage", toastSnippet, func() {
 					toastVisible = true
-					toastMessage = "设计规范变更已写入本地工作区"
+					toastMessage = "Design spec changes saved to local workspace"
 					toastCode = "SAVED"
 					toastTone = feedback.ToneSuccess
 					toastClosable = true
 				}, func() {
-					controlRow(c, t, "通知内容", func() {
-						forms.Input(c, &toastMessage, forms.InputProps{Placeholder: "通知内容"})
+					controlRow(c, t, "Message", func() {
+						forms.Input(c, &toastMessage, forms.InputProps{Placeholder: "Message"})
 					})
-					controlRow(c, t, "编号 Code", func() {
+					controlRow(c, t, "Code", func() {
 						forms.Input(c, &toastCode, forms.InputProps{Placeholder: "SAVED"})
 					})
-					controlRow(c, t, "语义 Tone", func() {
+					controlRow(c, t, "Tone", func() {
 						items := []choiceItem{}
 						for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
 							tt := tone
@@ -236,7 +238,7 @@ func feedbackStories() []storyModule {
 						}
 						choiceButtons(c, "tst-tone", items)
 					})
-					controlSwitch(c, t, "可关闭 Closable", "tst-close", &toastClosable)
+					controlSwitch(c, t, "Closable", "tst-close", &toastClosable)
 				}, func() {
 					if toastVisible {
 						feedback.Toast(c, toastMessage, feedback.ToastProps{
@@ -245,7 +247,7 @@ func feedbackStories() []storyModule {
 							Closable: toastClosable,
 							OnClose:  func() { toastVisible = false },
 						})
-					} else if actions.Button(c.Key("tst-restore"), "显示 Toast", actions.ButtonProps{Variant: actions.Primary}).Clicked() {
+					} else if actions.Button(c.Key("tst-restore"), tr(c, "Show Toast", "显示 Toast"), actions.ButtonProps{Variant: actions.Primary}).Clicked() {
 						toastVisible = true
 					}
 				})
@@ -258,21 +260,21 @@ func feedbackStories() []storyModule {
 					mat = append(mat, matrixCell{
 						Label: label,
 						Preview: func() {
-							feedback.Toast(c, label+" 浮动通知", feedback.ToastProps{Code: label, Tone: tt, Closable: true})
+							feedback.Toast(c, label+" notification", feedback.ToastProps{Code: label, Tone: tt, Closable: true})
 						},
 					})
 				}
 				host.matrixCard(c, t, "toast-matrix", `for _, tone := range []feedback.Tone{feedback.ToneInfo, feedback.ToneSuccess, feedback.ToneWarning, feedback.ToneDanger} {
-	feedback.Toast(c, "浮动通知", feedback.ToastProps{Code: "NOTICE", Tone: tone, Closable: true})
+	feedback.Toast(c, "Floating notification", feedback.ToastProps{Code: "NOTICE", Tone: tone, Closable: true})
 }`, 2, mat)
 
-				host.exampleCard(c, t, "toast-saved", "TOAST · 保存成功通知", `feedback.Toast(c, "设计规范变更已写入本地工作区", feedback.ToastProps{
+				host.exampleCard(c, t, "toast-saved", tr(c, "TOAST · Saved notification", "TOAST · 保存成功通知"), `feedback.Toast(c, "Design spec changes saved to local workspace", feedback.ToastProps{
 	Code:     "SAVED",
 	Tone:     feedback.ToneSuccess,
 	Closable: true,
 	OnClose:  func() { visible = false },
 })`, func() {
-					feedback.Toast(c, "设计规范变更已写入本地工作区", feedback.ToastProps{
+					feedback.Toast(c, "Design spec changes saved to local workspace", feedback.ToastProps{
 						Code:     "SAVED",
 						Tone:     feedback.ToneSuccess,
 						Closable: true,
@@ -280,11 +282,11 @@ func feedbackStories() []storyModule {
 					})
 				})
 
-				host.exampleCard(c, t, "toast-error", "TOAST · 错误通知", `feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{
+				host.exampleCard(c, t, "toast-error", tr(c, "TOAST · Error notification", "TOAST · 错误通知"), `feedback.Toast(c, "Unable to reach remote index service", feedback.ToastProps{
 	Code: "ERROR",
 	Tone: feedback.ToneDanger,
 })`, func() {
-					feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
+					feedback.Toast(c, "Unable to reach remote index service", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
 				})
 			},
 		},
@@ -293,34 +295,35 @@ func feedbackStories() []storyModule {
 			Category: "FEEDBACK",
 			Name:     "Spinner",
 			Pkg:      "ink/feedback",
-			Summary:  "锐利扁平加载指示器，支持环 / 点 / 刻度三种样式、常规 / 紧凑尺寸与可选标签，默认开启动画并遵守减弱动效设置。",
+			Summary:   "Sharp flat loading indicator with Ring, Dots, and Ticks styles, regular/compact sizes, optional label, and reduced-motion support.",
+			SummaryZH: "锐利扁平加载指示器，支持环 / 点 / 刻度三种样式、常规 / 紧凑尺寸与可选标签，默认开启动画并遵守减弱动效设置。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "spinner-usage", spinnerSnippet, func() {
-					spinnerLabel = "加载中"
+					spinnerLabel = "Loading"
 					spinnerSize = feedback.SpinnerRegular
 					spinnerStyle = feedback.SpinnerRing
 					spinnerAnimate = true
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
-						forms.Input(c, &spinnerLabel, forms.InputProps{Placeholder: "加载中"})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &spinnerLabel, forms.InputProps{Placeholder: "Loading"})
 					})
-					controlRow(c, t, "样式 Style", func() {
+					controlRow(c, t, "Style", func() {
 						items := []choiceItem{
-							{"环 Ring", spinnerStyle == feedback.SpinnerRing, func() { spinnerStyle = feedback.SpinnerRing }},
-							{"点 Dots", spinnerStyle == feedback.SpinnerDots, func() { spinnerStyle = feedback.SpinnerDots }},
-							{"刻度 Ticks", spinnerStyle == feedback.SpinnerTicks, func() { spinnerStyle = feedback.SpinnerTicks }},
+							{"Ring", spinnerStyle == feedback.SpinnerRing, func() { spinnerStyle = feedback.SpinnerRing }},
+							{"Dots", spinnerStyle == feedback.SpinnerDots, func() { spinnerStyle = feedback.SpinnerDots }},
+							{"Ticks", spinnerStyle == feedback.SpinnerTicks, func() { spinnerStyle = feedback.SpinnerTicks }},
 						}
 						choiceButtons(c, "spn-style", items)
 					})
-					controlRow(c, t, "尺寸 Size", func() {
+					controlRow(c, t, "Size", func() {
 						items := []choiceItem{
-							{"常规 Regular", spinnerSize == feedback.SpinnerRegular, func() { spinnerSize = feedback.SpinnerRegular }},
-							{"紧凑 Compact", spinnerSize == feedback.SpinnerCompact, func() { spinnerSize = feedback.SpinnerCompact }},
+							{"Regular", spinnerSize == feedback.SpinnerRegular, func() { spinnerSize = feedback.SpinnerRegular }},
+							{"Compact", spinnerSize == feedback.SpinnerCompact, func() { spinnerSize = feedback.SpinnerCompact }},
 						}
 						choiceButtons(c, "spn-size", items)
 					})
-					controlSwitch(c, t, "动画 Animate", "spn-anim", &spinnerAnimate)
+					controlSwitch(c, t, "Animate", "spn-anim", &spinnerAnimate)
 				}, func() {
 					motion := feedback.SpinnerAnimate
 					if !spinnerAnimate {
@@ -335,53 +338,53 @@ func feedbackStories() []storyModule {
 				})
 
 				sectionTitle(c, t, "Examples")
-				host.matrixCard(c, t, "spinner-matrix", `feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中"})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks, Size: feedback.SpinnerCompact})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})`, 2, []matrixCell{
-					{"环 Ring", func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中", Style: feedback.SpinnerRing})
+				host.matrixCard(c, t, "spinner-matrix", `feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Style: feedback.SpinnerDots})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Archiving", Style: feedback.SpinnerTicks, Size: feedback.SpinnerCompact})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Loading", Motion: feedback.SpinnerStatic})`, 2, []matrixCell{
+					{tr(c, "Ring", "环 Ring"), func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing", Style: feedback.SpinnerRing})
 					}},
-					{"点 Dots", func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
+					{tr(c, "Dots", "点 Dots"), func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Style: feedback.SpinnerDots})
 					}},
-					{"刻度 Ticks", func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})
+					{tr(c, "Ticks", "刻度 Ticks"), func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Archiving", Style: feedback.SpinnerTicks})
 					}},
-					{"紧凑 Compact", func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+					{tr(c, "Compact", "紧凑 Compact"), func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Size: feedback.SpinnerCompact})
 					}},
-					{"静态 Static", func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})
+					{tr(c, "Static", "静态 Static"), func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Loading", Motion: feedback.SpinnerStatic})
 					}},
-					{"No Label", func() {
+					{tr(c, "No Label", "无标签"), func() {
 						feedback.Spinner(c, feedback.SpinnerProps{Style: feedback.SpinnerDots})
 					}},
 				})
 
-				host.exampleCard(c, t, "spinner-styles", "SPINNER · 三种样式", `feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引", Style: feedback.SpinnerRing})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})`, func() {
+				host.exampleCard(c, t, "spinner-styles", tr(c, "SPINNER · Three styles", "SPINNER · 三种样式"), `feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing", Style: feedback.SpinnerRing})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Style: feedback.SpinnerDots})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Archiving", Style: feedback.SpinnerTicks})`, func() {
 					ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Center).Children(func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引", Style: feedback.SpinnerRing})
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing", Style: feedback.SpinnerRing})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Style: feedback.SpinnerDots})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Archiving", Style: feedback.SpinnerTicks})
 					})
 				})
 
-				host.exampleCard(c, t, "spinner-sizes", "SPINNER · 常规与紧凑", `feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
-feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})`, func() {
+				host.exampleCard(c, t, "spinner-sizes", tr(c, "SPINNER · Regular & compact", "SPINNER · 常规与紧凑"), `feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Size: feedback.SpinnerCompact})`, func() {
 					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
-						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Indexing"})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "Syncing", Size: feedback.SpinnerCompact})
 					})
 				})
 
-				host.exampleCard(c, t, "spinner-static", "SPINNER · 静态帧", `feedback.Spinner(c, feedback.SpinnerProps{
-	Label:  "加载中",
+				host.exampleCard(c, t, "spinner-static", tr(c, "SPINNER · Static frame", "SPINNER · 静态帧"), `feedback.Spinner(c, feedback.SpinnerProps{
+	Label:  "Loading",
 	Motion: feedback.SpinnerStatic,
 })`, func() {
-					feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})
+					feedback.Spinner(c, feedback.SpinnerProps{Label: "Loading", Motion: feedback.SpinnerStatic})
 				})
 			},
 		},
@@ -390,33 +393,34 @@ feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.Spi
 			Category: "FEEDBACK",
 			Name:     "Skeleton",
 			Pkg:      "ink/feedback",
-			Summary:  "半调加载占位构图：用文字图案描述 - 矩形 / o 圆形 / 空格留白，Size 为单元尺寸，支持渐变与渐隐动画。",
+			Summary:   "Halftone loading placeholder built from a text pattern DSL (- rectangle, o circle, space gap) with cell Size and shimmer/fade modes.",
+			SummaryZH: "半调加载占位构图：用文字图案描述 - 矩形 / o 圆形 / 空格留白，Size 为单元尺寸，支持渐变与渐隐动画。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "skeleton-usage", skeletonSnippet, func() {
 					skSize = 16
 					skPattern = "o -------\n--------\n--------\n----"
 					skAnimation = feedback.SkeletonShimmer
-					skLabel = "内容加载中"
+					skLabel = "Loading content"
 				}, func() {
-					controlRow(c, t, "构图 Pattern", func() {
+					controlRow(c, t, "Pattern", func() {
 						forms.Textarea(c, &skPattern, forms.TextareaProps{
 							Placeholder: "o ----\n------\n------\n---",
 							MinHeight:   88,
 						})
 					})
-					controlRow(c, t, "单元尺寸 Size", func() {
+					controlRow(c, t, "Size", func() {
 						forms.Slider(c, "sk-size", &skSize, forms.SliderProps{Min: 8, Max: 24, ValueText: snippetFloat(skSize) + "px"})
 					})
-					controlRow(c, t, "动画 Animation", func() {
+					controlRow(c, t, "Animation", func() {
 						items := []choiceItem{
-							{"渐变 Shimmer", skAnimation == feedback.SkeletonShimmer, func() { skAnimation = feedback.SkeletonShimmer }},
-							{"渐隐 Fade", skAnimation == feedback.SkeletonFade, func() { skAnimation = feedback.SkeletonFade }},
-							{"静态 None", skAnimation == feedback.SkeletonNone, func() { skAnimation = feedback.SkeletonNone }},
+							{"Shimmer", skAnimation == feedback.SkeletonShimmer, func() { skAnimation = feedback.SkeletonShimmer }},
+							{"Fade", skAnimation == feedback.SkeletonFade, func() { skAnimation = feedback.SkeletonFade }},
+							{"None", skAnimation == feedback.SkeletonNone, func() { skAnimation = feedback.SkeletonNone }},
 						}
 						choiceButtons(c, "sk-anim", items)
 					})
-					controlRow(c, t, "无障碍标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &skLabel, forms.InputProps{Placeholder: "Loading"})
 					})
 				}, func() {
@@ -433,56 +437,56 @@ feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.Spi
 feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade})
 feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone})
 feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14})`, 2, []matrixCell{
-					{"文本行", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12, Label: "文本加载中"})
+					{tr(c, "Text lines", "文本行"), func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12, Label: "Loading text"})
 					}},
-					{"头像与文本", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade, Label: "条目加载中"})
+					{tr(c, "Avatar & text", "头像与文本"), func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade, Label: "Loading entry"})
 					}},
-					{"静态卡片", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone, Label: "卡片加载中"})
+					{tr(c, "Static card", "静态卡片"), func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone, Label: "Loading card"})
 					}},
-					{"圆形阵列", func() {
-						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14, Label: "头像组加载中"})
+					{tr(c, "Circle row", "圆形阵列"), func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14, Label: "Loading avatars"})
 					}},
 				})
 
-				host.exampleCard(c, t, "skeleton-text", "SKELETON · 文字构图", `feedback.Skeleton(c, feedback.SkeletonProps{
+				host.exampleCard(c, t, "skeleton-text", tr(c, "SKELETON · Text pattern", "SKELETON · 文字构图"), `feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern: "o --------\n----------\n----------\n----",
 	Size:    12,
-	Label:   "正文加载中",
+	Label:   "Loading article",
 })`, func() {
 					feedback.Skeleton(c, feedback.SkeletonProps{
 						Pattern: "o --------\n----------\n----------\n----",
 						Size:    12,
-						Label:   "正文加载中",
+						Label:   "Loading article",
 					})
 				})
 
-				host.exampleCard(c, t, "skeleton-animation", "SKELETON · 渐隐与静态", `feedback.Skeleton(c, feedback.SkeletonProps{
+				host.exampleCard(c, t, "skeleton-animation", tr(c, "SKELETON · Fade & static", "SKELETON · 渐隐与静态"), `feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern:   "------\n--------\n----",
 	Size:      12,
 	Animation: feedback.SkeletonFade,
-	Label:     "同步中",
+	Label:     "Syncing",
 })
 feedback.Skeleton(c, feedback.SkeletonProps{
 	Pattern:   "------\n--------\n----",
 	Size:      12,
 	Animation: feedback.SkeletonNone,
-	Label:     "静态占位",
+	Label:     "Static placeholder",
 })`, func() {
 					ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Start).Children(func() {
 						feedback.Skeleton(c, feedback.SkeletonProps{
 							Pattern:   "------\n--------\n----",
 							Size:      12,
 							Animation: feedback.SkeletonFade,
-							Label:     "同步中",
+							Label:     "Syncing",
 						})
 						feedback.Skeleton(c, feedback.SkeletonProps{
 							Pattern:   "------\n--------\n----",
 							Size:      12,
 							Animation: feedback.SkeletonNone,
-							Label:     "静态占位",
+							Label:     "Static placeholder",
 						})
 					})
 				})

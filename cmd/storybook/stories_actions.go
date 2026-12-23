@@ -40,7 +40,7 @@ func actionVariantLabel(v actions.Variant) string {
 }
 
 func actionsStories() []storyModule {
-	btnLabel := "确认提交"
+	btnLabel := "Submit"
 	btnVariant := actions.Primary
 	btnCompact := false
 	btnWithIcon := false
@@ -121,16 +121,16 @@ func actionsStories() []storyModule {
 		if bgDisabled {
 			fields = append(fields, "Disabled: true")
 		}
-		fields = append(fields, snippetField("Label", snippetQuote("文档操作")))
+		fields = append(fields, snippetField("Label", snippetQuote("Document actions")))
 		activeField := ", Active: true"
 		if !bgActive {
 			activeField = ""
 		}
 		items := `var last string
 items := []actions.ButtonGroupItem{
-	{ID: "copy", Label: "复制", Icon: lucide.Copy(), OnClick: func() { last = "复制" }},
-	{ID: "export", Label: "导出", Icon: lucide.Download()` + activeField + `, OnClick: func() { last = "导出" }},
-	{ID: "share", Label: "分享", Icon: lucide.FileText(), OnClick: func() { last = "分享" }},
+	{ID: "copy", Label: "Copy", Icon: lucide.Copy(), OnClick: func() { last = "Copy" }},
+	{ID: "export", Label: "Export", Icon: lucide.Download()` + activeField + `, OnClick: func() { last = "Export" }},
+	{ID: "share", Label: "Share", Icon: lucide.FileText(), OnClick: func() { last = "Share" }},
 }`
 		return items + "\n" + snippetCall("actions.ButtonGroup(c, items", "actions.ButtonGroupProps", fields...)
 	}
@@ -141,21 +141,22 @@ items := []actions.ButtonGroupItem{
 			Category: "ACTIONS",
 			Name:     "Button",
 			Pkg:      "ink/actions",
-			Summary:  "0px 直角扁平按钮（Props 结构体 API），按压时整体垂直微沉 0.5px，支持 Primary / Secondary / Ghost / Danger / Link。",
+			Summary:   "0px flat print-brutalist button (Props struct API) with 0.5px press sink and Primary / Secondary / Ghost / Danger / Link variants.",
+			SummaryZH: "0px 直角扁平按钮（Props 结构体 API），按压时整体垂直微沉 0.5px，支持 Primary / Secondary / Ghost / Danger / Link。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "button-usage", buttonCode, func() {
-					btnLabel = "确认提交"
+					btnLabel = "Submit"
 					btnVariant = actions.Primary
 					btnCompact = false
 					btnWithIcon = false
 					btnDisabled = false
 					btnActive = false
 				}, func() {
-					controlRow(c, t, "按钮文案", func() {
-						forms.Input(c, &btnLabel, forms.InputProps{Placeholder: "按钮文案", SelectAllFocus: true})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &btnLabel, forms.InputProps{Placeholder: "Label", SelectAllFocus: true})
 					})
-					controlRow(c, t, "变体 Variant", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "btn-var", []choiceItem{
 							{"Primary", btnVariant == actions.Primary, func() { btnVariant = actions.Primary }},
 							{"Secondary", btnVariant == actions.Secondary, func() { btnVariant = actions.Secondary }},
@@ -164,10 +165,10 @@ items := []actions.ButtonGroupItem{
 							{"Link", btnVariant == actions.Link, func() { btnVariant = actions.Link }},
 						})
 					})
-					controlSwitch(c, t, "紧凑尺寸 Compact", "btn-cmp", &btnCompact)
-					controlSwitch(c, t, "显示图标 Icon", "btn-ico", &btnWithIcon)
-					controlSwitch(c, t, "禁用状态 Disabled", "btn-dis", &btnDisabled)
-					controlSwitch(c, t, "激活状态 Active", "btn-act", &btnActive)
+					controlSwitch(c, t, "Compact", "btn-cmp", &btnCompact)
+					controlSwitch(c, t, "Icon", "btn-ico", &btnWithIcon)
+					controlSwitch(c, t, "Disabled", "btn-dis", &btnDisabled)
+					controlSwitch(c, t, "Active", "btn-act", &btnActive)
 				}, func() {
 					bp := actions.ButtonProps{
 						Variant:  btnVariant,
@@ -201,34 +202,34 @@ items := []actions.ButtonGroupItem{
 	actions.Button(c, "Disabled", actions.ButtonProps{Variant: v, Disabled: true})
 }`, 3, mat)
 
-				host.exampleCard(c, t, "button-primary-icon", "PRIMARY · 带图标主操作", `actions.Button(c, "确认提交", actions.ButtonProps{
+				host.exampleCard(c, t, "button-primary-icon", tr(c, "PRIMARY · Icon action", "PRIMARY · 带图标主操作"), `actions.Button(c, "Submit", actions.ButtonProps{
 	Variant: actions.Primary,
 	Icon:    lucide.FileText(),
 })`, func() {
-					actions.Button(c, "确认提交", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.FileText()})
+					actions.Button(c, "Submit", actions.ButtonProps{Variant: actions.Primary, Icon: lucide.FileText()})
 				})
 
-				host.exampleCard(c, t, "button-secondary-compact", "SECONDARY · 紧凑次级按钮", `actions.Button(c, "打印校样", actions.ButtonProps{
+				host.exampleCard(c, t, "button-secondary-compact", tr(c, "SECONDARY · Compact button", "SECONDARY · 紧凑次级按钮"), `actions.Button(c, "Print proof", actions.ButtonProps{
 	Variant: actions.Secondary,
 	Compact: true,
 	Icon:    lucide.Printer(),
 })`, func() {
-					actions.Button(c, "打印校样", actions.ButtonProps{Variant: actions.Secondary, Compact: true, Icon: lucide.Printer()})
+					actions.Button(c, "Print proof", actions.ButtonProps{Variant: actions.Secondary, Compact: true, Icon: lucide.Printer()})
 				})
 
-				host.exampleCard(c, t, "button-danger", "DANGER · 危险操作", `actions.Button(c, "删除文档", actions.ButtonProps{
+				host.exampleCard(c, t, "button-danger", tr(c, "DANGER · Destructive action", "DANGER · 危险操作"), `actions.Button(c, "Delete file", actions.ButtonProps{
 	Variant: actions.Danger,
 	Icon:    lucide.X(),
 })`, func() {
-					actions.Button(c, "删除文档", actions.ButtonProps{Variant: actions.Danger, Icon: lucide.X()})
+					actions.Button(c, "Delete file", actions.ButtonProps{Variant: actions.Danger, Icon: lucide.X()})
 				})
 
-				host.exampleCard(c, t, "button-link", "LINK · 文本链接", `actions.Button(c, "查看规范", actions.ButtonProps{
+				host.exampleCard(c, t, "button-link", tr(c, "LINK · Text link", "LINK · 文本链接"), `actions.Button(c, "View spec", actions.ButtonProps{
 	Variant: actions.Link,
 })`, func() {
 					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
-						actions.Button(c, "查看规范", actions.ButtonProps{Variant: actions.Link})
-						actions.Button(c, "已禁用", actions.ButtonProps{Variant: actions.Link, Disabled: true})
+						actions.Button(c, "View spec", actions.ButtonProps{Variant: actions.Link})
+						actions.Button(c, "Disabled", actions.ButtonProps{Variant: actions.Link, Disabled: true})
 					})
 				})
 			},
@@ -238,7 +239,8 @@ items := []actions.ButtonGroupItem{
 			Category: "ACTIONS",
 			Name:     "IconButton & Toggle",
 			Pkg:      "ink/actions",
-			Summary:  "紧凑正方形纯图标按钮与带反色激活态的 ToggleButton，内置无障碍 Label 支持。",
+			Summary:   "Compact square icon-only button and inverted-active ToggleButton with built-in accessible Label support.",
+			SummaryZH: "紧凑正方形纯图标按钮与带反色激活态的 ToggleButton，内置无障碍 Label 支持。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "iconbutton-usage", iconCode, func() {
@@ -249,7 +251,7 @@ items := []actions.ButtonGroupItem{
 					toggleB = false
 					toggleDis = false
 				}, func() {
-					controlRow(c, t, "图标", func() {
+					controlRow(c, t, "Icon", func() {
 						ui.Row(c).FillWidth().Wrap().Gap(4).Children(func() {
 							for i, ch := range iconChoices {
 								if actions.Button(c.Key("ibc-"+ch.name), ch.name, actions.ButtonProps{Variant: actions.Ghost, Compact: true, Active: iconIdx == i}).Clicked() {
@@ -258,7 +260,7 @@ items := []actions.ButtonGroupItem{
 							}
 						})
 					})
-					controlRow(c, t, "IconButton 变体", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "ib-var", []choiceItem{
 							{"Primary", iconVariant == actions.Primary, func() { iconVariant = actions.Primary }},
 							{"Secondary", iconVariant == actions.Secondary, func() { iconVariant = actions.Secondary }},
@@ -266,10 +268,10 @@ items := []actions.ButtonGroupItem{
 							{"Danger", iconVariant == actions.Danger, func() { iconVariant = actions.Danger }},
 						})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "ib-dis", &iconDis)
-					controlSwitch(c, t, "Toggle A 激活", "tgb-a", &toggleA)
-					controlSwitch(c, t, "Toggle B 激活", "tgb-b", &toggleB)
-					controlSwitch(c, t, "Toggle 禁用", "tgb-dis", &toggleDis)
+					controlSwitch(c, t, "Disabled", "ib-dis", &iconDis)
+					controlSwitch(c, t, "Toggle A", "tgb-a", &toggleA)
+					controlSwitch(c, t, "Toggle B", "tgb-b", &toggleB)
+					controlSwitch(c, t, "Toggle Disabled", "tgb-dis", &toggleDis)
 				}, func() {
 					cur := iconChoices[iconIdx%len(iconChoices)]
 					ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Center).Children(func() {
@@ -308,7 +310,7 @@ items := []actions.ButtonGroupItem{
 	actions.IconButton(c, lucide.FileText(), "Disabled", actions.ButtonProps{Variant: v, Disabled: true})
 }`, 4, mat)
 
-				host.exampleCard(c, t, "toggle-toolbar", "TOGGLEBUTTON · 工具栏切换", `actions.ToggleButton(c, lucide.Code(), "Code", &showCode)
+				host.exampleCard(c, t, "toggle-toolbar", tr(c, "TOGGLEBUTTON · Toolbar toggle", "TOGGLEBUTTON · 工具栏切换"), `actions.ToggleButton(c, lucide.Code(), "Code", &showCode)
 actions.ToggleButton(c, lucide.SlidersHorizontal(), "Controls", &showControls)`, func() {
 					a, b := true, false
 					ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
@@ -317,7 +319,7 @@ actions.ToggleButton(c, lucide.SlidersHorizontal(), "Controls", &showControls)`,
 					})
 				})
 
-				host.exampleCard(c, t, "iconbutton-ghost", "ICONBUTTON · Ghost 搜索与禁用", `actions.IconButton(c, lucide.Search(), "Search", actions.ButtonProps{Variant: actions.Ghost})
+				host.exampleCard(c, t, "iconbutton-ghost", tr(c, "ICONBUTTON · Ghost search & disabled", "ICONBUTTON · Ghost 搜索与禁用"), `actions.IconButton(c, lucide.Search(), "Search", actions.ButtonProps{Variant: actions.Ghost})
 actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Variant: actions.Ghost, Disabled: true})`, func() {
 					ui.Row(c).Gap(t.Space(2)).AlignItems(ui.Center).Children(func() {
 						actions.IconButton(c, lucide.Search(), "Search", actions.ButtonProps{Variant: actions.Ghost})
@@ -331,7 +333,8 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 			Category: "ACTIONS",
 			Name:     "ButtonGroup",
 			Pkg:      "ink/actions",
-			Summary:  "水平排列的相关按钮组，共享单一 1.5px 外轮廓与相邻分隔线，支持 Primary / Secondary / Ghost 等变体及激活、禁用态。",
+			Summary:   "Horizontal group of related buttons sharing a single 1.5px outline and dividers with Primary / Secondary / Ghost variants plus active and disabled states.",
+			SummaryZH: "水平排列的相关按钮组，共享单一 1.5px 外轮廓与相邻分隔线，支持 Primary / Secondary / Ghost 等变体及激活、禁用态。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "buttongroup-usage", bgCode, func() {
@@ -341,7 +344,7 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 					bgActive = false
 					bgLast = ""
 				}, func() {
-					controlRow(c, t, "变体 Variant", func() {
+					controlRow(c, t, "Variant", func() {
 						choiceButtons(c, "bg-var", []choiceItem{
 							{"Primary", bgVariant == actions.Primary, func() { bgVariant = actions.Primary }},
 							{"Secondary", bgVariant == actions.Secondary, func() { bgVariant = actions.Secondary }},
@@ -349,23 +352,23 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 							{"Danger", bgVariant == actions.Danger, func() { bgVariant = actions.Danger }},
 						})
 					})
-					controlSwitch(c, t, "紧凑尺寸 Compact", "bg-cmp", &bgCompact)
-					controlSwitch(c, t, "禁用状态 Disabled", "bg-dis", &bgDisabled)
-					controlSwitch(c, t, "激活中间项 Active", "bg-act", &bgActive)
+					controlSwitch(c, t, "Compact", "bg-cmp", &bgCompact)
+					controlSwitch(c, t, "Disabled", "bg-dis", &bgDisabled)
+					controlSwitch(c, t, "Active", "bg-act", &bgActive)
 				}, func() {
 					ui.Column(c).AlignItems(ui.Center).Gap(t.Space(2)).Children(func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "usage-copy", Label: "复制", Icon: lucide.Copy(), OnClick: func() { bgLast = "复制" }},
-							{ID: "usage-export", Label: "导出", Icon: lucide.Download(), Active: bgActive, OnClick: func() { bgLast = "导出" }},
-							{ID: "usage-share", Label: "分享", Icon: lucide.FileText(), OnClick: func() { bgLast = "分享" }},
+							{ID: "usage-copy", Label: "Copy", Icon: lucide.Copy(), OnClick: func() { bgLast = "Copy" }},
+							{ID: "usage-export", Label: "Export", Icon: lucide.Download(), Active: bgActive, OnClick: func() { bgLast = "Export" }},
+							{ID: "usage-share", Label: "Share", Icon: lucide.FileText(), OnClick: func() { bgLast = "Share" }},
 						}, actions.ButtonGroupProps{
 							Variant:  bgVariant,
 							Compact:  bgCompact,
 							Disabled: bgDisabled,
-							Label:    "文档操作",
+							Label:    "Document actions",
 						})
 						if bgLast != "" {
-							ui.Text(c, "最近点击："+bgLast).
+							ui.Text(c, tr(c, "Last clicked: ", "最近点击：")+bgLast).
 								Font(t.Typography.Mono).
 								FontSize(t.Typography.CaptionSize).
 								TextColor(t.Palette.TextMuted)
@@ -377,72 +380,72 @@ actions.IconButton(c, lucide.Search(), "Search Disabled", actions.ButtonProps{Va
 				mat := []matrixCell{
 					{"Primary", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "mp-1", Label: "保存"},
-							{ID: "mp-2", Label: "发布"},
-							{ID: "mp-3", Label: "归档"},
-						}, actions.ButtonGroupProps{Variant: actions.Primary, Compact: true, Label: "Primary 组"})
+							{ID: "mp-1", Label: "Save"},
+							{ID: "mp-2", Label: "Publish"},
+							{ID: "mp-3", Label: "Archive"},
+						}, actions.ButtonGroupProps{Variant: actions.Primary, Compact: true, Label: "Primary group"})
 					}},
 					{"Secondary", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "ms-1", Label: "保存"},
-							{ID: "ms-2", Label: "发布"},
-							{ID: "ms-3", Label: "归档"},
-						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "Secondary 组"})
+							{ID: "ms-1", Label: "Save"},
+							{ID: "ms-2", Label: "Publish"},
+							{ID: "ms-3", Label: "Archive"},
+						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "Secondary group"})
 					}},
 					{"Ghost", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "mg-1", Label: "保存"},
-							{ID: "mg-2", Label: "发布"},
-							{ID: "mg-3", Label: "归档"},
-						}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "Ghost 组"})
+							{ID: "mg-1", Label: "Save"},
+							{ID: "mg-2", Label: "Publish"},
+							{ID: "mg-3", Label: "Archive"},
+						}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "Ghost group"})
 					}},
 					{"Active", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "ma-1", Label: "左"},
-							{ID: "ma-2", Label: "中", Active: true},
-							{ID: "ma-3", Label: "右"},
-						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "激活组"})
+							{ID: "ma-1", Label: "Left"},
+							{ID: "ma-2", Label: "Center", Active: true},
+							{ID: "ma-3", Label: "Right"},
+						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "Active group"})
 					}},
 					{"With Disabled", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "md-1", Label: "保存"},
-							{ID: "md-2", Label: "锁定", Disabled: true},
-							{ID: "md-3", Label: "归档"},
-						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "部分禁用组"})
+							{ID: "md-1", Label: "Save"},
+							{ID: "md-2", Label: "Locked", Disabled: true},
+							{ID: "md-3", Label: "Archive"},
+						}, actions.ButtonGroupProps{Variant: actions.Secondary, Compact: true, Label: "Partially disabled group"})
 					}},
 					{"Danger", func() {
 						actions.ButtonGroup(c, []actions.ButtonGroupItem{
-							{ID: "mdr-1", Label: "删除"},
-							{ID: "mdr-2", Label: "清空"},
-						}, actions.ButtonGroupProps{Variant: actions.Danger, Compact: true, Label: "Danger 组"})
+							{ID: "mdr-1", Label: "Delete"},
+							{ID: "mdr-2", Label: "Clear"},
+						}, actions.ButtonGroupProps{Variant: actions.Danger, Compact: true, Label: "Danger group"})
 					}},
 				}
 				host.matrixCard(c, t, "buttongroup-matrix", `actions.ButtonGroup(c, []actions.ButtonGroupItem{
-	{Label: "保存"},
-	{Label: "发布"},
-	{Label: "归档"},
+	{Label: "Save"},
+	{Label: "Publish"},
+	{Label: "Archive"},
 }, actions.ButtonGroupProps{Variant: actions.Primary})`, 3, mat)
 
-				host.exampleCard(c, t, "buttongroup-primary", "PRIMARY · 主操作组", `actions.ButtonGroup(c, []actions.ButtonGroupItem{
-	{Label: "保存", Icon: lucide.FileText()},
-	{Label: "发布", Icon: lucide.Download()},
-}, actions.ButtonGroupProps{Variant: actions.Primary, Label: "主操作"})`, func() {
+				host.exampleCard(c, t, "buttongroup-primary", tr(c, "PRIMARY · Action group", "PRIMARY · 主操作组"), `actions.ButtonGroup(c, []actions.ButtonGroupItem{
+	{Label: "Save", Icon: lucide.FileText()},
+	{Label: "Publish", Icon: lucide.Download()},
+}, actions.ButtonGroupProps{Variant: actions.Primary, Label: "Primary actions"})`, func() {
 					actions.ButtonGroup(c, []actions.ButtonGroupItem{
-						{ID: "ex-p1", Label: "保存", Icon: lucide.FileText()},
-						{ID: "ex-p2", Label: "发布", Icon: lucide.Download()},
-					}, actions.ButtonGroupProps{Variant: actions.Primary, Label: "主操作"})
+						{ID: "ex-p1", Label: "Save", Icon: lucide.FileText()},
+						{ID: "ex-p2", Label: "Publish", Icon: lucide.Download()},
+					}, actions.ButtonGroupProps{Variant: actions.Primary, Label: "Primary actions"})
 				})
 
-				host.exampleCard(c, t, "buttongroup-ghost-compact", "GHOST · 紧凑文本组", `actions.ButtonGroup(c, []actions.ButtonGroupItem{
-	{Label: "左对齐"},
-	{Label: "居中", Active: true},
-	{Label: "右对齐"},
-}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "对齐方式"})`, func() {
+				host.exampleCard(c, t, "buttongroup-ghost-compact", tr(c, "GHOST · Compact text group", "GHOST · 紧凑文本组"), `actions.ButtonGroup(c, []actions.ButtonGroupItem{
+	{Label: "Left"},
+	{Label: "Center", Active: true},
+	{Label: "Right"},
+}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "Alignment"})`, func() {
 					actions.ButtonGroup(c, []actions.ButtonGroupItem{
-						{ID: "ex-g1", Label: "左对齐"},
-						{ID: "ex-g2", Label: "居中", Active: true},
-						{ID: "ex-g3", Label: "右对齐"},
-					}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "对齐方式"})
+						{ID: "ex-g1", Label: "Left"},
+						{ID: "ex-g2", Label: "Center", Active: true},
+						{ID: "ex-g3", Label: "Right"},
+					}, actions.ButtonGroupProps{Variant: actions.Ghost, Compact: true, Label: "Alignment"})
 				})
 			},
 		},

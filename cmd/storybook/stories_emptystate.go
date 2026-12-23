@@ -46,7 +46,8 @@ func emptyStateStories() []storyModule {
 			Category: "DATA",
 			Name:     "EmptyState",
 			Pkg:      "ink/data",
-			Summary:  "居中空状态板块，可选图标、标题、说明与复用 ink/actions 的操作按钮，支持浮层/下拉内的紧凑形态。",
+			Summary:   "Centered empty-state block with optional icon, title, description, and action button reusing ink/actions, plus a compact overlay variant.",
+			SummaryZH: "居中空状态板块，可选图标、标题、说明与复用 ink/actions 的操作按钮，支持浮层/下拉内的紧凑形态。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "emptystate-usage", code, func() {
@@ -57,17 +58,17 @@ func emptyStateStories() []storyModule {
 					esCompact = false
 					esClicks = 0
 				}, func() {
-					controlRow(c, t, "标题 Title", func() {
+					controlRow(c, t, "Title", func() {
 						forms.Input(c, &esTitle, forms.InputProps{Placeholder: "No documents"})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &esDesc, forms.InputProps{Placeholder: "说明文字"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &esDesc, forms.InputProps{Placeholder: "Description"})
 					})
-					controlRow(c, t, "操作文字 ActionLabel", func() {
-						forms.Input(c, &esAction, forms.InputProps{Placeholder: "留空则无操作按钮"})
+					controlRow(c, t, "ActionLabel", func() {
+						forms.Input(c, &esAction, forms.InputProps{Placeholder: "Empty hides action"})
 					})
-					controlSwitch(c, t, "显示图标 Icon", "es-ico", &esIcon)
-					controlSwitch(c, t, "紧凑形态 Compact", "es-cmp", &esCompact)
+					controlSwitch(c, t, "Icon", "es-ico", &esIcon)
+					controlSwitch(c, t, "Compact", "es-cmp", &esCompact)
 				}, func() {
 					props := data.EmptyStateProps{
 						Title:       esTitle,
@@ -82,7 +83,7 @@ func emptyStateStories() []storyModule {
 						props.OnAction = func() { esClicks++ }
 					}
 					if esClicks > 0 {
-						props.Description = fmt.Sprintf("%s · 已触发 %d 次", esDesc, esClicks)
+						props.Description = fmt.Sprintf(tr(c, "%s · triggered %d times", "%s · 已触发 %d 次"), esDesc, esClicks)
 					}
 					data.EmptyState(c, props).Width(420)
 				})
@@ -102,7 +103,7 @@ data.EmptyState(c, data.EmptyStateProps{
 	Compact:     true,
 	OnAction:    func() { clear() },
 })`, 2, []matrixCell{
-					{"Regular · 图标 + 操作", func() {
+					{tr(c, "Regular · Icon + action", "常规 · 图标 + 操作"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Inbox(),
 							Title:       "No documents",
@@ -111,7 +112,7 @@ data.EmptyState(c, data.EmptyStateProps{
 							OnAction:    func() {},
 						}).FillWidth()
 					}},
-					{"Compact · 浮层 / 下拉", func() {
+					{tr(c, "Compact · Overlay / dropdown", "紧凑 · 浮层 / 下拉"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Search(),
 							Title:       "No results",
@@ -121,19 +122,19 @@ data.EmptyState(c, data.EmptyStateProps{
 							OnAction:    func() {},
 						}).FillWidth()
 					}},
-					{"No action · 仅说明", func() {
+					{tr(c, "No action · Description only", "无操作 · 仅说明"), func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Inbox(),
 							Title:       "Nothing synced",
 							Description: "Rows will appear once your device connects.",
 						}).FillWidth()
 					}},
-					{"Minimal · 仅标题", func() {
+					{tr(c, "Minimal · Title only", "极简 · 仅标题"), func() {
 						data.EmptyState(c, data.EmptyStateProps{Title: "Empty"}).FillWidth()
 					}},
 				})
 
-				host.exampleCard(c, t, "emptystate-overlay", "EMPTYSTATE · 浮层内紧凑空态", `data.EmptyState(c, data.EmptyStateProps{
+				host.exampleCard(c, t, "emptystate-overlay", tr(c, "EMPTYSTATE · Compact overlay", "EMPTYSTATE · 浮层内紧凑空态"), `data.EmptyState(c, data.EmptyStateProps{
 	Icon:        lucide.Search(),
 	Title:       "No matches",
 	Description: "Try a different keyword.",

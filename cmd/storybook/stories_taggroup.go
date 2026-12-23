@@ -50,7 +50,8 @@ func tagGroupStory() storyModule {
 		Category: "DATA",
 		Name:     "TagGroup",
 		Pkg:      "ink/data",
-		Summary:  "可交互可移除的标签集合，标签视觉复用 Badge 的 Tag 形态；支持只读、禁用、点击移除与方向键导航。",
+		Summary:   "Focusable removable tag collection reusing BadgeTag chrome with read-only, disabled, click removal, and arrow-key navigation.",
+		SummaryZH: "可交互可移除的标签集合，标签视觉复用 Badge 的 Tag 形态；支持只读、禁用、点击移除与方向键导航。",
 		Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 			sectionTitle(c, t, "Usage")
 			host.usageCard(c, t, "tag-group-usage", tagCode, func() {
@@ -59,11 +60,11 @@ func tagGroupStory() storyModule {
 				tagReadOnly = false
 				tagDisabled = false
 			}, func() {
-				controlRow(c, t, "无障碍标签 Label", func() {
+				controlRow(c, t, "Label", func() {
 					forms.Input(c, &tagLabel, forms.InputProps{Placeholder: "Document tags"})
 				})
-				controlSwitch(c, t, "只读 ReadOnly", "tg-ro", &tagReadOnly)
-				controlSwitch(c, t, "禁用 Disabled", "tg-dis", &tagDisabled)
+				controlSwitch(c, t, "ReadOnly", "tg-ro", &tagReadOnly)
+				controlSwitch(c, t, "Disabled", "tg-dis", &tagDisabled)
 			}, func() {
 				data.TagGroup(c, "tags", &tagItems, data.TagGroupProps{
 					Label:    tagLabel,
@@ -90,7 +91,7 @@ data.TagGroup(c, "empty", &empty)`, 2, []matrixCell{
 				{"Empty", func() {
 					ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(t.Space(1.5)).Children(func() {
 						data.TagGroup(c, "mx-empty", &matEmpty).FillWidth()
-						ui.Text(c, "空集合安全渲染").
+						ui.Text(c, tr(c, "Empty collection renders safely", "空集合安全渲染")).
 							Font(t.Typography.Sans).
 							FontSize(t.Typography.CaptionSize).
 							TextColor(t.Palette.TextMuted)
@@ -98,7 +99,7 @@ data.TagGroup(c, "empty", &empty)`, 2, []matrixCell{
 				}},
 			})
 
-			host.exampleCard(c, t, "tag-group-removable", "TAGGROUP · 可移除标签集合", `tags := []string{"Editorial", "Specimen"}
+			host.exampleCard(c, t, "tag-group-removable", tr(c, "TAGGROUP · Removable tags", "TAGGROUP · 可移除标签集合"), `tags := []string{"Editorial", "Specimen"}
 data.TagGroup(c, "example", &tags, data.TagGroupProps{Label: "Document tags"})`, func() {
 				data.TagGroup(c, "example", &exampleTags, data.TagGroupProps{Label: "Document tags"}).Width(420)
 			})

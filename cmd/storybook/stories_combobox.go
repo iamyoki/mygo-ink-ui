@@ -9,17 +9,17 @@ import (
 
 func comboboxStories() []storyModule {
 	opts := []forms.SelectOption{
-		{Value: "cobalt", Label: "Cobalt Blue · 钴蓝"},
-		{Value: "pine", Label: "Pine Green · 松绿"},
-		{Value: "ochre", Label: "Ochre · 赭黄"},
-		{Value: "coral", Label: "Coral · 珊瑚"},
-		{Value: "archived", Label: "Archived · 已归档", Disabled: true},
+		{Value: "cobalt", Label: "Cobalt Blue"},
+		{Value: "pine", Label: "Pine Green"},
+		{Value: "ochre", Label: "Ochre"},
+		{Value: "coral", Label: "Coral"},
+		{Value: "archived", Label: "Archived", Disabled: true},
 	}
 
 	cbVal := "cobalt"
-	cbLabel := "主题色"
-	cbPlaceholder := "搜索主题色..."
-	cbDesc := "输入关键词过滤选项"
+	cbLabel := "Theme color"
+	cbPlaceholder := "Search theme color..."
+	cbDesc := "Type to filter options"
 	cbErr := ""
 	cbDisabled := false
 	cbState := forms.StateDefault
@@ -57,49 +57,50 @@ func comboboxStories() []storyModule {
 			Category: "FORMS",
 			Name:     "Combobox",
 			Pkg:      "ink/forms",
-			Summary:  "可搜索选择器：输入框过滤选项并展开 ElevationSM 浮层面板，支持键盘导航、悬停高亮、清空与紧凑无匹配空态。",
+			Summary:   "Searchable selector filtering options in an ElevationSM floating panel with keyboard navigation, hover highlight, clear action, and compact EmptyState.",
+			SummaryZH: "可搜索选择器：输入框过滤选项并展开 ElevationSM 浮层面板，支持键盘导航、悬停高亮、清空与紧凑无匹配空态。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "combobox-usage", cbCode, func() {
 					cbVal = "cobalt"
-					cbLabel = "主题色"
-					cbPlaceholder = "搜索主题色..."
-					cbDesc = "输入关键词过滤选项"
+					cbLabel = "Theme color"
+					cbPlaceholder = "Search theme color..."
+					cbDesc = "Type to filter options"
 					cbErr = ""
 					cbDisabled = false
 					cbState = forms.StateDefault
 					cbWidth = 0
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
-						forms.Input(c, &cbLabel, forms.InputProps{Placeholder: "主题色"})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &cbLabel, forms.InputProps{Placeholder: "Theme color"})
 					})
-					controlRow(c, t, "占位文字 Placeholder", func() {
-						forms.Input(c, &cbPlaceholder, forms.InputProps{Placeholder: "搜索主题色..."})
+					controlRow(c, t, "Placeholder", func() {
+						forms.Input(c, &cbPlaceholder, forms.InputProps{Placeholder: "Search theme color..."})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &cbDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &cbDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &cbErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &cbErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlRow(c, t, "校验状态 State", func() {
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "cb-state", []choiceItem{
-							{"默认", cbState == forms.StateDefault, func() { cbState = forms.StateDefault }},
-							{"警告", cbState == forms.StateWarning, func() { cbState = forms.StateWarning }},
-							{"错误", cbState == forms.StateError, func() { cbState = forms.StateError }},
+							{"Default", cbState == forms.StateDefault, func() { cbState = forms.StateDefault }},
+							{"Warning", cbState == forms.StateWarning, func() { cbState = forms.StateWarning }},
+							{"Error", cbState == forms.StateError, func() { cbState = forms.StateError }},
 						})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "cb-dis", &cbDisabled)
-					controlRow(c, t, "当前值 Value", func() {
+					controlSwitch(c, t, "Disabled", "cb-dis", &cbDisabled)
+					controlRow(c, t, "Value", func() {
 						choiceButtons(c, "cb-val", []choiceItem{
-							{"钴蓝", cbVal == "cobalt", func() { cbVal = "cobalt" }},
-							{"松绿", cbVal == "pine", func() { cbVal = "pine" }},
-							{"赭黄", cbVal == "ochre", func() { cbVal = "ochre" }},
-							{"清空", cbVal == "", func() { cbVal = "" }},
+							{"Cobalt", cbVal == "cobalt", func() { cbVal = "cobalt" }},
+							{"Pine", cbVal == "pine", func() { cbVal = "pine" }},
+							{"Ochre", cbVal == "ochre", func() { cbVal = "ochre" }},
+							{"Clear", cbVal == "", func() { cbVal = "" }},
 						})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if cbWidth > 0 {
 							vt = snippetFloat(cbWidth) + "px"
 						}
@@ -119,14 +120,14 @@ func comboboxStories() []storyModule {
 
 				sectionTitle(c, t, "Examples")
 				host.matrixCard(c, t, "combobox-matrix", `forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
-	Label:       "主题色",
-	Placeholder: "搜索主题色...",
+	Label:       "Theme color",
+	Placeholder: "Search theme color...",
 })
 forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
 	State: forms.StateWarning,
 })
 forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
-	Error: "请选择有效项",
+	Error: "Select a valid option",
 })
 forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
 	Disabled: true,
@@ -134,56 +135,56 @@ forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
 					{"Default", func() {
 						v := "cobalt"
 						forms.Combobox(c, "mx-cb-d", &v, opts, forms.ComboboxProps{
-							Label:       "主题色",
-							Placeholder: "搜索主题色...",
+							Label:       "Theme color",
+							Placeholder: "Search theme color...",
 						})
 					}},
 					{"Unselected", func() {
 						v := ""
 						forms.Combobox(c, "mx-cb-u", &v, opts, forms.ComboboxProps{
-							Label:       "主题色",
-							Placeholder: "搜索主题色...",
+							Label:       "Theme color",
+							Placeholder: "Search theme color...",
 						})
 					}},
 					{"Error", func() {
 						v := "ochre"
 						forms.Combobox(c, "mx-cb-e", &v, opts, forms.ComboboxProps{
-							Label: "主题色",
-							Error: "请选择有效项",
+							Label: "Theme color",
+							Error: "Select a valid option",
 						})
 					}},
 					{"Disabled", func() {
 						v := "cobalt"
 						forms.Combobox(c, "mx-cb-x", &v, opts, forms.ComboboxProps{
-							Label:    "主题色",
+							Label:    "Theme color",
 							Disabled: true,
 						})
 					}},
 				})
 
-				host.exampleCard(c, t, "combobox-search", "COMBOBOX · 输入过滤与键盘选择", `forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
-	Label:       "主题色",
-	Placeholder: "搜索主题色...",
-	Description: "输入关键词过滤选项",
+				host.exampleCard(c, t, "combobox-search", tr(c, "COMBOBOX · Filter & keyboard select", "COMBOBOX · 输入过滤与键盘选择"), `forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
+	Label:       "Theme color",
+	Placeholder: "Search theme color...",
+	Description: "Type to filter options",
 })`, func() {
 					v := "cobalt"
 					forms.Combobox(c, "ex-cb-s", &v, opts, forms.ComboboxProps{
-						Label:       "主题色",
-						Placeholder: "搜索主题色...",
-						Description: "输入关键词过滤选项",
+						Label:       "Theme color",
+						Placeholder: "Search theme color...",
+						Description: "Type to filter options",
 					})
 				})
 
-				host.exampleCard(c, t, "combobox-error", "COMBOBOX · 错误校验态", `forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
-	Label:       "主题色",
-	Placeholder: "搜索主题色...",
-	Error:       "请选择有效项",
+				host.exampleCard(c, t, "combobox-error", tr(c, "COMBOBOX · Error validation", "COMBOBOX · 错误校验态"), `forms.Combobox(c, "theme", &value, options, forms.ComboboxProps{
+	Label:       "Theme color",
+	Placeholder: "Search theme color...",
+	Error:       "Select a valid option",
 })`, func() {
 					v := "ochre"
 					forms.Combobox(c, "ex-cb-e", &v, opts, forms.ComboboxProps{
-						Label:       "主题色",
-						Placeholder: "搜索主题色...",
-						Error:       "请选择有效项",
+						Label:       "Theme color",
+						Placeholder: "Search theme color...",
+						Error:       "Select a valid option",
 					})
 				})
 			},

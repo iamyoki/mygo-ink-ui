@@ -20,14 +20,14 @@ type listboxDemoOption struct {
 
 func listboxDemoSpecs() []listboxDemoOption {
 	return []listboxDemoOption{
-		{"inbox", "收件箱 Inbox", "最近接收的文稿", "Inbox", false},
-		{"drafts", "草稿箱 Drafts", "尚未发布的草稿", "FileText", false},
-		{"archive", "归档 Archive", "已归档文稿（只读）", "Folder", true},
-		{"starred", "星标 Starred", "重点标记的条目", "Star", false},
-		{"trash", "回收站 Trash", "30 天后自动清除", "Trash2", false},
-		{"shared", "共享 Shared", "团队共享空间", "Users", false},
-		{"tags", "标签 Tags", "按标签浏览", "Tags", false},
-		{"locked", "加密 Locked", "需要密钥解锁", "Lock", false},
+		{"inbox", "Inbox", "Recently received documents", "Inbox", false},
+		{"drafts", "Drafts", "Unpublished drafts", "FileText", false},
+		{"archive", "Archive", "Archived documents (read-only)", "Folder", true},
+		{"starred", "Starred", "Flagged priority items", "Star", false},
+		{"trash", "Trash", "Automatically cleared after 30 days", "Trash2", false},
+		{"shared", "Shared", "Team shared workspace", "Users", false},
+		{"tags", "Tags", "Browse by tag", "Tags", false},
+		{"locked", "Locked", "Requires key to unlock", "Lock", false},
 	}
 }
 
@@ -93,7 +93,8 @@ func listboxStory() storyModule {
 		Category: "DATA",
 		Name:     "ListBox",
 		Pkg:      "ink/data",
-		Summary:  "可选择列表：单选/多选、方向键与 Home/End/Enter/Space 导航、图标描述与禁用项、超出高度滚动；选中行抬升 Surface 纸面并配 5px 钴蓝方点。",
+		Summary:   "Selectable list with single/multi selection, Arrow/Home/End/Enter/Space navigation, icons, descriptions, disabled items, scrolling, and raised selected plate with a 5px cobalt square dot.",
+		SummaryZH: "可选择列表：单选/多选、方向键与 Home/End/Enter/Space 导航、图标描述与禁用项、超出高度滚动；选中行抬升 Surface 纸面并配 5px 钴蓝方点。",
 		Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 			pal := t.Palette
 
@@ -150,9 +151,9 @@ func listboxStory() storyModule {
 				lbHeight = 232
 				lbDesc = true
 			}, func() {
-				controlSwitch(c, t, "多选 Multiple", "lb-multi", &lbMultiple)
-				controlSwitch(c, t, "显示描述 Description", "lb-desc", &lbDesc)
-				controlRow(c, t, "最大高度 Height", func() {
+				controlSwitch(c, t, "Multiple", "lb-multi", &lbMultiple)
+				controlSwitch(c, t, "Description", "lb-desc", &lbDesc)
+				controlRow(c, t, "Height", func() {
 					forms.Slider(c, "lb-height", &lbHeight, forms.SliderProps{
 						Min:       120,
 						Max:       360,
@@ -187,15 +188,15 @@ func listboxStory() storyModule {
 			host.matrixCard(c, t, "listbox-matrix", `data.ListBox(c, "views", options, data.ListBoxProps{Label: "Views", Value: &value})
 data.ListBox(c, "views", options, data.ListBoxProps{Label: "Views", Multiple: true, Values: &values})
 data.ListBox(c, "views", options, data.ListBoxProps{Label: "Views", Height: 172, Value: &value})
-data.ListBox(c, "views", nil, data.ListBoxProps{Label: "Views", EmptyText: "暂无条目"})`, 2, []matrixCell{
-				{"Single · 单选", func() {
+data.ListBox(c, "views", nil, data.ListBoxProps{Label: "Views", EmptyText: "No items"})`, 2, []matrixCell{
+				{tr(c, "Single", "单选"), func() {
 					data.ListBox(c, "lb-m-single", listboxDemoOptions(true, 4), data.ListBoxProps{
 						Label:  "Single demo",
 						Value:  &lbSingleSel,
 						Height: 172,
 					}).FillWidth()
 				}},
-				{"Multiple · 多选", func() {
+				{tr(c, "Multiple", "多选"), func() {
 					data.ListBox(c, "lb-m-multi", listboxDemoOptions(true, 4), data.ListBoxProps{
 						Label:    "Multi demo",
 						Multiple: true,
@@ -203,26 +204,26 @@ data.ListBox(c, "views", nil, data.ListBoxProps{Label: "Views", EmptyText: "暂�
 						Height:   172,
 					}).FillWidth()
 				}},
-				{"Disabled · 禁用项", func() {
+				{tr(c, "Disabled item", "禁用项"), func() {
 					data.ListBox(c, "lb-m-disabled", listboxDemoOptions(true, 4), data.ListBoxProps{
 						Label:  "Disabled demo",
 						Value:  &lbDisabledSel,
 						Height: 172,
 					}).FillWidth()
 				}},
-				{"Empty · 空态", func() {
+				{tr(c, "Empty", "空态"), func() {
 					data.ListBox(c, "lb-m-empty", nil, data.ListBoxProps{
 						Label:     "Empty demo",
-						EmptyText: "暂无条目",
+						EmptyText: "No items",
 					}).FillWidth()
 				}},
 			})
 
-			host.exampleCard(c, t, "listbox-desc", "LISTBOX · 图标与描述", `options := []data.ListBoxOption{
-	{Value: "inbox", Label: "收件箱 Inbox", Description: "最近接收的文稿", Icon: lucide.Inbox()},
-	{Value: "drafts", Label: "草稿箱 Drafts", Description: "尚未发布的草稿", Icon: lucide.FileText()},
-	{Value: "archive", Label: "归档 Archive", Description: "已归档文稿（只读）", Icon: lucide.Folder(), Disabled: true},
-	{Value: "starred", Label: "星标 Starred", Description: "重点标记的条目", Icon: lucide.Star()},
+			host.exampleCard(c, t, "listbox-desc", tr(c, "LISTBOX · Icons & descriptions", "LISTBOX · 图标与描述"), `options := []data.ListBoxOption{
+	{Value: "inbox", Label: "Inbox", Description: "Recently received documents", Icon: lucide.Inbox()},
+	{Value: "drafts", Label: "Drafts", Description: "Unpublished drafts", Icon: lucide.FileText()},
+	{Value: "archive", Label: "Archive", Description: "Archived documents (read-only)", Icon: lucide.Folder(), Disabled: true},
+	{Value: "starred", Label: "Starred", Description: "Flagged priority items", Icon: lucide.Star()},
 }
 value := "starred"
 data.ListBox(c, "views", options, data.ListBoxProps{
@@ -237,7 +238,7 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 				}).Width(420)
 			})
 
-			host.exampleCard(c, t, "listbox-scroll", "LISTBOX · 超出高度滚动", `data.ListBox(c, "views", options, data.ListBoxProps{
+			host.exampleCard(c, t, "listbox-scroll", tr(c, "LISTBOX · Scrollable height", "LISTBOX · 超出高度滚动"), `data.ListBox(c, "views", options, data.ListBoxProps{
 	Label:  "Views",
 	Height: 172,
 	Value:  &value,
@@ -249,13 +250,13 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 				}).Width(420)
 			})
 
-			host.exampleCard(c, t, "listbox-empty", "LISTBOX · 空态组合", `data.ListBox(c, "views", nil, data.ListBoxProps{
+			host.exampleCard(c, t, "listbox-empty", tr(c, "LISTBOX · EmptyState composition", "LISTBOX · 空态组合"), `data.ListBox(c, "views", nil, data.ListBoxProps{
 	Label: "Views",
 	Empty: func() {
 		data.EmptyState(c, data.EmptyStateProps{
 			Icon:        lucide.Inbox(),
-			Title:       "暂无条目",
-			Description: "调整筛选条件后重试。",
+			Title:       "No items",
+			Description: "Adjust filters and try again.",
 			Compact:     true,
 		})
 	},
@@ -265,8 +266,8 @@ data.ListBox(c, "views", options, data.ListBoxProps{
 					Empty: func() {
 						data.EmptyState(c, data.EmptyStateProps{
 							Icon:        lucide.Inbox(),
-							Title:       "暂无条目",
-							Description: "调整筛选条件后重试，或组合 EmptyState 组件。",
+							Title:       "No items",
+							Description: "Adjust filters and try again, or compose EmptyState.",
 							Compact:     true,
 						})
 					},

@@ -174,7 +174,8 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 		Category: "DATA",
 		Name:     "Table",
 		Pkg:      "ink/data",
-		Summary:  "数据表格（基于 ui.Table / ListState）：列标题/宽度/对齐/排序、单选与多选、行激活回调、数字列 tabular-nums，0 行时显示 EmptyState。",
+		Summary:   "Data table backed by ui.Table and ListState with sortable columns, keyed single/multi selection, row activation, tabular-nums, and EmptyState.",
+		SummaryZH: "数据表格（基于 ui.Table / ListState）：列标题/宽度/对齐/排序、单选与多选、行激活回调、数字列 tabular-nums，0 行时显示 EmptyState。",
 		Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 			pal := t.Palette
 			preview := func() {
@@ -210,9 +211,9 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 					props.SelectedKey = &tableSelectedKey
 				}
 				data.Table(c, "files", tableFileColumns(), n, tableFileCells(c, rows), props).Width(520)
-				status := "点击行或按 Enter 激活；点击表头切换排序，选中行按 RowKey 跟随记录"
+				status := tr(c, "Click a row or press Enter to activate; click headers to sort; selection tracks RowKey", "点击行或按 Enter 激活；点击表头切换排序，选中行按 RowKey 跟随记录")
 				if tableActivated != "" {
-					status = "已激活：" + tableActivated
+					status = tr(c, "Activated: ", "已激活：") + tableActivated
 				}
 				ui.Text(c, status).
 					Font(t.Typography.Mono).
@@ -230,9 +231,9 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 				tableHeight = 220
 				tableActivated = ""
 			}, func() {
-				controlSwitch(c, t, "多选 Multi", "tb-multi", &tableMulti)
-				controlSwitch(c, t, "空数据 Empty", "tb-empty", &tableEmpty)
-				controlRow(c, t, "高度 Height", func() {
+				controlSwitch(c, t, "Multi", "tb-multi", &tableMulti)
+				controlSwitch(c, t, "Empty", "tb-empty", &tableEmpty)
+				controlRow(c, t, "Height", func() {
 					forms.Slider(c, "tb-height", &tableHeight, forms.SliderProps{Min: 200, Max: 320, ValueText: snippetFloat(tableHeight) + "px"})
 				})
 			}, preview)
@@ -243,7 +244,7 @@ sort := data.TableSort{Column: ` + fmt.Sprintf("%q", tableSort.Column)
 data.Table(c, "multi", cols, len(rows), cell, data.TableProps{Label: "Files", Multi: true, SelectedKeys: &keys, RowKey: key})
 data.Table(c, "empty", cols, 0, cell, data.TableProps{Empty: data.EmptyStateProps{Title: "No files"}})
 data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true, Selected: &selected})`, 2, []matrixCell{
-				{"Single · 单选", func() {
+				{tr(c, "Single", "单选"), func() {
 					data.Table(c, "mx-single", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:       "Single select table",
 						RowKey:      func(row int) string { return matRows[row].Name },
@@ -251,7 +252,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						Height:      150,
 					}).FillWidth()
 				}},
-				{"Multi · 多选", func() {
+				{tr(c, "Multi", "多选"), func() {
 					data.Table(c, "mx-multi", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:        "Multi select table",
 						Multi:        true,
@@ -260,7 +261,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						Height:       150,
 					}).FillWidth()
 				}},
-				{"Empty · 空态", func() {
+				{tr(c, "Empty", "空态"), func() {
 					data.Table(c, "mx-empty", tableFileColumns(), 0, func(row, col int) {}, data.TableProps{
 						Label: "Empty table",
 						Empty: data.EmptyStateProps{
@@ -270,7 +271,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 						},
 					}).FillWidth()
 				}},
-				{"Disabled · 禁用", func() {
+				{tr(c, "Disabled", "禁用"), func() {
 					data.Table(c, "mx-disabled", tableFileColumns(), len(matRows), tableFileCells(c, matRows), data.TableProps{
 						Label:    "Disabled table",
 						Selected: &matDisabled,
@@ -280,7 +281,7 @@ data.Table(c, "disabled", cols, len(rows), cell, data.TableProps{Disabled: true,
 				}},
 			})
 
-			host.exampleCard(c, t, "table-multisort", "TABLE · 可排序 + 多选", `sort := data.TableSort{Column: "Size", Descending: true}
+			host.exampleCard(c, t, "table-multisort", tr(c, "TABLE · Sortable + multi-select", "TABLE · 可排序 + 多选"), `sort := data.TableSort{Column: "Size", Descending: true}
 keys := []string{"design.md"}
 data.Table(c, "files", cols, len(rows), cell, data.TableProps{
 	Label:        "Design files",
@@ -307,7 +308,7 @@ data.Table(c, "files", cols, len(rows), cell, data.TableProps{
 					},
 				}).Width(520)
 				if exActivated != "" {
-					ui.Text(c, "已激活："+exActivated).
+					ui.Text(c, tr(c, "Activated: ", "已激活：")+exActivated).
 						Font(t.Typography.Mono).
 						FontSize(t.Typography.CaptionSize).
 						TextColor(pal.TextMuted)

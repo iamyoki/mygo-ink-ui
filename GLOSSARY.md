@@ -76,12 +76,20 @@ _Avoid_: Shadow ramp, Z-layer
 A self-contained catalog entry in `cmd/storybook` owning its metadata, isolated interactive state, preview, controls, and code snippet.
 _Avoid_: Demo page, Switch case
 
+**Overview**:
+The default landing view in **Main**, presenting the editorial hero, install command, live interactive component showcase, and package index.
+_Avoid_: Home page, Landing page, Welcome screen
+
+**Design System**:
+The visual specification view in **Main** synced with `DESIGN.md`, covering palette contrast, elevation tiers, typography, halftone/grain, and refused anti-patterns.
+_Avoid_: Spec app, Tokens page, cmd/spec
+
 **Sidebar**:
-The full-height left Storybook column with the brand header at its top, indexing every **Story Module** below it.
+The full-height left Storybook column with the brand header and inline search filter at its top, indexing **Overview**, **Design System**, and every **Story Module** below it.
 _Avoid_: Nav, story list, Top Bar
 
 **Main**:
-The scrollable Storybook column to the right of the **Sidebar**, holding a **Story Header** and the story's `Usage` and `Examples` sections, with the theme toggle fixed at the window's top-right corner.
+The scrollable Storybook column to the right of the **Sidebar**, holding **Overview**, **Design System**, or a **Story Header** with the story's `Usage` and `Examples` sections, with the language and theme toggles fixed at the window's top-right corner.
 _Avoid_: Content pane, canvas
 
 **Story Header**:
@@ -105,7 +113,7 @@ The always-visible, full-height right-hand column of a **Usage Card** holding Re
 _Avoid_: Inspector, controls sidebar
 
 **Code Panel**:
-The snippet area below the preview in a **Usage Card**'s left column and beneath each **Example Card** preview. It collapses by default to a two-line gradient-faded preview; the centered footer toggle keeps `查看代码` / `收起代码` in the same place in both states. It stays live from the same state as the preview in a **Usage Card** and read-only in an **Example Card**.
+The snippet area below the preview in a **Usage Card**'s left column and beneath each **Example Card** preview. It collapses by default to a two-line gradient-faded preview; the centered footer toggle keeps `View code` / `Hide code` (localized when switched) in the same place in both states. It stays live from the same state as the preview in a **Usage Card** and read-only in an **Example Card**.
 _Avoid_: Code block, source view
 
 **Halftone**:

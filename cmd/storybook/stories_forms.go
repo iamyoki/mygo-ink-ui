@@ -22,17 +22,6 @@ func validationStateName(s forms.ValidationState) string {
 	}
 }
 
-func validationStateLabel(s forms.ValidationState) string {
-	switch s {
-	case forms.StateWarning:
-		return "警告"
-	case forms.StateError:
-		return "错误"
-	default:
-		return "默认"
-	}
-}
-
 func validationStateField(s forms.ValidationState) string {
 	if s == forms.StateDefault {
 		return ""
@@ -41,8 +30,8 @@ func validationStateField(s forms.ValidationState) string {
 }
 
 func formsStories() []storyModule {
-	inpText := "亮色 × 钴蓝"
-	inpPlaceholder := "请输入内容..."
+	inpText := "Light × Cobalt"
+	inpPlaceholder := "Type something..."
 	inpPrefix := "KEY"
 	inpSuffix := ""
 	inpDesc := ""
@@ -65,7 +54,7 @@ func formsStories() []storyModule {
 	sliderDis := false
 
 	selectVal := "cobalt"
-	selectPlaceholder := "选择主题色"
+	selectPlaceholder := "Select theme color"
 	selectDesc := ""
 	selectErr := ""
 	selectDis := false
@@ -81,8 +70,8 @@ func formsStories() []storyModule {
 	radioDesc := ""
 	radioErr := ""
 
-	textareaVal := "Sharp Print Brutalism × Restrained E-Ink.\n基于 MyGo 原生组件封装，键盘导航与无障碍开箱即用。"
-	taPlaceholder := "输入说明..."
+	textareaVal := "Sharp Print Brutalism × Restrained E-Ink.\nBuilt on MyGo native primitives with keyboard navigation and accessibility."
+	taPlaceholder := "Enter notes..."
 	taDesc := ""
 	taErr := ""
 	taDisabled := false
@@ -239,12 +228,13 @@ func formsStories() []storyModule {
 			Category: "FORMS",
 			Name:     "Input",
 			Pkg:      "ink/forms",
-			Summary:  "白底 0px 输入框，支持搜索图标、前缀、清空、聚焦全选及 Default / Warning / Error / Disabled 状态。",
+			Summary:   "0px text input with search icon, prefix/suffix, clear action, select-all on focus, and Default / Warning / Error / Disabled states.",
+			SummaryZH: "白底 0px 输入框，支持搜索图标、前缀、清空、聚焦全选及 Default / Warning / Error / Disabled 状态。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "input-usage", inputCode, func() {
-					inpText = "亮色 × 钴蓝"
-					inpPlaceholder = "请输入内容..."
+					inpText = "Light × Cobalt"
+					inpPlaceholder = "Type something..."
 					inpPrefix = "KEY"
 					inpSuffix = ""
 					inpDesc = ""
@@ -255,33 +245,33 @@ func formsStories() []storyModule {
 					inpState = forms.StateDefault
 					inpWidth = 0
 				}, func() {
-					controlRow(c, t, "占位文字 Placeholder", func() {
-						forms.Input(c, &inpPlaceholder, forms.InputProps{Placeholder: "请输入占位文字..."})
+					controlRow(c, t, "Placeholder", func() {
+						forms.Input(c, &inpPlaceholder, forms.InputProps{Placeholder: "Placeholder..."})
 					})
-					controlRow(c, t, "前缀 Prefix", func() {
-						forms.Input(c, &inpPrefix, forms.InputProps{Placeholder: "无前缀"})
+					controlRow(c, t, "Prefix", func() {
+						forms.Input(c, &inpPrefix, forms.InputProps{Placeholder: "No prefix"})
 					})
-					controlRow(c, t, "后缀 Suffix", func() {
-						forms.Input(c, &inpSuffix, forms.InputProps{Placeholder: "无后缀"})
+					controlRow(c, t, "Suffix", func() {
+						forms.Input(c, &inpSuffix, forms.InputProps{Placeholder: "No suffix"})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &inpDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &inpDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &inpErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &inpErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlSwitch(c, t, "搜索图标 ShowSearch", "in-src", &inpSearch)
-					controlSwitch(c, t, "可清空 Clearable", "in-clr", &inpClearable)
-					controlSwitch(c, t, "禁用状态 Disabled", "in-dis", &inpDisabled)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "ShowSearch", "in-src", &inpSearch)
+					controlSwitch(c, t, "Clearable", "in-clr", &inpClearable)
+					controlSwitch(c, t, "Disabled", "in-dis", &inpDisabled)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "in-state", []choiceItem{
-							{"默认", inpState == forms.StateDefault, func() { inpState = forms.StateDefault }},
-							{"警告", inpState == forms.StateWarning, func() { inpState = forms.StateWarning }},
-							{"错误", inpState == forms.StateError, func() { inpState = forms.StateError }},
+							{"Default", inpState == forms.StateDefault, func() { inpState = forms.StateDefault }},
+							{"Warning", inpState == forms.StateWarning, func() { inpState = forms.StateWarning }},
+							{"Error", inpState == forms.StateError, func() { inpState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if inpWidth > 0 {
 							vt = snippetFloat(inpWidth) + "px"
 						}
@@ -309,13 +299,13 @@ func formsStories() []storyModule {
 					val   string
 					props forms.InputProps
 				}{
-					{"默认", "默认无前缀", forms.InputProps{Placeholder: "请输入内容..."}},
-					{"带前缀", "带前缀示例", forms.InputProps{Prefix: "KEY"}},
-					{"搜索 + 清空", "带搜索图标", forms.InputProps{ShowSearch: true, Clearable: true}},
-					{"前缀 + 搜索", "带清空按钮", forms.InputProps{Prefix: "TAG", ShowSearch: true, Clearable: true}},
-					{"警告态", "警告状态", forms.InputProps{Prefix: "WRN", State: forms.StateWarning}},
-					{"错误态", "错误状态", forms.InputProps{Prefix: "ERR", State: forms.StateError}},
-					{"禁用态", "已禁用", forms.InputProps{Prefix: "DIS", Disabled: true}},
+					{tr(c, "Default", "默认"), "Default value", forms.InputProps{Placeholder: "Type something..."}},
+					{tr(c, "With prefix", "带前缀"), "Prefixed value", forms.InputProps{Prefix: "KEY"}},
+					{tr(c, "Search + clear", "搜索 + 清空"), "Search value", forms.InputProps{ShowSearch: true, Clearable: true}},
+					{tr(c, "Prefix + search", "前缀 + 搜索"), "Clearable value", forms.InputProps{Prefix: "TAG", ShowSearch: true, Clearable: true}},
+					{tr(c, "Warning", "警告态"), "Warning value", forms.InputProps{Prefix: "WRN", State: forms.StateWarning}},
+					{tr(c, "Error", "错误态"), "Error value", forms.InputProps{Prefix: "ERR", State: forms.StateError}},
+					{tr(c, "Disabled", "禁用态"), "Disabled value", forms.InputProps{Prefix: "DIS", Disabled: true}},
 				} {
 					pr := preset
 					mat = append(mat, matrixCell{
@@ -326,30 +316,30 @@ func formsStories() []storyModule {
 						},
 					})
 				}
-				host.matrixCard(c, t, "input-matrix", `forms.Input(c, &value, forms.InputProps{Placeholder: "请输入内容..."})
+				host.matrixCard(c, t, "input-matrix", `forms.Input(c, &value, forms.InputProps{Placeholder: "Type something..."})
 forms.Input(c, &value, forms.InputProps{Prefix: "KEY"})
 forms.Input(c, &value, forms.InputProps{ShowSearch: true, Clearable: true})
 forms.Input(c, &value, forms.InputProps{State: forms.StateWarning})
 forms.Input(c, &value, forms.InputProps{State: forms.StateError})
 forms.Input(c, &value, forms.InputProps{Disabled: true})`, 2, mat)
 
-				host.exampleCard(c, t, "input-search", "INPUT · 搜索与清空", `forms.Input(c, &query, forms.InputProps{
-	Placeholder: "搜索组件...",
+				host.exampleCard(c, t, "input-search", tr(c, "INPUT · Search & clear", "INPUT · 搜索与清空"), `forms.Input(c, &query, forms.InputProps{
+	Placeholder: "Search components...",
 	Prefix:      "KEY",
 	ShowSearch:  true,
 	Clearable:   true,
 })`, func() {
-					v := "亮色 × 钴蓝"
-					forms.Input(c, &v, forms.InputProps{Placeholder: "搜索组件...", Prefix: "KEY", ShowSearch: true, Clearable: true})
+					v := "Light × Cobalt"
+					forms.Input(c, &v, forms.InputProps{Placeholder: "Search components...", Prefix: "KEY", ShowSearch: true, Clearable: true})
 				})
 
-				host.exampleCard(c, t, "input-error", "INPUT · 错误校验态", `forms.Input(c, &value, forms.InputProps{
-	Placeholder: "校验失败内容",
+				host.exampleCard(c, t, "input-error", tr(c, "INPUT · Error validation", "INPUT · 错误校验态"), `forms.Input(c, &value, forms.InputProps{
+	Placeholder: "Invalid value",
 	Prefix:      "ERR",
 	State:       forms.StateError,
 })`, func() {
-					v := "无效的门禁编号"
-					forms.Input(c, &v, forms.InputProps{Placeholder: "校验失败内容", Prefix: "ERR", State: forms.StateError})
+					v := "Invalid badge ID"
+					forms.Input(c, &v, forms.InputProps{Placeholder: "Invalid value", Prefix: "ERR", State: forms.StateError})
 				})
 			},
 		},
@@ -358,7 +348,8 @@ forms.Input(c, &value, forms.InputProps{Disabled: true})`, 2, mat)
 			Category: "FORMS",
 			Name:     "Checkbox & Switch",
 			Pkg:      "ink/forms",
-			Summary:  "扁平方形复选框与 30×16 紧凑开关，禁用态统一安静灰化（无斜纹）。",
+			Summary:   "Flat square checkbox and 30×16 compact switch with quiet desaturated disabled styling (no hatch).",
+			SummaryZH: "扁平方形复选框与 30×16 紧凑开关，禁用态统一安静灰化（无斜纹）。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "controls-usage", func() string {
@@ -366,50 +357,50 @@ forms.Input(c, &value, forms.InputProps{Disabled: true})`, 2, mat)
 					if ctrlDis {
 						fields = append(fields, "Disabled: true")
 					}
-					l1 := snippetCall("forms.Checkbox(c, \"启用 1.5px 有序抖动底纹\", &checked", "forms.CheckProps", fields...)
-					l2 := snippetCall("forms.Switch(c, \"启用全局纸纹叠加\", &enabled", "forms.CheckProps", fields...)
+					l1 := snippetCall("forms.Checkbox(c, \"Enable 1.5px ordered dither grain\", &checked", "forms.CheckProps", fields...)
+					l2 := snippetCall("forms.Switch(c, \"Enable global paper grain overlay\", &enabled", "forms.CheckProps", fields...)
 					return l1 + "\n" + l2
 				}, func() {
 					chkVal = true
 					swVal = true
 					ctrlDis = false
 				}, func() {
-					controlSwitch(c, t, "禁用状态 Disabled", "ct-dis", &ctrlDis)
-					controlSwitch(c, t, "Checkbox 选中", "ct-chk", &chkVal)
-					controlSwitch(c, t, "Switch 选中", "ct-sw", &swVal)
+					controlSwitch(c, t, "Disabled", "ct-dis", &ctrlDis)
+					controlSwitch(c, t, "Checkbox Checked", "ct-chk", &chkVal)
+					controlSwitch(c, t, "Switch Checked", "ct-sw", &swVal)
 				}, func() {
 					ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Start).Children(func() {
-						forms.Checkbox(c.Key("pv-chk"), "启用 1.5px 有序抖动底纹", &chkVal, forms.CheckProps{Disabled: ctrlDis})
-						forms.Switch(c.Key("pv-sw"), "启用全局纸纹叠加", &swVal, forms.CheckProps{Disabled: ctrlDis})
+						forms.Checkbox(c.Key("pv-chk"), "Enable 1.5px ordered dither grain", &chkVal, forms.CheckProps{Disabled: ctrlDis})
+						forms.Switch(c.Key("pv-sw"), "Enable global paper grain overlay", &swVal, forms.CheckProps{Disabled: ctrlDis})
 					})
 				})
 
 				sectionTitle(c, t, "Examples")
-				host.matrixCard(c, t, "controls-matrix", `forms.Checkbox(c, "启用", &checked)
-forms.Switch(c, "纸纹", &enabled)
-// Disabled 状态统一安静灰化`, 2, []matrixCell{
+				host.matrixCard(c, t, "controls-matrix", `forms.Checkbox(c, "Enabled", &checked)
+forms.Switch(c, "Paper grain", &enabled)
+// Disabled state dims quietly to neutral gray`, 2, []matrixCell{
 					{"Checkbox · on / off", func() {
 						a, b := true, false
 						ui.Column(c).Gap(t.Space(2)).Children(func() {
-							forms.Checkbox(c, "已选中", &a)
-							forms.Checkbox(c, "未选中", &b)
+							forms.Checkbox(c, "Checked", &a)
+							forms.Checkbox(c, "Unchecked", &b)
 						})
 					}},
 					{"Switch · on / off", func() {
 						a, b := true, false
 						ui.Column(c).Gap(t.Space(2)).Children(func() {
-							forms.Switch(c, "已开启", &a)
-							forms.Switch(c, "已关闭", &b)
+							forms.Switch(c, "On", &a)
+							forms.Switch(c, "Off", &b)
 						})
 					}},
 				})
 
-				host.exampleCard(c, t, "controls-disabled", "CHECKBOX & SWITCH · 禁用态", `forms.Checkbox(c, "禁用复选", &checked, forms.CheckProps{Disabled: true})
-forms.Switch(c, "禁用开关", &enabled, forms.CheckProps{Disabled: true})`, func() {
+				host.exampleCard(c, t, "controls-disabled", tr(c, "CHECKBOX & SWITCH · Disabled state", "CHECKBOX & SWITCH · 禁用态"), `forms.Checkbox(c, "Disabled checkbox", &checked, forms.CheckProps{Disabled: true})
+forms.Switch(c, "Disabled switch", &enabled, forms.CheckProps{Disabled: true})`, func() {
 					a, b := true, false
 					ui.Column(c).Gap(t.Space(2.5)).AlignItems(ui.Start).Children(func() {
-						forms.Checkbox(c, "禁用复选", &a, forms.CheckProps{Disabled: true})
-						forms.Switch(c, "禁用开关", &b, forms.CheckProps{Disabled: true})
+						forms.Checkbox(c, "Disabled checkbox", &a, forms.CheckProps{Disabled: true})
+						forms.Switch(c, "Disabled switch", &b, forms.CheckProps{Disabled: true})
 					})
 				})
 			},
@@ -419,7 +410,8 @@ forms.Switch(c, "禁用开关", &enabled, forms.CheckProps{Disabled: true})`, fu
 			Category: "FORMS",
 			Name:     "Slider",
 			Pkg:      "ink/forms",
-			Summary:  "克制的 4px 纯实色滑块与 0px 方块滑柄，跨帧持久追踪真实轨道宽度。",
+			Summary:   "Restrained 4px solid track slider with a 0px square thumb tracking real track width across frames.",
+			SummaryZH: "克制的 4px 纯实色滑块与 0px 方块滑柄，跨帧持久追踪真实轨道宽度。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "slider-usage", sliderCode, func() {
@@ -430,21 +422,21 @@ forms.Switch(c, "禁用开关", &enabled, forms.CheckProps{Disabled: true})`, fu
 					sliderValueText = ""
 					sliderDis = false
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &sliderLabel, forms.InputProps{Placeholder: "NORMAL"})
 					})
-					controlRow(c, t, "数值文案 ValueText", func() {
-						forms.Input(c, &sliderValueText, forms.InputProps{Placeholder: "自动百分比"})
+					controlRow(c, t, "ValueText", func() {
+						forms.Input(c, &sliderValueText, forms.InputProps{Placeholder: "Auto percent"})
 					})
-					controlRow(c, t, "范围 Range", func() {
+					controlRow(c, t, "Range", func() {
 						choiceButtons(c, "sl-range", []choiceItem{
 							{"0–1", sliderMin == 0 && sliderMax == 1, func() { sliderMin, sliderMax = 0, 1; sliderVal = 0.62 }},
 							{"0–100", sliderMin == 0 && sliderMax == 100, func() { sliderMin, sliderMax = 0, 100; sliderVal = 62 }},
 							{"-50–50", sliderMin == -50 && sliderMax == 50, func() { sliderMin, sliderMax = -50, 50; sliderVal = 12 }},
 						})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "sl-dis", &sliderDis)
-					controlRow(c, t, "当前值 Value", func() {
+					controlSwitch(c, t, "Disabled", "sl-dis", &sliderDis)
+					controlRow(c, t, "Value", func() {
 						forms.Slider(c, "sl-val", &sliderVal, forms.SliderProps{Min: sliderMin, Max: sliderMax, ValueText: snippetFloat(sliderVal)})
 					})
 				}, func() {
@@ -470,7 +462,7 @@ forms.Slider(c, "locked", &value, forms.SliderProps{Label: "LOCKED", Disabled: t
 					}},
 				})
 
-				host.exampleCard(c, t, "slider-range", "SLIDER · 百分比量程", `forms.Slider(c, "opacity", &value, forms.SliderProps{
+				host.exampleCard(c, t, "slider-range", tr(c, "SLIDER · Percentage range", "SLIDER · 百分比量程"), `forms.Slider(c, "opacity", &value, forms.SliderProps{
 	Label:     "OPACITY",
 	Min:       0,
 	Max:       100,
@@ -486,43 +478,44 @@ forms.Slider(c, "locked", &value, forms.SliderProps{Label: "LOCKED", Disabled: t
 			Category: "FORMS",
 			Name:     "Select",
 			Pkg:      "ink/forms",
-			Summary:  "0px 白底单框下拉选择器（基于原生 ui.SelectBase），展开悬浮菜单使用 ElevationSM 浮层投影。",
+			Summary:   "0px single-border dropdown selector built on ui.SelectBase with an ElevationSM floating menu.",
+			SummaryZH: "0px 白底单框下拉选择器（基于原生 ui.SelectBase），展开悬浮菜单使用 ElevationSM 浮层投影。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				opts := []forms.SelectOption{
-					{Value: "cobalt", Label: "Cobalt Blue · 钴蓝"},
-					{Value: "pine", Label: "Pine Green · 松绿"},
-					{Value: "ochre", Label: "Ochre · 赭黄"},
-					{Value: "disabled", Label: "Archived · 已归档", Disabled: true},
+					{Value: "cobalt", Label: "Cobalt Blue"},
+					{Value: "pine", Label: "Pine Green"},
+					{Value: "ochre", Label: "Ochre"},
+					{Value: "disabled", Label: "Archived", Disabled: true},
 				}
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "select-usage", selectCode, func() {
 					selectVal = "cobalt"
-					selectPlaceholder = "选择主题色"
+					selectPlaceholder = "Select theme color"
 					selectDesc = ""
 					selectErr = ""
 					selectDis = false
 					selectState = forms.StateDefault
 					selectWidth = 0
 				}, func() {
-					controlRow(c, t, "占位文字 Placeholder", func() {
-						forms.Input(c, &selectPlaceholder, forms.InputProps{Placeholder: "选择主题色"})
+					controlRow(c, t, "Placeholder", func() {
+						forms.Input(c, &selectPlaceholder, forms.InputProps{Placeholder: "Select theme..."})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &selectDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &selectDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &selectErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &selectErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "sel-dis", &selectDis)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "Disabled", "sel-dis", &selectDis)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "sel-state", []choiceItem{
-							{"默认", selectState == forms.StateDefault, func() { selectState = forms.StateDefault }},
-							{"警告", selectState == forms.StateWarning, func() { selectState = forms.StateWarning }},
-							{"错误", selectState == forms.StateError, func() { selectState = forms.StateError }},
+							{"Default", selectState == forms.StateDefault, func() { selectState = forms.StateDefault }},
+							{"Warning", selectState == forms.StateWarning, func() { selectState = forms.StateWarning }},
+							{"Error", selectState == forms.StateError, func() { selectState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if selectWidth > 0 {
 							vt = snippetFloat(selectWidth) + "px"
 						}
@@ -562,12 +555,12 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 					}},
 				})
 
-				host.exampleCard(c, t, "select-warning", "SELECT · 警告态", `forms.Select(c, "theme", &value, options, forms.SelectProps{
-	Placeholder: "选择主题色",
+				host.exampleCard(c, t, "select-warning", tr(c, "SELECT · Warning state", "SELECT · 警告态"), `forms.Select(c, "theme", &value, options, forms.SelectProps{
+	Placeholder: "Select theme color",
 	State:       forms.StateWarning,
 })`, func() {
 					v := "pine"
-					forms.Select(c, "ex-sel-w", &v, opts, forms.SelectProps{Placeholder: "选择主题色", State: forms.StateWarning})
+					forms.Select(c, "ex-sel-w", &v, opts, forms.SelectProps{Placeholder: "Select theme color", State: forms.StateWarning})
 				})
 			},
 		},
@@ -576,12 +569,13 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 			Category: "FORMS",
 			Name:     "RadioGroup",
 			Pkg:      "ink/forms",
-			Summary:  "锐利 0px 单选框组（基于原生 ui.RadioBase），支持方向键导航、横向/纵向排布与禁用态。",
+			Summary:   "Sharp 0px radio group built on ui.RadioBase with arrow-key navigation, vertical/horizontal layout, and disabled state.",
+			SummaryZH: "锐利 0px 单选框组（基于原生 ui.RadioBase），支持方向键导航、横向/纵向排布与禁用态。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				opts := []forms.RadioOption{
-					{Value: "light", Label: "亮色 · Neutral Paper"},
-					{Value: "dark", Label: "暗色 · Carbon Charcoal"},
-					{Value: "auto", Label: "跟随系统（禁用示例）", Disabled: true},
+					{Value: "light", Label: "Light · Neutral Paper"},
+					{Value: "dark", Label: "Dark · Carbon Charcoal"},
+					{Value: "auto", Label: "System (disabled)", Disabled: true},
 				}
 				radioCode := func() string {
 					fields := []string{}
@@ -619,35 +613,35 @@ forms.Select(c, "theme", &value, options, forms.SelectProps{Disabled: true})`, 2
 					radioDesc = ""
 					radioErr = ""
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &radioLabel, forms.InputProps{Placeholder: "Theme"})
 					})
-					controlSwitch(c, t, "横向排布 Horizontal", "rd-hor", &radioHorizontal)
-					controlSwitch(c, t, "禁用状态 Disabled", "rd-dis", &radioDis)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "Horizontal", "rd-hor", &radioHorizontal)
+					controlSwitch(c, t, "Disabled", "rd-dis", &radioDis)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "rd-state", []choiceItem{
-							{"默认", radioState == forms.StateDefault, func() { radioState = forms.StateDefault }},
-							{"警告", radioState == forms.StateWarning, func() { radioState = forms.StateWarning }},
-							{"错误", radioState == forms.StateError, func() { radioState = forms.StateError }},
+							{"Default", radioState == forms.StateDefault, func() { radioState = forms.StateDefault }},
+							{"Warning", radioState == forms.StateWarning, func() { radioState = forms.StateWarning }},
+							{"Error", radioState == forms.StateError, func() { radioState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &radioDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &radioDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &radioErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &radioErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if radioWidth > 0 {
 							vt = snippetFloat(radioWidth) + "px"
 						}
 						forms.Slider(c, "rd-w", &radioWidth, forms.SliderProps{Min: 0, Max: 360, ValueText: vt})
 					})
-					controlRow(c, t, "选中项 Value", func() {
+					controlRow(c, t, "Value", func() {
 						choiceButtons(c, "rd-val", []choiceItem{
-							{"亮色", radioVal == "light", func() { radioVal = "light" }},
-							{"暗色", radioVal == "dark", func() { radioVal = "dark" }},
+							{"Light", radioVal == "light", func() { radioVal = "light" }},
+							{"Dark", radioVal == "dark", func() { radioVal = "dark" }},
 						})
 					})
 				}, func() {
@@ -680,7 +674,7 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 					}},
 				})
 
-				host.exampleCard(c, t, "radio-horizontal", "RADIOGROUP · 横向排布", `forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
+				host.exampleCard(c, t, "radio-horizontal", tr(c, "RADIOGROUP · Horizontal layout", "RADIOGROUP · 横向排布"), `forms.RadioGroup(c, &value, options, forms.RadioGroupProps{
 	Horizontal: true,
 })`, func() {
 					v := "dark"
@@ -693,12 +687,13 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 			Category: "FORMS",
 			Name:     "Textarea",
 			Pkg:      "ink/forms",
-			Summary:  "多行白底文本域（基于原生 ui.TextAreaBase），支持 Warning / Error / Disabled 与单框聚焦。",
+			Summary:   "Multi-line text area built on ui.TextAreaBase with Warning / Error / Disabled states and single-border focus.",
+			SummaryZH: "多行白底文本域（基于原生 ui.TextAreaBase），支持 Warning / Error / Disabled 与单框聚焦。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "textarea-usage", textareaCode, func() {
-					textareaVal = "Sharp Print Brutalism × Restrained E-Ink.\n基于 MyGo 原生组件封装，键盘导航与无障碍开箱即用。"
-					taPlaceholder = "输入说明..."
+					textareaVal = "Sharp Print Brutalism × Restrained E-Ink.\nBuilt on MyGo native primitives with keyboard navigation and accessibility."
+					taPlaceholder = "Enter notes..."
 					taDesc = ""
 					taErr = ""
 					taDisabled = false
@@ -706,28 +701,28 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 					taMinH = 96
 					taWidth = 0
 				}, func() {
-					controlRow(c, t, "占位文字 Placeholder", func() {
-						forms.Input(c, &taPlaceholder, forms.InputProps{Placeholder: "输入说明..."})
+					controlRow(c, t, "Placeholder", func() {
+						forms.Input(c, &taPlaceholder, forms.InputProps{Placeholder: "Enter notes..."})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &taDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &taDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &taErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &taErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "ta-dis", &taDisabled)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "Disabled", "ta-dis", &taDisabled)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "ta-state", []choiceItem{
-							{"默认", taState == forms.StateDefault, func() { taState = forms.StateDefault }},
-							{"警告", taState == forms.StateWarning, func() { taState = forms.StateWarning }},
-							{"错误", taState == forms.StateError, func() { taState = forms.StateError }},
+							{"Default", taState == forms.StateDefault, func() { taState = forms.StateDefault }},
+							{"Warning", taState == forms.StateWarning, func() { taState = forms.StateWarning }},
+							{"Error", taState == forms.StateError, func() { taState = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "最小高度 MinHeight", func() {
+					controlRow(c, t, "MinHeight", func() {
 						forms.Slider(c, "ta-h", &taMinH, forms.SliderProps{Min: 48, Max: 200, ValueText: snippetFloat(taMinH) + "px"})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if taWidth > 0 {
 							vt = snippetFloat(taWidth) + "px"
 						}
@@ -759,18 +754,18 @@ forms.RadioGroup(c, &value, options, forms.RadioGroupProps{Disabled: true})`, 2,
 forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, State: forms.StateWarning})
 forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, State: forms.StateError})
 forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 2, []matrixCell{
-					makeCell("Default", "正常多行内容", forms.TextareaProps{MinHeight: 68}),
-					makeCell("Warning", "警告提示内容", forms.TextareaProps{MinHeight: 68, State: forms.StateWarning}),
-					makeCell("Error", "校验失败内容", forms.TextareaProps{MinHeight: 68, State: forms.StateError}),
-					makeCell("Disabled", "已禁用多行输入", forms.TextareaProps{MinHeight: 68, Disabled: true}),
+					makeCell("Default", "Normal multi-line text", forms.TextareaProps{MinHeight: 68}),
+					makeCell("Warning", "Warning message text", forms.TextareaProps{MinHeight: 68, State: forms.StateWarning}),
+					makeCell("Error", "Invalid multi-line text", forms.TextareaProps{MinHeight: 68, State: forms.StateError}),
+					makeCell("Disabled", "Disabled multi-line input", forms.TextareaProps{MinHeight: 68, Disabled: true}),
 				})
 
-				host.exampleCard(c, t, "textarea-note", "TEXTAREA · 多行说明", `forms.Textarea(c, &note, forms.TextareaProps{
-	Placeholder: "输入说明...",
+				host.exampleCard(c, t, "textarea-note", tr(c, "TEXTAREA · Multi-line note", "TEXTAREA · 多行说明"), `forms.Textarea(c, &note, forms.TextareaProps{
+	Placeholder: "Enter notes...",
 	MinHeight:   96,
 })`, func() {
 					v := "Sharp Print Brutalism × Restrained E-Ink."
-					forms.Textarea(c, &v, forms.TextareaProps{Placeholder: "输入说明...", MinHeight: 96})
+					forms.Textarea(c, &v, forms.TextareaProps{Placeholder: "Enter notes...", MinHeight: 96})
 				})
 				_ = fmt.Sprintf
 				_ = actions.Primary
@@ -782,7 +777,8 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 			Category: "FORMS",
 			Name:     "NumberField",
 			Pkg:      "ink/forms",
-			Summary:  "带 Minus / Plus 步进按钮的数值输入，支持 Min / Max / Step / Precision、上下方向键步进、单位后缀与错误态自动边框。",
+			Summary:   "Numeric input with Minus/Plus steppers, optional Min/Max/Step/Precision, Up/Down stepping, unit suffix, and automatic error border.",
+			SummaryZH: "带 Minus / Plus 步进按钮的数值输入，支持 Min / Max / Step / Precision、上下方向键步进、单位后缀与错误态自动边框。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "number-field-usage", numberFieldCode, func() {
@@ -799,50 +795,50 @@ forms.Textarea(c, &value, forms.TextareaProps{MinHeight: 68, Disabled: true})`, 
 					nfState = forms.StateDefault
 					nfWidth = 0
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
+					controlRow(c, t, "Label", func() {
 						forms.Input(c, &nfLabel, forms.InputProps{Placeholder: "Quantity"})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &nfDesc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &nfDesc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &nfErr, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &nfErr, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlRow(c, t, "范围 Range", func() {
+					controlRow(c, t, "Range", func() {
 						choiceButtons(c, "nf-range", []choiceItem{
 							{"0–100", nfMin == 0 && nfMax == 100, func() { nfMin, nfMax = 0, 100; nfVal = 42 }},
 							{"0–10", nfMin == 0 && nfMax == 10, func() { nfMin, nfMax = 0, 10; nfVal = 5 }},
 							{"-50–50", nfMin == -50 && nfMax == 50, func() { nfMin, nfMax = -50, 50; nfVal = 12 }},
 						})
 					})
-					controlRow(c, t, "步长 Step", func() {
+					controlRow(c, t, "Step", func() {
 						choiceButtons(c, "nf-step", []choiceItem{
 							{"1", nfStep == 1, func() { nfStep = 1 }},
 							{"0.5", nfStep == 0.5, func() { nfStep = 0.5 }},
 							{"0.25", nfStep == 0.25, func() { nfStep = 0.25 }},
 						})
 					})
-					controlRow(c, t, "精度 Precision", func() {
+					controlRow(c, t, "Precision", func() {
 						choiceButtons(c, "nf-prec", []choiceItem{
-							{"自动", nfPrecision < 0, func() { nfPrecision = -1 }},
+							{"Auto", nfPrecision < 0, func() { nfPrecision = -1 }},
 							{"0", nfPrecision == 0, func() { nfPrecision = 0 }},
 							{"2", nfPrecision == 2, func() { nfPrecision = 2 }},
 							{"3", nfPrecision == 3, func() { nfPrecision = 3 }},
 						})
 					})
-					controlRow(c, t, "后缀 Suffix", func() {
-						forms.Input(c, &nfSuffix, forms.InputProps{Placeholder: "无单位"})
+					controlRow(c, t, "Suffix", func() {
+						forms.Input(c, &nfSuffix, forms.InputProps{Placeholder: "No unit"})
 					})
-					controlRow(c, t, "校验状态 State", func() {
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "nf-state", []choiceItem{
-							{"默认", nfState == forms.StateDefault, func() { nfState = forms.StateDefault }},
-							{"警告", nfState == forms.StateWarning, func() { nfState = forms.StateWarning }},
-							{"错误", nfState == forms.StateError, func() { nfState = forms.StateError }},
+							{"Default", nfState == forms.StateDefault, func() { nfState = forms.StateDefault }},
+							{"Warning", nfState == forms.StateWarning, func() { nfState = forms.StateWarning }},
+							{"Error", nfState == forms.StateError, func() { nfState = forms.StateError }},
 						})
 					})
-					controlSwitch(c, t, "禁用状态 Disabled", "nf-dis", &nfDisabled)
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlSwitch(c, t, "Disabled", "nf-dis", &nfDisabled)
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if nfWidth > 0 {
 							vt = snippetFloat(nfWidth) + "px"
 						}
@@ -875,49 +871,49 @@ sizeMin, sizeMax := 0.0, 50.0
 precision := 1
 forms.NumberField(c, "size", &value, forms.NumberFieldProps{Min: &sizeMin, Max: &sizeMax, Step: 0.5, Precision: &precision, Suffix: "cm"})
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{State: forms.StateWarning})
-forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Error: "超出库存"})
+forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Error: "Out of stock"})
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{Disabled: true})`, 2, []matrixCell{
-					{"默认", func() {
+					{tr(c, "Default", "默认"), func() {
 						v := 42.0
 						min, max := 0.0, 100.0
 						forms.NumberField(c, "nf-m1", &v, forms.NumberFieldProps{Min: &min, Max: &max, Step: 1})
 					}},
-					{"单位 + 小数步长", func() {
+					{tr(c, "Unit + decimal step", "单位 + 小数步长"), func() {
 						v := 12.5
 						min, max := 0.0, 50.0
 						p := 1
 						forms.NumberField(c, "nf-m2", &v, forms.NumberFieldProps{Min: &min, Max: &max, Step: 0.5, Precision: &p, Suffix: "cm"})
 					}},
-					{"警告态", func() {
+					{tr(c, "Warning", "警告态"), func() {
 						v := 8.0
 						min, max := 0.0, 10.0
 						forms.NumberField(c, "nf-m3", &v, forms.NumberFieldProps{Label: "WarnQty", Min: &min, Max: &max, Step: 1, State: forms.StateWarning})
 					}},
-					{"错误态", func() {
+					{tr(c, "Error", "错误态"), func() {
 						v := 3.0
 						min, max := 0.0, 10.0
-						forms.NumberField(c, "nf-m4", &v, forms.NumberFieldProps{Label: "ErrorQty", Min: &min, Max: &max, Step: 1, Error: "超出库存"})
+						forms.NumberField(c, "nf-m4", &v, forms.NumberFieldProps{Label: "ErrorQty", Min: &min, Max: &max, Step: 1, Error: "Out of stock"})
 					}},
-					{"禁用态", func() {
+					{tr(c, "Disabled", "禁用态"), func() {
 						v := 5.0
 						min, max := 0.0, 10.0
 						forms.NumberField(c, "nf-m5", &v, forms.NumberFieldProps{Label: "DisabledQty", Min: &min, Max: &max, Step: 1, Disabled: true})
 					}},
-					{"边界禁用", func() {
+					{tr(c, "At maximum", "边界禁用"), func() {
 						v := 10.0
 						min, max := 0.0, 10.0
 						forms.NumberField(c, "nf-m6", &v, forms.NumberFieldProps{Label: "MaxQty", Min: &min, Max: &max, Step: 1})
 					}},
 				})
 
-				host.exampleCard(c, t, "number-field-unit", "NUMBERFIELD · 数量与单位", `min, max := 0.0, 100.0
+				host.exampleCard(c, t, "number-field-unit", tr(c, "NUMBERFIELD · Quantity & unit", "NUMBERFIELD · 数量与单位"), `min, max := 0.0, 100.0
 forms.NumberField(c, "qty", &value, forms.NumberFieldProps{
 	Label:       "Quantity",
 	Suffix:      "kg",
 	Min:         &min,
 	Max:         &max,
 	Step:        1,
-	Description: "支持上下方向键步进",
+	Description: "Use Up/Down arrow keys to step",
 })`, func() {
 					v := 42.0
 					min, max := 0.0, 100.0
@@ -927,11 +923,11 @@ forms.NumberField(c, "qty", &value, forms.NumberFieldProps{
 						Min:         &min,
 						Max:         &max,
 						Step:        1,
-						Description: "支持上下方向键步进",
+						Description: "Use Up/Down arrow keys to step",
 					})
 				})
 
-				host.exampleCard(c, t, "number-field-error", "NUMBERFIELD · 小数精度与错误态", `min, max := 0.0, 10.0
+				host.exampleCard(c, t, "number-field-error", tr(c, "NUMBERFIELD · Precision & error", "NUMBERFIELD · 小数精度与错误态"), `min, max := 0.0, 10.0
 precision := 2
 forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
 	Label:       "Weight",
@@ -940,7 +936,7 @@ forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
 	Max:         &max,
 	Step:        0.25,
 	Precision:   &precision,
-	Error:       "重量必须在 0–10 kg 之间",
+	Error:       "Weight must be between 0 and 10 kg",
 })`, func() {
 					v := 1.5
 					min, max := 0.0, 10.0
@@ -952,7 +948,7 @@ forms.NumberField(c, "weight", &value, forms.NumberFieldProps{
 						Max:       &max,
 						Step:      0.25,
 						Precision: &p,
-						Error:     "重量必须在 0–10 kg 之间",
+						Error:     "Weight must be between 0 and 10 kg",
 					})
 				})
 			},

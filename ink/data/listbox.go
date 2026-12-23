@@ -36,7 +36,7 @@ type ListBoxProps struct {
 	// Empty builds custom empty-state content when options is empty,
 	// for example by composing EmptyState.
 	Empty func()
-	// EmptyText is the fallback empty-state caption (default "暂无选项").
+	// EmptyText is the fallback empty-state caption (default "No options").
 	EmptyText string
 	// OnChange is called with the current chosen values after user interaction.
 	OnChange func(values []string)
@@ -46,7 +46,7 @@ type ListBoxProps struct {
 const (
 	listBoxDotSize         float32 = 5
 	defaultListBoxHeight   float32 = 240
-	defaultListBoxEmptyTxt         = "暂无选项"
+	defaultListBoxEmptyTxt         = "No options"
 )
 
 // ListBox creates a sharp 0px selectable list on a Background paper ground.

@@ -214,7 +214,7 @@ func DefaultMotion() Motion {
 func LightPaper() Tokens {
 	return Tokens{
 		Palette: Palette{
-			Name:           "亮色",
+			Name:           "LightPaper",
 			Dark:           false,
 			Background:     ui.Hex("#ECEBE7"),
 			Surface:        ui.Hex("#F9F9F6"),
@@ -270,7 +270,7 @@ func LightPaper() Tokens {
 func DarkCarbon() Tokens {
 	return Tokens{
 		Palette: Palette{
-			Name:           "暗色",
+			Name:           "DarkCarbon",
 			Dark:           true,
 			Background:     ui.Hex("#161616"),
 			Surface:        ui.Hex("#202020"),

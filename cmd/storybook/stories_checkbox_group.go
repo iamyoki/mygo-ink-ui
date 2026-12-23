@@ -9,8 +9,8 @@ import (
 
 func checkboxGroupStories() []storyModule {
 	selected := []string{"cobalt"}
-	label := "主题偏好"
-	desc := "可同时选择多项界面主题"
+	label := "Theme preferences"
+	desc := "Select one or more interface themes"
 	errText := ""
 	horizontal := false
 	disabled := false
@@ -18,10 +18,10 @@ func checkboxGroupStories() []storyModule {
 	width := float32(0)
 
 	options := []forms.CheckboxOption{
-		{Value: "cobalt", Label: "Cobalt Blue · 钴蓝"},
-		{Value: "pine", Label: "Pine Green · 松绿"},
-		{Value: "ochre", Label: "Ochre · 赭黄"},
-		{Value: "archived", Label: "Archived · 已归档", Disabled: true},
+		{Value: "cobalt", Label: "Cobalt Blue"},
+		{Value: "pine", Label: "Pine Green"},
+		{Value: "ochre", Label: "Ochre"},
+		{Value: "archived", Label: "Archived", Disabled: true},
 	}
 
 	code := func() string {
@@ -55,39 +55,40 @@ func checkboxGroupStories() []storyModule {
 			Category: "FORMS",
 			Name:     "CheckboxGroup",
 			Pkg:      "ink/forms",
-			Summary:  "0px 多选复选框组，绑定 *[]string，支持纵向/横向排布、组级禁用以及 Form Frame 的 Label / Description / Error 字段配套。",
+			Summary:   "0px multi-select checkbox group bound to *[]string with vertical/horizontal layout, group-level disable, and Form Frame Label/Description/Error chrome.",
+			SummaryZH: "0px 多选复选框组，绑定 *[]string，支持纵向/横向排布、组级禁用以及 Form Frame 的 Label / Description / Error 字段配套。",
 			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
 				sectionTitle(c, t, "Usage")
 				host.usageCard(c, t, "checkbox-group-usage", code, func() {
 					selected = []string{"cobalt"}
-					label = "主题偏好"
-					desc = "可同时选择多项界面主题"
+					label = "Theme preferences"
+					desc = "Select one or more interface themes"
 					errText = ""
 					horizontal = false
 					disabled = false
 					state = forms.StateDefault
 					width = 0
 				}, func() {
-					controlRow(c, t, "标签 Label", func() {
-						forms.Input(c, &label, forms.InputProps{Placeholder: "主题偏好"})
+					controlRow(c, t, "Label", func() {
+						forms.Input(c, &label, forms.InputProps{Placeholder: "Theme preferences"})
 					})
-					controlRow(c, t, "说明 Description", func() {
-						forms.Input(c, &desc, forms.InputProps{Placeholder: "辅助说明文案"})
+					controlRow(c, t, "Description", func() {
+						forms.Input(c, &desc, forms.InputProps{Placeholder: "Helper text"})
 					})
-					controlRow(c, t, "错误 Error", func() {
-						forms.Input(c, &errText, forms.InputProps{Placeholder: "留空表示无错误"})
+					controlRow(c, t, "Error", func() {
+						forms.Input(c, &errText, forms.InputProps{Placeholder: "Empty means valid"})
 					})
-					controlSwitch(c, t, "横向排布 Horizontal", "cg-hor", &horizontal)
-					controlSwitch(c, t, "禁用状态 Disabled", "cg-dis", &disabled)
-					controlRow(c, t, "校验状态 State", func() {
+					controlSwitch(c, t, "Horizontal", "cg-hor", &horizontal)
+					controlSwitch(c, t, "Disabled", "cg-dis", &disabled)
+					controlRow(c, t, "State", func() {
 						choiceButtons(c, "cg-state", []choiceItem{
-							{"默认", state == forms.StateDefault, func() { state = forms.StateDefault }},
-							{"警告", state == forms.StateWarning, func() { state = forms.StateWarning }},
-							{"错误", state == forms.StateError, func() { state = forms.StateError }},
+							{"Default", state == forms.StateDefault, func() { state = forms.StateDefault }},
+							{"Warning", state == forms.StateWarning, func() { state = forms.StateWarning }},
+							{"Error", state == forms.StateError, func() { state = forms.StateError }},
 						})
 					})
-					controlRow(c, t, "宽度 Width", func() {
-						vt := "自动"
+					controlRow(c, t, "Width", func() {
+						vt := "Auto"
 						if width > 0 {
 							vt = snippetFloat(width) + "px"
 						}
@@ -107,70 +108,70 @@ func checkboxGroupStories() []storyModule {
 
 				sectionTitle(c, t, "Examples")
 				host.matrixCard(c, t, "checkbox-group-matrix", `forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
-	Label:       "主题偏好",
-	Description: "可同时选择多项界面主题",
+	Label:       "Theme preferences",
+	Description: "Select one or more interface themes",
 })
 forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
-	Label:      "主题偏好",
+	Label:      "Theme preferences",
 	Horizontal: true,
 })
 forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
-	Label: "主题偏好",
-	Error: "请至少选择一项主题",
+	Label: "Theme preferences",
+	Error: "Select at least one theme",
 })
 forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
-	Label:    "主题偏好",
+	Label:    "Theme preferences",
 	Disabled: true,
 })`, 2, []matrixCell{
-					{"纵向多选 Vertical", func() {
+					{tr(c, "Vertical", "纵向多选"), func() {
 						v := []string{"cobalt", "pine"}
 						forms.CheckboxGroup(c, &v, options, forms.CheckboxGroupProps{
-							Label:       "主题偏好",
-							Description: "可同时选择多项界面主题",
+							Label:       "Theme preferences",
+							Description: "Select one or more interface themes",
 						})
 					}},
-					{"横向排布 Horizontal", func() {
+					{tr(c, "Horizontal", "横向排布"), func() {
 						v := []string{"pine"}
 						forms.CheckboxGroup(c, &v, options, forms.CheckboxGroupProps{
-							Label:      "主题偏好",
+							Label:      "Theme preferences",
 							Horizontal: true,
 						})
 					}},
-					{"错误自动校验态 Error", func() {
+					{tr(c, "Error", "错误校验态"), func() {
 						v := []string{}
 						forms.CheckboxGroup(c, &v, options, forms.CheckboxGroupProps{
-							Label: "主题偏好",
-							Error: "请至少选择一项主题",
+							Label: "Theme preferences",
+							Error: "Select at least one theme",
 						})
 					}},
-					{"组级禁用 Disabled", func() {
+					{tr(c, "Disabled", "组级禁用"), func() {
 						v := []string{"cobalt"}
 						forms.CheckboxGroup(c, &v, options, forms.CheckboxGroupProps{
-							Label:    "主题偏好",
+							Label:    "Theme preferences",
 							Disabled: true,
 						})
 					}},
 				})
 
-				host.exampleCard(c, t, "checkbox-group-error", "CHECKBOXGROUP · 字段错误态", `forms.CheckboxGroup(c, &topics, options, forms.CheckboxGroupProps{
-	Label:       "订阅主题",
-	Description: "至少选择一项，可多选",
-	Error:       "请至少选择一项主题",
+				host.exampleCard(c, t, "checkbox-group-error", tr(c, "CHECKBOXGROUP · Error state", "CHECKBOXGROUP · 字段错误态"), `forms.CheckboxGroup(c, &topics, options, forms.CheckboxGroupProps{
+	Label:       "Topics",
+	Description: "Select at least one topic",
+	Error:       "Select at least one topic",
 })`, func() {
 					v := []string{}
 					forms.CheckboxGroup(c, &v, []forms.CheckboxOption{
-						{Value: "news", Label: "产品动态"},
-						{Value: "design", Label: "设计系统"},
-						{Value: "release", Label: "版本发布"},
+						{Value: "news", Label: "Product updates"},
+						{Value: "design", Label: "Design system"},
+						{Value: "release", Label: "Release notes"},
 					}, forms.CheckboxGroupProps{
-						Label:       "订阅主题",
-						Description: "至少选择一项，可多选",
-						Error:       "请至少选择一项主题",
+						Label:       "Topics",
+						Description: "Select at least one topic",
+						Error:       "Select at least one topic",
 					})
 				})
 
-				host.exampleCard(c, t, "checkbox-group-horizontal", "CHECKBOXGROUP · 横向排布", `forms.CheckboxGroup(c, &formats, formats, forms.CheckboxGroupProps{
-	Label:      "导出格式",
+				host.exampleCard(c, t, "checkbox-group-horizontal", tr(c, "CHECKBOXGROUP · Horizontal layout", "CHECKBOXGROUP · 横向排布"), `forms.CheckboxGroup(c, &formats, formats, forms.CheckboxGroupProps{
+	Label:      "Export formats",
 	Horizontal: true,
 })`, func() {
 					v := []string{"pdf"}
@@ -179,7 +180,7 @@ forms.CheckboxGroup(c, &selected, options, forms.CheckboxGroupProps{
 						{Value: "svg", Label: "SVG"},
 						{Value: "png", Label: "PNG"},
 					}, forms.CheckboxGroupProps{
-						Label:      "导出格式",
+						Label:      "Export formats",
 						Horizontal: true,
 					})
 				})
