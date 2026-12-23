@@ -17,8 +17,12 @@ A scrim-backed overlay container with Escape and backdrop dismissal, header chro
 _Avoid_: Modal base, Popup wrapper
 
 **Form Frame**:
-The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, and accessibility label across form controls.
+The unified field chrome resolving background fill, validation border, focus highlight, disabled dimming, description/error metadata captions, and accessibility label across form controls.
 _Avoid_: Input wrapper, Field style
+
+**Avatar**:
+An identity mark with `AvatarInitials` and `AvatarDiceBear` variants (multiple DiceBear styles), a square default `0px` shape or opt-in circle shape, resolving `Image` > DiceBear > initials in auto mode, loading asynchronously and caching responses by URL.
+_Avoid_: Profile picture, User thumb
 
 **Badge**:
 The single display-only label chip for statuses, categories, and proof stamps, expressed through variants rather than separate components.
@@ -27,6 +31,42 @@ _Avoid_: Chip, Tag as a separate display component
 **TagGroup**:
 A focusable collection of removable tags for interactive labeling.
 _Avoid_: ChipGroup, TagInput
+
+**Skeleton**:
+A halftone-textured loading placeholder composed from a text pattern DSL (`-` rectangle, `o` circle, space gap) whose `Size` sets the unit cell dimensions, with `SkeletonShimmer`, `SkeletonFade`, and `SkeletonNone` animation modes.
+_Avoid_: Dummy block, Loading bar
+
+**Spinner**:
+An indeterminate progress indicator for short waits with Ring, Dots, and Ticks geometric styles, animating by default and holding a static frame under reduced motion or `SpinnerStatic`.
+_Avoid_: Throbber, Activity indicator
+
+**EmptyState**:
+A reusable centered empty-state block with icon, title, description, and optional action, in standard and compact overlay forms for lists, tables, comboboxes, and other empty regions.
+_Avoid_: No-data panel, Zero-state card
+
+**ButtonGroup**:
+A horizontal row of related buttons sharing one `1.5px` outer outline and single `1.5px` dividers, with variant, compact, active, and disabled states.
+_Avoid_: Button toolbar, Segmented buttons
+
+**CheckboxGroup**:
+A Form Frame group of multi-select checkboxes bound to a string-slice selection.
+_Avoid_: Check list, Multi radio group
+
+**ListBox**:
+A focusable selectable list on a paper `Background` ground with single or multi selection, arrow/Home/End focus navigation, disabled options, and scrolling.
+_Avoid_: Option list, Picker list
+
+**Combobox**:
+A searchable selector combining a sharp text input with a Floating Surface option panel, keyboard highlight and choice, clear action, and compact EmptyState feedback when nothing matches.
+_Avoid_: Autocomplete box, Search dropdown
+
+**NumberField**:
+A sharp numeric field with Minus/Plus stepper buttons, optional bounds, step, and precision, Up/Down keyboard stepping, and Form Frame metadata.
+_Avoid_: Spinbox, Stepper input
+
+**Table**:
+A data table backed by MyGo's native table and list state with sortable columns, keyed single and multi selection, row activation, and EmptyState.
+_Avoid_: Data grid, Spreadsheet
 
 **Elevation Tier**:
 One of the three overlay-only vertical shadow levels (`SM`, `MD`, `LG`), alongside flat `None` for standard controls and cards.

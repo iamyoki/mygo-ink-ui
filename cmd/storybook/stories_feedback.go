@@ -50,6 +50,16 @@ func feedbackStories() []storyModule {
 	toastTone := feedback.ToneSuccess
 	toastClosable := true
 
+	spinnerLabel := "加载中"
+	spinnerSize := feedback.SpinnerRegular
+	spinnerStyle := feedback.SpinnerRing
+	spinnerAnimate := true
+
+	skSize := float32(16)
+	skPattern := "o -------\n--------\n--------\n----"
+	skAnimation := feedback.SkeletonShimmer
+	skLabel := "内容加载中"
+
 	alertSnippet := func() string {
 		fields := []string{}
 		if alertTitle != "" {
@@ -76,6 +86,43 @@ func feedbackStories() []storyModule {
 			fields = append(fields, "Closable: true")
 		}
 		return snippetCall("feedback.Toast(c, \""+toastMessage+"\"", "feedback.ToastProps", fields...)
+	}
+
+	spinnerSnippet := func() string {
+		fields := []string{}
+		if spinnerLabel != "" {
+			fields = append(fields, snippetField("Label", snippetQuote(spinnerLabel)))
+		}
+		if spinnerSize == feedback.SpinnerCompact {
+			fields = append(fields, "Size: feedback.SpinnerCompact")
+		}
+		switch spinnerStyle {
+		case feedback.SpinnerDots:
+			fields = append(fields, "Style: feedback.SpinnerDots")
+		case feedback.SpinnerTicks:
+			fields = append(fields, "Style: feedback.SpinnerTicks")
+		}
+		if !spinnerAnimate {
+			fields = append(fields, "Motion: feedback.SpinnerStatic")
+		}
+		return snippetCall("feedback.Spinner(c", "feedback.SpinnerProps", fields...)
+	}
+
+	skeletonSnippet := func() string {
+		fields := []string{
+			snippetField("Pattern", snippetQuote(skPattern)),
+			snippetField("Size", snippetFloat(skSize)),
+		}
+		switch skAnimation {
+		case feedback.SkeletonFade:
+			fields = append(fields, "Animation: feedback.SkeletonFade")
+		case feedback.SkeletonNone:
+			fields = append(fields, "Animation: feedback.SkeletonNone")
+		}
+		if skLabel != "" && skLabel != "Loading" {
+			fields = append(fields, snippetField("Label", snippetQuote(skLabel)))
+		}
+		return snippetCall("feedback.Skeleton(c", "feedback.SkeletonProps", fields...)
 	}
 
 	return []storyModule{
@@ -238,6 +285,206 @@ func feedbackStories() []storyModule {
 	Tone: feedback.ToneDanger,
 })`, func() {
 					feedback.Toast(c, "无法连接远程索引服务", feedback.ToastProps{Code: "ERROR", Tone: feedback.ToneDanger})
+				})
+			},
+		},
+		{
+			ID:       "spinner",
+			Category: "FEEDBACK",
+			Name:     "Spinner",
+			Pkg:      "ink/feedback",
+			Summary:  "锐利扁平加载指示器，支持环 / 点 / 刻度三种样式、常规 / 紧凑尺寸与可选标签，默认开启动画并遵守减弱动效设置。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "spinner-usage", spinnerSnippet, func() {
+					spinnerLabel = "加载中"
+					spinnerSize = feedback.SpinnerRegular
+					spinnerStyle = feedback.SpinnerRing
+					spinnerAnimate = true
+				}, func() {
+					controlRow(c, t, "标签 Label", func() {
+						forms.Input(c, &spinnerLabel, forms.InputProps{Placeholder: "加载中"})
+					})
+					controlRow(c, t, "样式 Style", func() {
+						items := []choiceItem{
+							{"环 Ring", spinnerStyle == feedback.SpinnerRing, func() { spinnerStyle = feedback.SpinnerRing }},
+							{"点 Dots", spinnerStyle == feedback.SpinnerDots, func() { spinnerStyle = feedback.SpinnerDots }},
+							{"刻度 Ticks", spinnerStyle == feedback.SpinnerTicks, func() { spinnerStyle = feedback.SpinnerTicks }},
+						}
+						choiceButtons(c, "spn-style", items)
+					})
+					controlRow(c, t, "尺寸 Size", func() {
+						items := []choiceItem{
+							{"常规 Regular", spinnerSize == feedback.SpinnerRegular, func() { spinnerSize = feedback.SpinnerRegular }},
+							{"紧凑 Compact", spinnerSize == feedback.SpinnerCompact, func() { spinnerSize = feedback.SpinnerCompact }},
+						}
+						choiceButtons(c, "spn-size", items)
+					})
+					controlRow(c, t, "动画 Animate", func() { forms.Switch(c.Key("spn-anim"), "", &spinnerAnimate) })
+				}, func() {
+					motion := feedback.SpinnerAnimate
+					if !spinnerAnimate {
+						motion = feedback.SpinnerStatic
+					}
+					feedback.Spinner(c, feedback.SpinnerProps{
+						Label:  spinnerLabel,
+						Size:   spinnerSize,
+						Style:  spinnerStyle,
+						Motion: motion,
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "spinner-matrix", `feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks, Size: feedback.SpinnerCompact})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})`, 2, []matrixCell{
+					{"环 Ring", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "索引中", Style: feedback.SpinnerRing})
+					}},
+					{"点 Dots", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
+					}},
+					{"刻度 Ticks", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})
+					}},
+					{"紧凑 Compact", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+					}},
+					{"静态 Static", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})
+					}},
+					{"No Label", func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Style: feedback.SpinnerDots})
+					}},
+				})
+
+				host.exampleCard(c, t, "spinner-styles", "SPINNER · 三种样式", `feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引", Style: feedback.SpinnerRing})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})`, func() {
+					ui.Row(c).Gap(t.Space(4)).AlignItems(ui.Center).Children(func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引", Style: feedback.SpinnerRing})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Style: feedback.SpinnerDots})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "归档中", Style: feedback.SpinnerTicks})
+					})
+				})
+
+				host.exampleCard(c, t, "spinner-sizes", "SPINNER · 常规与紧凑", `feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
+feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})`, func() {
+					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "正在建立索引"})
+						feedback.Spinner(c, feedback.SpinnerProps{Label: "同步中", Size: feedback.SpinnerCompact})
+					})
+				})
+
+				host.exampleCard(c, t, "spinner-static", "SPINNER · 静态帧", `feedback.Spinner(c, feedback.SpinnerProps{
+	Label:  "加载中",
+	Motion: feedback.SpinnerStatic,
+})`, func() {
+					feedback.Spinner(c, feedback.SpinnerProps{Label: "加载中", Motion: feedback.SpinnerStatic})
+				})
+			},
+		},
+		{
+			ID:       "skeleton",
+			Category: "FEEDBACK",
+			Name:     "Skeleton",
+			Pkg:      "ink/feedback",
+			Summary:  "半调加载占位构图：用文字图案描述 - 矩形 / o 圆形 / 空格留白，Size 为单元尺寸，支持渐变与渐隐动画。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "skeleton-usage", skeletonSnippet, func() {
+					skSize = 16
+					skPattern = "o -------\n--------\n--------\n----"
+					skAnimation = feedback.SkeletonShimmer
+					skLabel = "内容加载中"
+				}, func() {
+					controlRow(c, t, "构图 Pattern", func() {
+						forms.Textarea(c, &skPattern, forms.TextareaProps{
+							Placeholder: "o ----\n------\n------\n---",
+							MinHeight:   88,
+						})
+					})
+					controlRow(c, t, "单元尺寸 Size", func() {
+						forms.Slider(c, "sk-size", &skSize, forms.SliderProps{Min: 8, Max: 24, ValueText: snippetFloat(skSize) + "px"})
+					})
+					controlRow(c, t, "动画 Animation", func() {
+						items := []choiceItem{
+							{"渐变 Shimmer", skAnimation == feedback.SkeletonShimmer, func() { skAnimation = feedback.SkeletonShimmer }},
+							{"渐隐 Fade", skAnimation == feedback.SkeletonFade, func() { skAnimation = feedback.SkeletonFade }},
+							{"静态 None", skAnimation == feedback.SkeletonNone, func() { skAnimation = feedback.SkeletonNone }},
+						}
+						choiceButtons(c, "sk-anim", items)
+					})
+					controlRow(c, t, "无障碍标签 Label", func() {
+						forms.Input(c, &skLabel, forms.InputProps{Placeholder: "Loading"})
+					})
+				}, func() {
+					feedback.Skeleton(c, feedback.SkeletonProps{
+						Pattern:   skPattern,
+						Size:      skSize,
+						Animation: skAnimation,
+						Label:     skLabel,
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				host.matrixCard(c, t, "skeleton-matrix", `feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone})
+feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14})`, 2, []matrixCell{
+					{"文本行", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "--------\n------\n----", Size: 12, Label: "文本加载中"})
+					}},
+					{"头像与文本", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "o ----\n------\n------\n---", Size: 12, Animation: feedback.SkeletonFade, Label: "条目加载中"})
+					}},
+					{"静态卡片", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "----\n------\n--", Size: 14, Animation: feedback.SkeletonNone, Label: "卡片加载中"})
+					}},
+					{"圆形阵列", func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{Pattern: "oooo\n----", Size: 14, Label: "头像组加载中"})
+					}},
+				})
+
+				host.exampleCard(c, t, "skeleton-text", "SKELETON · 文字构图", `feedback.Skeleton(c, feedback.SkeletonProps{
+	Pattern: "o --------\n----------\n----------\n----",
+	Size:    12,
+	Label:   "正文加载中",
+})`, func() {
+					feedback.Skeleton(c, feedback.SkeletonProps{
+						Pattern: "o --------\n----------\n----------\n----",
+						Size:    12,
+						Label:   "正文加载中",
+					})
+				})
+
+				host.exampleCard(c, t, "skeleton-animation", "SKELETON · 渐隐与静态", `feedback.Skeleton(c, feedback.SkeletonProps{
+	Pattern:   "------\n--------\n----",
+	Size:      12,
+	Animation: feedback.SkeletonFade,
+	Label:     "同步中",
+})
+feedback.Skeleton(c, feedback.SkeletonProps{
+	Pattern:   "------\n--------\n----",
+	Size:      12,
+	Animation: feedback.SkeletonNone,
+	Label:     "静态占位",
+})`, func() {
+					ui.Column(c).Gap(t.Space(3)).AlignItems(ui.Start).Children(func() {
+						feedback.Skeleton(c, feedback.SkeletonProps{
+							Pattern:   "------\n--------\n----",
+							Size:      12,
+							Animation: feedback.SkeletonFade,
+							Label:     "同步中",
+						})
+						feedback.Skeleton(c, feedback.SkeletonProps{
+							Pattern:   "------\n--------\n----",
+							Size:      12,
+							Animation: feedback.SkeletonNone,
+							Label:     "静态占位",
+						})
+					})
 				})
 			},
 		},

@@ -311,7 +311,7 @@ func DarkCarbon() Tokens {
 			Selection:     ui.RGBA(52, 101, 242, 0.28),
 			Inverse:       ui.Hex("#ECECE8"),
 			InverseText:   ui.Hex("#161616"),
-			HalftoneInk:   ui.RGBA(0, 0, 0, 0.55),
+			HalftoneInk:   ui.RGBA(236, 236, 232, 0.30),
 			Scrim:         ui.RGBA(0, 0, 0, 0.58),
 		},
 		Typography:   DefaultTypography(),

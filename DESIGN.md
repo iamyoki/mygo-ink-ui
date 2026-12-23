@@ -37,13 +37,13 @@ Every component MUST read exclusively from `theme.Palette` — **zero hardcoded 
 | `Danger` / `Hover` / `Pressed` / `Text` | `#BE2A2A` / `#A52323` / `#8D1C1C` / `#F9FAFC` | `#E65C5C` / `#EB7373` / `#CF4848` / `#141414` | Destructive actions & error state (AA ≥ 4.5:1) |
 | `Selection` | `#1E4FE0` @ `16%` | `#3465F2` @ `28%` | Text selection highlight |
 | `Inverse` / `InverseText` | `#17181B` / `#F9F9F6` | `#ECECE8` / `#161616` | High-contrast chips, active ghost toggle |
-| `HalftoneInk` | `#1A1C20` @ `30%` | `#000000` @ `55%` | Header fade bands, ghost hover washes |
+| `HalftoneInk` | `#1A1C20` @ `30%` | `#ECECE8` @ `30%` | Header fade bands, ghost hover washes (`30%` light ink on dark surfaces) |
 | `Scrim` | `#17181B` @ `36%` | `#000000` @ `58%` | Modal / Drawer translucent backdrop scrim |
 | `ShadowSM` / `ShadowLG` | `#1A1C20` @ `42%` / `48%` | `#000000` @ `68%` / `72%` | Overlay-only IGN Bloom shadow core inks |
 
 ## 3. Geometry, Flatness & 3-Tier Overlay-Only Elevation
 
-- **Corner Radius:** Strictly **`0px`** everywhere (`RadiusSm = RadiusMd = RadiusLg = 0`).
+- **Corner Radius:** Strictly **`0px`** everywhere (`RadiusSm = RadiusMd = RadiusLg = 0`), except the opt-in `AvatarCircle` shape.
 - **Spacing Grid:** `4px` base unit (`t.Space(n)`).
 - **Border & Rule Hierarchy (Strict — Zero Redundant Dividers):**
 
@@ -104,9 +104,12 @@ All VFX primitives share one ink-screen shader core (`shader_core.go`: `halftone
   - **Slider:** Restrained **solid-color track (`4px`) + crisp `0px` square thumb (`10–12px`)** — zero noisy dither on drag tracks.
   - **Progress Bar:** Solid theme-color fill (`Accent` / `Text` / semantic) + **purely vertical `1.5px` Bayer `4×4` ordered-dithered scanning glow beam** (`beamW = min(Progress*0.28, 0.16)`, tint mix `0.32–0.72`, **zero skew, no flat white cutout slab**).
 - **`DisplayBanner` (Approved Non-Semantic Pattern):** Borderless, shadowless `FusedInnerEdge` print plate (`pitch = 2.6px`, `1.5px` rim feel, solid ink core), wide soft cursor-tracking Radial Bloom (`1.65×H`), optical `haloText` rim; **only the trailing action chip (`ENTER →`) is interactive**.
-- **Selection Pattern:** Lists inside `CardSunken` highlight the selected item as a borderless lifted `Surface` plate with a small `5px` cobalt square dot — never nested outlined boxes.
+- **Selection Pattern:** Selectable lists and tables sit on a paper `Background` ground (or `CardSunken` tray) and highlight the selected item as a borderless lifted `Surface` plate with a small `5px` cobalt square dot — never nested outlined boxes.
 - **Disabled Pattern:** Quiet, unmistakable inactive state — **no diagonal hatch**. Shift background, border, AND text simultaneously toward desaturated neutral gray (`pal.SurfaceSunken` / `pal.Divider` / muted ink). `Primary` and `Danger` retain only a faint desaturated trace of their semantic hue so the control clearly reads disabled.
-- **Motion:** Instant zero-flash state switches (`Motion.Instant = true`) with crisp tactile vertical press sink (translating the **entire** button element including text via `.Translate(0, pressCollapse)`).
+- **Motion:** Instant zero-flash state switches (`Motion.Instant = true`) with crisp tactile vertical press sink (translating the **entire** button element including text via `.Translate(0, pressCollapse)`). Indeterminate loading indicators (`Spinner`, `Skeleton`) animate by default; `ReduceMotion` or an explicit static setting holds a recognizable static frame.
+- **Avatar:** Square `0px` by default; `AvatarCircle` opts into a circular clip. `AvatarInitials` and `AvatarDiceBear` variants expose multiple DiceBear styles, async loading, URL caching, and initials fallback.
+- **Skeleton:** Halftone-printed placeholders (not flat `SurfaceSunken` blocks) described by a text pattern DSL — `-` rectangular cells, `o` circular cells, spaces as gaps — with unit `Size`, `Shimmer`/`Fade` animations, and a `None` static frame.
+- **Spinner:** Ring, Dots, and Ticks geometric styles in `Accent` / `TextMuted` / `Divider`; animates by default and holds a static frame under reduced motion or `SpinnerStatic`.
 
 ## 7. New Component Authoring Checklist
 

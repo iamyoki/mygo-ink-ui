@@ -99,6 +99,14 @@ func ApplyFloating(el ui.Element, t theme.Tokens, opts FloatingOptions) ui.Eleme
 	})
 }
 
+// DisabledInk returns the single canonical desaturated ink used for disabled
+// glyphs, icons, and labels across ink components (pal.TextMuted mixed 35%
+// toward pal.SurfaceSunken). It is shared so data and forms controls do not
+// drift apart visually.
+func DisabledInk(pal theme.Palette) ui.Color {
+	return pal.TextMuted.Mix(pal.SurfaceSunken, 0.35)
+}
+
 // ApplyDarkInnerRim paints the unified 1px BorderSubtle inner rim inset by bw in dark mode.
 func ApplyDarkInnerRim(el ui.Element, t theme.Tokens, bw float32) ui.Element {
 	pal := t.Palette

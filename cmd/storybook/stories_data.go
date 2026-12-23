@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/iamyoki/mygo-ink-ui/ink/data"
 	"github.com/iamyoki/mygo-ink-ui/ink/forms"
@@ -121,6 +122,13 @@ func dataStories() []storyModule {
 	accOpenB := false
 	accBorderless := false
 
+	avatarName := "Ada Lovelace"
+	avatarSeed := "ada-lovelace"
+	avatarVariant := data.AvatarDiceBear
+	avatarStyle := data.DefaultDiceBearStyle
+	avatarShape := data.AvatarSquare
+	avatarSize := float32(40)
+
 	cardCode := func() string {
 		fields := []string{}
 		if cardVariant != data.CardFlat {
@@ -194,7 +202,30 @@ func dataStories() []storyModule {
 		return snippetCall("data.DisplayBanner(c, \""+bannerTitle+"\"", "data.DisplayBannerProps", fields...)
 	}
 
-	return []storyModule{
+	avatarCode := func() string {
+		fields := []string{}
+		switch avatarVariant {
+		case data.AvatarInitials:
+			fields = append(fields, "Variant: data.AvatarInitials")
+		case data.AvatarDiceBear:
+			fields = append(fields, "Variant: data.AvatarDiceBear")
+		}
+		if avatarVariant != data.AvatarInitials && avatarSeed != "" {
+			fields = append(fields, snippetField("Seed", snippetQuote(avatarSeed)))
+		}
+		if avatarVariant != data.AvatarInitials && avatarStyle != data.DefaultDiceBearStyle {
+			fields = append(fields, snippetField("DiceBearStyle", snippetQuote(avatarStyle)))
+		}
+		if avatarShape == data.AvatarCircle {
+			fields = append(fields, "Shape: data.AvatarCircle")
+		}
+		if int(avatarSize+0.5) != data.DefaultAvatarSize {
+			fields = append(fields, snippetField("Size", fmt.Sprintf("%d", int(avatarSize+0.5))))
+		}
+		return snippetCall("data.Avatar(c, "+snippetQuote(avatarName), "data.AvatarProps", fields...)
+	}
+
+	return append([]storyModule{
 		{
 			ID:       "card",
 			Category: "DATA",
@@ -642,7 +673,119 @@ data.Accordion(c, items, data.AccordionProps{Borderless: true})`, 2, []matrixCel
 				})
 			},
 		},
-	}
+		{
+			ID:       "avatar",
+			Category: "DATA",
+			Name:     "Avatar",
+			Pkg:      "ink/data",
+			Summary:  "身份头像：支持字母 Initials 与 DiceBear 多风格变体，矩形 / 圆形形状，实时请求 DiceBear API 异步加载并按 URL 缓存，失败回退首字母。",
+			Render: func(c *ui.Context, host *storybookApp, t theme.Tokens) {
+				sectionTitle(c, t, "Usage")
+				host.usageCard(c, t, "avatar-usage", avatarCode, func() {
+					avatarName = "Ada Lovelace"
+					avatarSeed = "ada-lovelace"
+					avatarVariant = data.AvatarDiceBear
+					avatarStyle = data.DefaultDiceBearStyle
+					avatarShape = data.AvatarSquare
+					avatarSize = 40
+				}, func() {
+					controlRow(c, t, "姓名 Name", func() {
+						forms.Input(c, &avatarName, forms.InputProps{Placeholder: "Ada Lovelace"})
+					})
+					controlRow(c, t, "种子 Seed（留空使用姓名）", func() {
+						forms.Input(c, &avatarSeed, forms.InputProps{Placeholder: "留空使用姓名"})
+					})
+					controlRow(c, t, "变体 Variant", func() {
+						choiceButtons(c, "av-variant", []choiceItem{
+							{"自动 Auto", avatarVariant == data.AvatarAuto, func() { avatarVariant = data.AvatarAuto }},
+							{"字母 Initials", avatarVariant == data.AvatarInitials, func() { avatarVariant = data.AvatarInitials }},
+							{"DiceBear", avatarVariant == data.AvatarDiceBear, func() { avatarVariant = data.AvatarDiceBear }},
+						})
+					})
+					if avatarVariant != data.AvatarInitials {
+						controlRow(c, t, "风格 DiceBearStyle", func() {
+							items := []choiceItem{}
+							for _, style := range data.DiceBearStyles() {
+								st := style
+								label := strings.ToUpper(st[:1]) + st[1:]
+								items = append(items, choiceItem{
+									Label:   label,
+									Active:  avatarStyle == st,
+									OnClick: func() { avatarStyle = st },
+								})
+							}
+							choiceButtons(c, "av-style", items)
+						})
+					}
+					controlRow(c, t, "形状 Shape", func() {
+						choiceButtons(c, "av-shape", []choiceItem{
+							{"矩形 Square", avatarShape == data.AvatarSquare, func() { avatarShape = data.AvatarSquare }},
+							{"圆形 Circle", avatarShape == data.AvatarCircle, func() { avatarShape = data.AvatarCircle }},
+						})
+					})
+					controlRow(c, t, "尺寸 Size", func() {
+						forms.Slider(c, "av-size", &avatarSize, forms.SliderProps{Min: 24, Max: 72, ValueText: fmt.Sprintf("%dpx", int(avatarSize+0.5))})
+					})
+				}, func() {
+					data.Avatar(c, avatarName, data.AvatarProps{
+						Variant:       avatarVariant,
+						Shape:         avatarShape,
+						Seed:          avatarSeed,
+						DiceBearStyle: avatarStyle,
+						Size:          int(avatarSize + 0.5),
+					})
+				})
+
+				sectionTitle(c, t, "Examples")
+				seedAvatar := func(name, style, seed string, shape data.AvatarShape, size int) {
+					data.Avatar(c, name, data.AvatarProps{
+						Variant:       data.AvatarDiceBear,
+						Shape:         shape,
+						Seed:          seed,
+						DiceBearStyle: style,
+						Size:          size,
+					})
+				}
+				host.matrixCard(c, t, "avatar-matrix", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Shape: data.AvatarCircle, Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "lorelei", Seed: "ada", Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "bottts", Seed: "ada", Shape: data.AvatarCircle, Size: 40})`, 4, []matrixCell{
+					{"Initials · 字母", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Size: 40})
+					}},
+					{"Initials · 圆形", func() {
+						data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarInitials, Shape: data.AvatarCircle, Size: 40})
+					}},
+					{"Lorelei · 矩形", func() { seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 40) }},
+					{"Bottts · 圆形", func() { seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 40) }},
+				})
+
+				host.exampleCard(c, t, "avatar-styles", "AVATAR · 多风格与形状", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "lorelei", Seed: "ada", Size: 48})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "bottts", Seed: "ada", Shape: data.AvatarCircle, Size: 48})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, DiceBearStyle: "thumbs", Seed: "ada", Size: 48})`, func() {
+					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						seedAvatar("Ada Lovelace", "lorelei", "ada", data.AvatarSquare, 48)
+						seedAvatar("Ada Lovelace", "bottts", "ada", data.AvatarCircle, 48)
+						seedAvatar("Ada Lovelace", "thumbs", "ada", data.AvatarSquare, 48)
+						seedAvatar("Ada Lovelace", "adventurer", "ada", data.AvatarCircle, 48)
+					})
+				})
+
+				host.exampleCard(c, t, "avatar-sizes", "AVATAR · 多尺寸", `data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 24})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 32})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 40})
+data.Avatar(c, "Ada Lovelace", data.AvatarProps{Variant: data.AvatarDiceBear, Seed: "ada", Size: 56})`, func() {
+					ui.Row(c).Gap(t.Space(3)).AlignItems(ui.Center).Children(func() {
+						for _, size := range []int{24, 32, 40, 56} {
+							seedAvatar("Ada Lovelace", data.DefaultDiceBearStyle, "ada", data.AvatarSquare, size)
+						}
+					})
+				})
+			},
+		},
+		tagGroupStory(),
+		listboxStory(),
+	}, append(emptyStateStories(), tableStory())...)
 }
 
 func textColorForCard(v data.CardVariant, pal theme.Palette) ui.Color {
