@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+[![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/ui)
+
 面向 **[MyGo (`mygo.run`)](https://mygo.run) Native UI** 的纯 Go 桌面组件库，设计语言为 **Sharp Print Brutalism × Restrained E-Ink**：严格 `0px` 直角裁切、`1.5px` 默认墨线边框与像素网格、扁平纸张堆叠层级、克制纸纹与仅用于浮层的 3 档垂直 IGN 渐隐投影，提供 **LightPaper** 与 **DarkCarbon** 双模式。
 
 > [!TIP]

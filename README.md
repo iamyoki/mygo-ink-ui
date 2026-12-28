@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+[![Listed on Awesome MyGo](https://awesomemygo.dev/badge.svg)](https://awesomemygo.dev/ui)
+
 A pure Go desktop UI component library for **[MyGo (`mygo.run`)](https://mygo.run) Native UI**, built with a **Sharp Print Brutalism × Restrained E-Ink** visual language: strictly `0px` die-cut corners, `1.5px` default ink borders and pixel grid, flat paper-stack hierarchy, subtle paper grain, and three-tier overlay-only vertical IGN bloom shadows across **LightPaper** and **DarkCarbon** polarities.
 
 > [!TIP]
