@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -34,6 +35,7 @@ func run(args []string, stdout io.Writer) error {
 		return fmt.Errorf("read %s: %w", *file, err)
 	}
 
+	name := filepath.Base(*file)
 	version := strings.TrimPrefix(strings.TrimSpace(*tag), "v")
 	versionHeading := regexp.MustCompile(`^## \[` + regexp.QuoteMeta(version) + `\](.*)$`)
 	dateSuffix := regexp.MustCompile(`^ - (\d{4}-\d{2}-\d{2})$`)
@@ -48,28 +50,40 @@ func run(args []string, stdout io.Writer) error {
 		}
 		suffix := strings.TrimRight(m[1], " \t")
 		if strings.TrimSpace(suffix) == "" {
-			return fmt.Errorf("CHANGELOG.md heading for tag %s is missing date (expected '## [%s] - YYYY-MM-DD')", *tag, version)
+			return fmt.Errorf("%s heading for tag %s is missing date (expected '## [%s] - YYYY-MM-DD')", name, *tag, version)
 		}
 		dateMatch := dateSuffix.FindStringSubmatch(suffix)
 		if dateMatch == nil {
-			return fmt.Errorf("CHANGELOG.md heading for tag %s has invalid date %q (expected YYYY-MM-DD)", *tag, strings.TrimSpace(suffix))
+			return fmt.Errorf("%s heading for tag %s has invalid date %q (expected YYYY-MM-DD)", name, *tag, strings.TrimSpace(suffix))
 		}
 		if _, err := time.Parse("2006-01-02", dateMatch[1]); err != nil {
-			return fmt.Errorf("CHANGELOG.md heading for tag %s has invalid date %q: %v", *tag, dateMatch[1], err)
+			return fmt.Errorf("%s heading for tag %s has invalid date %q: %v", name, *tag, dateMatch[1], err)
 		}
 		start = i + 1
 		break
 	}
 	if start < 0 {
-		return fmt.Errorf("CHANGELOG.md has no '## [%s] - YYYY-MM-DD' section for tag %s", version, *tag)
+		return fmt.Errorf("%s has no '## [%s] - YYYY-MM-DD' section for tag %s", name, version, *tag)
 	}
 
 	end := len(lines)
 	for i := start; i < len(lines); i++ {
-		if strings.HasPrefix(lines[i], "## ") || linkReference.MatchString(lines[i]) {
+		if strings.HasPrefix(lines[i], "## ") {
 			end = i
 			break
 		}
+	}
+
+	// Trim the trailing block of Markdown link reference definitions.
+	for end > start {
+		j := end - 1
+		for j >= start && strings.TrimSpace(lines[j]) == "" {
+			j--
+		}
+		if j < start || !linkReference.MatchString(lines[j]) {
+			break
+		}
+		end = j
 	}
 
 	body := strings.TrimSpace(strings.Join(lines[start:end], "\n"))

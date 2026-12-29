@@ -120,8 +120,12 @@ func TestRunCheckModePrintsNothingAndStillValidates(t *testing.T) {
 	}
 
 	invalid := writeChangelog(t, "# Changelog\n\n## [Unreleased]\n")
-	if err := run([]string{"-tag", "v0.1.0", "-file", invalid, "-check"}, &out); err == nil {
+	var invalidOut bytes.Buffer
+	if err := run([]string{"-tag", "v0.1.0", "-file", invalid, "-check"}, &invalidOut); err == nil {
 		t.Fatal("run(-check) expected error for missing section, got nil")
+	}
+	if invalidOut.Len() != 0 {
+		t.Fatalf("run(-check) on invalid input should print nothing, got %q", invalidOut.String())
 	}
 }
 
@@ -143,5 +147,71 @@ func TestRunSupportsPrereleaseTags(t *testing.T) {
 	want := "### Added\n- Preview feature.\n"
 	if got := out.String(); got != want {
 		t.Fatalf("prerelease body mismatch:\ngot:\n%q\nwant:\n%q", got, want)
+	}
+}
+
+func TestRunAcceptsTagWithoutLeadingV(t *testing.T) {
+	path := writeChangelog(t, "# Changelog\n\n## [0.1.0] - 2026-12-24\n\n### Added\n- Initial release.\n")
+
+	var out bytes.Buffer
+	if err := run([]string{"-tag", "0.1.0", "-file", path}, &out); err != nil {
+		t.Fatalf("run() unexpected error: %v", err)
+	}
+	want := "### Added\n- Initial release.\n"
+	if got := out.String(); got != want {
+		t.Fatalf("body mismatch:\ngot:\n%q\nwant:\n%q", got, want)
+	}
+}
+
+func TestRunRejectsMismatchedPrereleaseHeading(t *testing.T) {
+	path := writeChangelog(t, "# Changelog\n\n## [0.2.0-rc.1] - 2026-12-28\n\n### Added\n- Preview feature.\n")
+
+	var out bytes.Buffer
+	err := run([]string{"-tag", "v0.2.0", "-file", path}, &out)
+	if err == nil {
+		t.Fatal("expected error when only a prerelease heading exists, got nil")
+	}
+	if !strings.Contains(err.Error(), "no '## [0.2.0] - YYYY-MM-DD' section") {
+		t.Fatalf("error = %q, want missing-section message", err.Error())
+	}
+}
+
+func TestRunRejectsTrailingTextAfterDate(t *testing.T) {
+	path := writeChangelog(t, "# Changelog\n\n## [0.1.0] - 2026-12-24 extra\n\n### Added\n- Initial release.\n")
+
+	var out bytes.Buffer
+	err := run([]string{"-tag", "v0.1.0", "-file", path}, &out)
+	if err == nil {
+		t.Fatal("expected error for trailing text after date, got nil")
+	}
+	if !strings.Contains(err.Error(), "invalid date") {
+		t.Fatalf("error = %q, want invalid-date message", err.Error())
+	}
+}
+
+func TestRunKeepsLinkReferenceLikeLineInsideSection(t *testing.T) {
+	path := writeChangelog(t, `# Changelog
+
+## [0.1.0] - 2026-12-24
+
+### Added
+- Added a feature ([spec]).
+- Added another feature.
+
+[spec]: https://example.com/spec
+
+- Still part of the section.
+
+[Unreleased]: https://github.com/iamyoki/mygo-ink-ui/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/iamyoki/mygo-ink-ui/releases/tag/v0.1.0
+`)
+
+	var out bytes.Buffer
+	if err := run([]string{"-tag", "v0.1.0", "-file", path}, &out); err != nil {
+		t.Fatalf("run() unexpected error: %v", err)
+	}
+	want := "### Added\n- Added a feature ([spec]).\n- Added another feature.\n\n[spec]: https://example.com/spec\n\n- Still part of the section.\n"
+	if got := out.String(); got != want {
+		t.Fatalf("body mismatch:\ngot:\n%q\nwant:\n%q", got, want)
 	}
 }

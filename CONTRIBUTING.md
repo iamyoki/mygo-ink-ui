@@ -62,6 +62,5 @@ After adding or modifying a component:
 1. Update [DESIGN.md](DESIGN.md) if the visual contract changes, and update `cmd/storybook`.
 2. Add interactive unit tests (`*_test.go`) in the corresponding subpackage (overlays must cover open state and hit testing).
 3. Confirm `go vet ./...` and `go test ./...` are green.
-4. For any user-visible change, update `CHANGELOG.md` under `[Unreleased]`.
 
 Release process and changelog conventions: see [docs/RELEASING.md](docs/RELEASING.md).

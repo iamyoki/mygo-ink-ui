@@ -26,8 +26,18 @@ This document is the single source of truth for the release loop and for writing
 - **Hand-written only.** There is no changelog generation tooling: entries are written by the author (or an agent helping the author), not generated from commits, PR labels, or commit-message parsing.
 - **Only user-visible changes.** Include new components or public APIs, behavior changes, and fixes that users can observe. Exclude internal refactors, CI or tooling tweaks, test-only changes, and documentation proofreading unless they change what users consume.
 - **One bullet per change.** Write a single sentence in the past tense and sentence case, starting with a verb such as `Added`, `Changed`, `Fixed`, `Deprecated`, `Removed`, or `Security`. Reference the PR or issue number in the same bullet when useful.
-- **Use standard categories, only when non-empty.** Under each version section use `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, and `### Security`, in that order. Omit categories with no entries.
 - **Keep entries concrete.** Name the component, API, or behavior that changed and what users can do with it. Avoid vague phrasing like "various improvements".
+
+### Categorization rules
+
+Use the standard Keep a Changelog categories under each version section, in this order, and omit categories with no entries:
+
+- `### Added`: new components, packages, public APIs, props, visual capabilities, or other features users can now use.
+- `### Changed`: changes to existing behavior, APIs, defaults, or visuals. Breaking changes also belong here while the project is pre-1.0, and in `Changed` after 1.0.
+- `### Deprecated`: functionality that still works but is scheduled for removal.
+- `### Removed`: features, components, or APIs that were taken out.
+- `### Fixed`: corrections to broken behavior.
+- `### Security`: vulnerability fixes or security-related hardening that users should know about.
 
 ### Entry examples
 
@@ -56,7 +66,7 @@ This document is the single source of truth for the release loop and for writing
 ## Release body rules
 
 - The version heading in `CHANGELOG.md` must be exactly `## [<version>] - YYYY-MM-DD`, where `<version>` is the tag with its leading `v` stripped (`v0.1.0` → `0.1.0`, `v0.2.0-beta.1` → `0.2.0-beta.1`) and the date is a valid calendar date in `YYYY-MM-DD` format.
-- The GitHub Release body is the exact Markdown content between that version heading and the next `## ` heading (or the trailing link reference definitions), excluding the heading itself. Nothing is appended to it.
+- The GitHub Release body is the Markdown content between that version heading and the next `## ` heading, excluding the heading itself, with the trailing link reference definitions and surrounding blank lines trimmed. Nothing is appended to it.
 - The Release workflow validates and extracts the body with `cmd/release-notes`:
   ```bash
   # validate only (used by the verify job)
