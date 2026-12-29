@@ -1,63 +1,67 @@
 # Contributing to `mygo-ink-ui`
 
-本文档提供本仓库（v2.0）的目录职责、工具链命令、快照验收与规范入口。
+This document covers this repository's (v2.0) directory responsibilities, toolchain commands, snapshot acceptance, and standards entry points.
 
-- 视觉令牌、几何、边框、投影、排印与反模式红线以 [DESIGN.md](DESIGN.md) 为唯一事实源。
-- 面向代码审查的 Go / MyGo 工程规范见 [CODING_STANDARDS.md](CODING_STANDARDS.md)。
-- 硬性机械红线（零硬编码色值、浮层阴影绘制顺序、Shader 局部坐标、废弃术语/包名）由 `ink/guardrail_test.go` 在 `go test ./...` 中自动拦截。
+- Visual tokens, geometry, borders, shadows, typography, and anti-pattern red lines are defined solely in [DESIGN.md](DESIGN.md).
+- Go / MyGo engineering standards for code review live in [CODING_STANDARDS.md](CODING_STANDARDS.md).
+- Hard mechanical red lines (zero hardcoded color values, overlay shadow draw order, rect-local shader coordinates, deprecated terms and package names) are enforced automatically by `ink/guardrail_test.go` during `go test ./...`.
 
-## 目录职责
+## Directory responsibilities
 
-| 路径 | 职责 |
+| Path | Responsibility |
 | --- | --- |
-| `ink/theme` | 唯一允许定义色值 hex 的包；提供 `Tokens`、`WithAlpha` 与 WCAG AA 对比度断言 |
-| `ink/vfx` | 按机制组织的双轨制视效原语（`Texture` / `Shadow` / `Gradient` / `Image` / `Filter`） |
-| `ink/lucide` | `//go:generate` 生成的 `*ui.SVG` 图标包（`sync.Once` 懒解析） |
-| `ink/actions` / `forms` / `data` / `navigation` / `overlay` / `feedback` | 语义组件子包（Props API，返回原生 `ui.Element`） |
-| `cmd/storybook` | 单组件交互目录与 Design System 设计规范视图（`mygo.json` 默认入口） |
-| `cmd/gen-lucide` | `ink/lucide` 代码生成器 |
+| `ink/theme` | The only package allowed to define hex color values; provides `Tokens`, `WithAlpha`, and WCAG AA contrast assertions |
+| `ink/vfx` | Dual-family visual effect primitives organized by mechanism (`Texture` / `Shadow` / `Gradient` / `Image` / `Filter`) |
+| `ink/lucide` | `//go:generate`-generated `*ui.SVG` icon package (lazy parsing with `sync.Once`) |
+| `ink/actions` / `forms` / `data` / `navigation` / `overlay` / `feedback` | Semantic component subpackages (Props API, returning native `ui.Element`) |
+| `cmd/storybook` | Per-component interactive catalog and Design System specification view (default entry in `mygo.json`) |
+| `cmd/gen-lucide` | Code generator for `ink/lucide` |
+| `cmd/release-notes` | Validates the `CHANGELOG.md` section for a release tag and prints it as the GitHub Release body (see [docs/RELEASING.md](docs/RELEASING.md)) |
 
-## 环境与常用命令
+## Environment and common commands
 
-依赖 `github.com/egoist/mygo v0.10.0`，要求 Go `>= 1.27.3`。若系统默认 Go 版本较低，可将已缓存的 Go 1.27.4 工具链放在 `PATH` 最前：
+Depends on `github.com/egoist/mygo v0.10.0` and requires Go `>= 1.27.3`. If the system's default Go version is older, prepend a cached Go 1.27.4 toolchain to `PATH`:
 
 ```powershell
 $env:PATH="C:\Users\Yoki\go\pkg\mod\golang.org\toolchain@v0.0.1-go1.27.4.windows-amd64\bin;$env:PATH"
 ```
 
 ```powershell
-# 静态检查 + 全部单元测试（含 WCAG AA 对比度、Shader 编译、红线守卫与交互测试）
+# Static analysis + all unit tests (including WCAG AA contrast, shader compilation, guardrails, and interaction tests)
 go vet ./...
 go test ./...
 
-# 启动 Storybook 热重载窗口（侧栏置顶包含 Design System 规范视图）
+# Launch the Storybook hot-reload window (the sidebar top includes the Design System specification view)
 mygo dev
 
-# 重新生成 ink/lucide 图标包
+# Regenerate the ink/lucide icon package
 go generate ./ink/lucide
 ```
 
-## 视觉验收流程（`ui.NewTester`）
+## Visual acceptance workflow (`ui.NewTester`)
 
-由于 `impeccable detect` 仅面向 Web DOM，原生 MyGo 组件统一使用 `ui.NewTester` 无头快照与 Native Inspector 验收：
+Because `impeccable detect` targets Web DOM only, native MyGo components use `ui.NewTester` headless snapshots and the Native Inspector for acceptance:
 
 ```powershell
-# 导出全部 Storybook 快照（含 Design System）
+# Export snapshots for the entire Storybook (including Design System)
 $env:INK_SNAPSHOT_DIR = ".\snapshots"
 go test -v ./cmd/storybook
 
-# 仅导出指定 Story 快照（支持逗号分隔 slug，含 design-system）
+# Export snapshots for specific stories only (comma-separated slugs, including design-system)
 $env:INK_SNAPSHOT_DIR = ".\snapshots"
 $env:INK_SNAPSHOT_STORY = "select,menu"
 go test -v ./cmd/storybook
 ```
 
-- 在开发窗口按 `F12` / `Ctrl+Shift+I` 打开 Native UI Inspector（`Ctrl+Shift+C` 点选元素）。
-- 视觉审查与问题排查可结合 `/impeccable audit`（源码级原生审计）与 `/impeccable critique`（基于快照的设计审查）。
+- Open the Native UI Inspector during development with `F12` / `Ctrl+Shift+I` (`Ctrl+Shift+C` to pick an element).
+- For visual review and troubleshooting, pair `/impeccable audit` (source-level native audit) with `/impeccable critique` (snapshot-based design review).
 
-## 提交流程
+## Submission workflow
 
-新增或修改组件后：
-1. 同步更新 [DESIGN.md](DESIGN.md)（如涉及视觉契约变化）及 `cmd/storybook`。
-2. 在对应子包补充 `*_test.go` 交互单元测试（浮层需覆盖展开态与命中测试）。
-3. 确认 `go vet ./...` 与 `go test ./...` 全绿。
+After adding or modifying a component:
+1. Update [DESIGN.md](DESIGN.md) if the visual contract changes, and update `cmd/storybook`.
+2. Add interactive unit tests (`*_test.go`) in the corresponding subpackage (overlays must cover open state and hit testing).
+3. Confirm `go vet ./...` and `go test ./...` are green.
+4. For any user-visible change, update `CHANGELOG.md` under `[Unreleased]`.
+
+Release process and changelog conventions: see [docs/RELEASING.md](docs/RELEASING.md).

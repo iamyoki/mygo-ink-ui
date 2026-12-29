@@ -11,3 +11,7 @@ Default five-role triage vocabulary (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.
+
+### Release process
+
+Releases follow the tag-driven loop and changelog conventions in `docs/RELEASING.md`. For any user-visible change, update `CHANGELOG.md`'s `[Unreleased]` section before completing a PR.
