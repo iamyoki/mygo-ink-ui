@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
+### Added
+
+- Added `CHANGELOG.md` following Keep a Changelog conventions and documented the release loop in `docs/RELEASING.md`
+
+### Changed
+
+- Changed GitHub Release notes to publish the matching `CHANGELOG.md` section, failing validation when the section is missing or malformed
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
@@ -26,5 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added English and Chinese READMEs, `DESIGN.md`, `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `GLOSSARY.md`, ADR-0001 through ADR-0004, and the MIT license.
 - Added automated guardrail tests covering palette token discipline, WCAG AA contrast, overlay shadow draw order, rect-local shader coordinates, CJK string hygiene, and shader compilation.
 
-[Unreleased]: https://github.com/iamyoki/mygo-ink-ui/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/iamyoki/mygo-ink-ui/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/iamyoki/mygo-ink-ui/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iamyoki/mygo-ink-ui/releases/tag/v0.1.0
